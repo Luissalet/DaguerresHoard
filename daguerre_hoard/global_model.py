@@ -56,7 +56,7 @@ def operation(function):
 def descriptor(config):
     if not config.faustus_urls:
         raise RuntimeError('Faustus no tiene un servicio global configurado.')
-    origin = config.faustus_urls[0].rstrip('/')
+    origin = config.faustus_origin()
     headers = {'Authorization':'Bearer '+config.faustus_token} if config.faustus_token else {}
     with httpx.Client(timeout=10, trust_env=False) as client:
         response = client.get(origin+'/api/global-model', headers=headers)
