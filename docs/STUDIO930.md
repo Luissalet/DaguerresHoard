@@ -20,6 +20,12 @@ All code and binaries belong to this repository; neither retired repository nor 
 running server is required. No dependencies or data are linked to another checkout.
 This is a source build workflow; a complete installed wheel has not been certified.
 
+From the vector module directory, run `python -m pytest -q -rs tests` to
+see skip reasons. The configuration and native integration checks that need the
+CLI skip when its executable is missing from `native/bin`. Checks that do not
+need the CLI still run. After building the CLI, launch and test failures surface
+normally.
+
 Start through `python -m daguerre_hoard --help` or the existing launcher. Opening the
 root page starts neither native library. Use Activate for Photos or Vector, then Open
 to enter the complete native interface. `--demo` permits an explicit Prepare synthetic
