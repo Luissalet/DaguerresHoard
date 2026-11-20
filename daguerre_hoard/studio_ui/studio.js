@@ -90,4 +90,11 @@ $('theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='li
 document.documentElement.dataset.theme=localStorage.getItem('daguerre-theme')||'dark';
 $('create').onsubmit=async event=>{event.preventDefault();try{await api('projects','POST',{title:new FormData(event.target).get('title')});event.target.reset();await projects();}catch(e){fail(e);}};
 translate();
-fetch('/api/health').then(r=>r.json()).then(health=>{if(health.demo){const button=element('button',text('Prepare synthetic demo','Preparar demo sintética'),document.querySelector('main section'));button.onclick=()=>api('demo','POST',{}).then(()=>{location.href='/photos/';}).catch(fail);}}).catch(fail);
+fetch('/api/health').then(r=>r.json()).then(health=>{
+  if(!health.demo)return;
+  const button=element('button',null,document.querySelector('main section'));
+  button.dataset.en='Prepare synthetic demo';
+  button.dataset.es='Preparar demo sintética';
+  button.textContent=text(button.dataset.en,button.dataset.es);
+  button.onclick=()=>api('demo','POST',{}).then(()=>{location.href='/photos/';}).catch(fail);
+}).catch(fail);
