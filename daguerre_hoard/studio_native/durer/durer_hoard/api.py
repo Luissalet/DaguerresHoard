@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, FastAPI, File, HTTPException, UploadFile
+from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -25,7 +25,6 @@ from .thumbnails import thumbnail as gallery_thumbnail
 from . import store
 
 router = APIRouter()
-COPILOT_INSTALLED = True
 HOARDLINK_AVAILABLE = True
 
 
@@ -60,10 +59,11 @@ def index():
 
 
 @router.get("/api/health")
-def health():
+def health(request: Request):
     configured = ROOT / "native/bin" / ("durer-cli.exe" if os.name == "nt" else "durer-cli")
     gui = gui_executable()
-    return {"ok": True, "service": "durers-hoard", "hoard_link": HOARDLINK_AVAILABLE, "copilot": COPILOT_INSTALLED,
+    return {"ok": True, "service": "durers-hoard", "hoard_link": HOARDLINK_AVAILABLE,
+            "copilot": hasattr(request.app.state, "hoard_copilot"),
             "engine_configured": bool(configured and configured.is_file()),
             "gui_configured": bool(gui and gui.is_file()),
             "engine_path": str(configured) if configured else None, "data_dir": str(settings().data_dir),
@@ -259,7 +259,6 @@ def create_app(config):
     from .config import configure_owner
     from ....hoard_link import family, guard
     from ....hoard_link.tokens import read_or_create_token
-    from ....hoard_link.copilot import install_copilot
     configure_owner(config)
     def shutdown():
         sessions.close()
@@ -283,5 +282,11 @@ def create_app(config):
     # owner; native contract closures still retain their own token directory.
     family.configure('daguerre',str(config.data_dir.parent))
     guard.install_guard(app,port_getter=lambda:config.port)
-    install_copilot(app,'durer',str(config.data_dir),app_name="Daguerre's Hoard")
+    try:
+        from ....hoard_link.copilot import install_copilot
+    except ModuleNotFoundError as exc:
+        if exc.name != f"{family.__package__}.copilot":
+            raise
+    else:
+        install_copilot(app,'durer',str(config.data_dir),app_name="Daguerre's Hoard")
     return app

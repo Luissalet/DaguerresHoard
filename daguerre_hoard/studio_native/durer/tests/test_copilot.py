@@ -136,17 +136,22 @@ def test_copilot_off_switch(monkeypatch, tmp_path, faustus):
         importlib.reload(api)
 
 
-def test_app_starts_with_a_hoard_link_that_has_no_copilot(monkeypatch, tmp_path, faustus):
-    monkeypatch.setitem(sys.modules, "hoard_link.copilot", None)   # `from hoard_link.copilot import ...` raises ImportError
-    api = load_api(monkeypatch, tmp_path, faustus)
-    try:
-        with TestClient(api.app, base_url=f"http://127.0.0.1:{PORT}") as test_client:
-            assert api.COPILOT_INSTALLED is False
-            assert test_client.get("/").status_code == 200
-            assert test_client.get("/api/copilot/info").status_code == 404
-    finally:
-        monkeypatch.undo()
-        importlib.reload(api)
+def test_app_starts_with_a_hoard_link_that_has_no_copilot(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(ROOT.parents[2]))
+    from daguerre_hoard.hoard_link import family
+    from daguerre_hoard.studio_native.durer.durer_hoard import api, config
+
+    monkeypatch.setitem(sys.modules, "daguerre_hoard.hoard_link.copilot", None)
+    monkeypatch.setenv("HOARD_AUTO_REGISTER", "0")
+    monkeypatch.setattr(family, "_state", family.status())
+    monkeypatch.setattr(config, "_owner", None)
+    app = api.create_app(config.Settings(tmp_path / "data", None, None, port=PORT))
+    with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as test_client:
+        page = test_client.get("/")
+        assert page.status_code == 200
+        assert "/api/copilot/launcher.js" not in page.text
+        assert test_client.get("/api/copilot/info").status_code == 404
+        assert test_client.get("/api/health").json()["copilot"] is False
 
 
 def test_manifest_declares_the_copilot():
