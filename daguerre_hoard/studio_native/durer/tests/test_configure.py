@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGURE = ROOT / "scripts" / "configure.py"
@@ -28,6 +30,7 @@ def _load_configure():
     return module
 
 
+@pytest.mark.usefixtures("require_native_cli")
 def test_configure_is_idempotent_and_preserves_local_paths_and_running_port(tmp_path, monkeypatch):
     module = _load_configure()
     cli = _fake_cli(tmp_path)
@@ -62,6 +65,7 @@ def test_configure_is_idempotent_and_preserves_local_paths_and_running_port(tmp_
     assert not list(tmp_path.glob("*.tmp"))
 
 
+@pytest.mark.usefixtures("require_native_cli")
 def test_explicit_cli_path_overrides_local_configuration_without_absolute_product_paths(tmp_path, monkeypatch):
     module = _load_configure()
     cli = _fake_cli(tmp_path)
@@ -86,6 +90,7 @@ def test_install_scripts_do_not_embed_user_profile_paths():
     assert not re.search(r"(?i)[/\\](?:Users|home)[/\\][^/\\\s]+", product_sources)
 
 
+@pytest.mark.usefixtures("require_native_cli")
 def test_configure_command_is_idempotent_with_an_isolated_config(tmp_path):
     cli = _fake_cli(tmp_path)
     config_path = tmp_path / "cli-local-config.json"

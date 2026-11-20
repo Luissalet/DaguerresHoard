@@ -15,7 +15,7 @@ from durer_hoard.sessions import sessions
 
 
 @pytest.fixture
-def owned(monkeypatch, tmp_path):
+def owned(monkeypatch, tmp_path, require_native_cli):
     monkeypatch.setenv("DURER_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("DURER_CONFIG", str(tmp_path / "absent.json"))
     monkeypatch.setenv("DURER_VECTORCRAFT_CLI", str(tmp_path / "not-an-engine.exe"))
