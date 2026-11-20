@@ -80,5 +80,5 @@ para comprobar que no hay una regresión visual obvia.
 
 ## Commits
 
-Igual que el resto de plugins hermanos: identidad `Luissalet`, mensajes
+Igual que el resto de plugins hermanos: usa la identidad Git indicada en los criterios comunes y mensajes
 en inglés, sin mencionar otros productos ni datos personales.

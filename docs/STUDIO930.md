@@ -53,7 +53,7 @@ project. Retained result downloads and project history remain available with mod
 Existing photos stay in the owner's root data directory. Vector data is under `vector/`;
 `studio-projects.sqlite3` holds common projects and `studio-artifacts/` derived sources
 and results. No existing separate vector store has been automatically migrated. No scan
-or copy of Luis's data is part of this implementation or its verification.
+or copy of user data is part of this implementation or its verification.
 
 The common HTTP surface is `/api/studio/modules`, `/projects`, `/objects`, project
 `/{id}/photo` and `/{id}/export`, plus `/artifacts/{project}/{sha256}`. MCP operations

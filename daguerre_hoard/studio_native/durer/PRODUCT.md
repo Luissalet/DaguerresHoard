@@ -2,7 +2,7 @@
 
 ## Product
 
-Dürer's Hoard is a local vector illustration workspace for Luis and Faustus. Its core workflow is to create or import an owned editable `.durer` document, inspect and edit vector objects, undo or reopen work, and export reusable SVG, PNG, or PDF assets. Its complete Rust engine and desktop editor are built from the source versioned in this repository.
+Dürer's Hoard is a local vector illustration workspace for people and their assistants. Its core workflow is to create or import an owned editable `.durer` document, inspect and edit vector objects, undo or reopen work, and export reusable SVG, PNG, or PDF assets. Its complete Rust engine and desktop editor are built from the source versioned in this repository.
 
 ## Product choices
 
@@ -17,7 +17,7 @@ Dürer's Hoard is a local vector illustration workspace for Luis and Faustus. It
 
 ## Users and use
 
-The primary user is Luis, with Faustus acting through the local Hoard/MCP contract. The central task is persistent vector illustration and asset production, rather than placing artwork in another editor.
+People edit directly, and the assistant acts through the local Hoard/MCP contract. The central task is persistent vector illustration and asset production, rather than placing artwork in another editor.
 
 ## Evidence and limits
 

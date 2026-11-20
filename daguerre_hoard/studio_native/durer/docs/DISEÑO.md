@@ -8,7 +8,7 @@ This is an adaptation of the existing Hoard interface pattern for illustration w
 
 ## Product decisions
 
-- Luis and Faustus are the main users; projects stay local and editable.
+- People can edit projects directly or through the assistant. Projects stay local and editable.
 - Common actions should be visible while the complete engine surface remains reachable.
 - Native save, undo, redo, inspection, export, and schemas are the source of truth.
 - English and Spanish are available in the same interface.
