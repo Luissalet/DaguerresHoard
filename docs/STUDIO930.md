@@ -28,8 +28,9 @@ normally.
 
 Start through `python -m daguerre_hoard --help` or the existing launcher. Opening the
 root page starts neither native library. Use Activate for Photos or Vector, then Open
-to enter the complete native interface. `--demo` permits an explicit Prepare synthetic
-demo operation after activating Photos; startup itself does not generate or index it.
+to enter the complete native interface. With `--demo`, activate Photos and select
+**Prepare synthetic demo** (**Preparar demo sintética** in Spanish). Startup itself
+does not generate or index the demo.
 Stopping closes admission, drains current operations, joins jobs/session threads and
 closes owned native editor windows normally. An unsaved native editor may show its
 save/discard dialogue: the module stays stopping until the window actually exits.
