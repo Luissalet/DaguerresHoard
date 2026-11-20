@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -76,9 +77,13 @@ def test_explicit_cli_path_overrides_local_configuration_without_absolute_produc
     assert result["engine"] == "durer"
     assert "vectorcraft_cli" not in result
     assert result["port"] == 5000
+
+
+def test_install_scripts_do_not_embed_user_profile_paths():
     product_sources = (CONFIGURE.read_text(encoding="utf-8") +
                        (ROOT / "scripts" / "setup.ps1").read_text(encoding="utf-8"))
-    assert "LocalAI" not in product_sources and "luism" not in product_sources
+    assert "LocalAI" not in product_sources
+    assert not re.search(r"(?i)[/\\](?:Users|home)[/\\][^/\\\s]+", product_sources)
 
 
 def test_configure_command_is_idempotent_with_an_isolated_config(tmp_path):
