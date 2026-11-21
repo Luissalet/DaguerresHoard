@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from durer_hoard import store
-from durer_hoard.native import catalog, executable, gui_executable
+from durer_hoard.native import catalog, discover_catalog_async, executable, gui_executable
 from durer_hoard.sessions import sessions
 
 
@@ -27,11 +27,16 @@ def owned(monkeypatch, tmp_path, require_native_cli):
 
 
 def test_catalog_and_api_health_use_owned_binaries_with_invalid_legacy_config(owned):
-    from durer_hoard.api import app
+    from daguerre_hoard.studio_native.durer.durer_hoard.api import create_app
+    from durer_hoard.config import settings
+
+    app = create_app(settings())
     assert executable().name == ("durer-cli.exe" if os.name == "nt" else "durer-cli")
     assert gui_executable().is_file()
     data = catalog()
-    assert len(data["tools"]) == 25 and len(data["commands"]) == 659
+    live = asyncio.run(discover_catalog_async())
+    assert data["tools"] == live["tools"]
+    assert data["commands"] == live["commands"]
     assert "durer-cli" in data["cli"]["help"]
     assert all("vectorcraft" not in item["uri"] for item in data["resources"])
     with TestClient(app, base_url="http://127.0.0.1:5222") as client:
@@ -92,7 +97,10 @@ def test_owned_mcp_names_and_legacy_aliases_reach_same_project(owned):
 
 
 def test_http_import_retains_historical_original_and_exports_real_files(owned):
-    from durer_hoard.api import app
+    from daguerre_hoard.studio_native.durer.durer_hoard.api import create_app
+    from durer_hoard.config import settings
+
+    app = create_app(settings())
     from PIL import Image
     import io
     original = (Path(__file__).parent / "fixtures/historical.vectorcraft").read_bytes()

@@ -5,16 +5,21 @@ import sys
 
 def test_complete_vector_discovery_creates_no_runtime_or_child(tmp_path):
     program = '''
-import asyncio, os, subprocess, sys
+import asyncio, json, os, subprocess, sys
 from pathlib import Path
 os.environ['DURER_DATA_DIR'] = sys.argv[1]
 def unexpected(*a, **k): raise AssertionError('discovery started a child')
 subprocess.Popen = unexpected
-from daguerre_hoard.studio_native.durer.durer_hoard.native import catalog
+from daguerre_hoard.studio_native.durer.durer_hoard.native import ROOT, catalog
 from daguerre_hoard.studio_native.durer.durer_hoard.mcp_server import list_tools
 c = catalog()
-assert len(c['tools']) == 25 and len(c['commands']) == 659
-assert len(asyncio.run(list_tools())) == 57
+expected = json.loads((ROOT / 'native-catalog.json').read_text(encoding='utf-8'))
+assert c['tools'] == expected['tools']
+assert c['commands'] == expected['commands']
+controls = ['illustration_list', 'illustration_create', 'illustration_inspect',
+            'illustration_native_call', 'illustration_export', 'vectorcraft_catalog', 'durer_catalog']
+aliases = [prefix + t['name'] for prefix in ('vectorcraft_', 'durer_') for t in expected['tools']]
+assert sorted(tool.name for tool in asyncio.run(list_tools())) == sorted(controls + aliases)
 assert not Path(sys.argv[1]).exists()
 '''
     subprocess.run([sys.executable, '-c', program, str(tmp_path/'cold-vector')], check=True)

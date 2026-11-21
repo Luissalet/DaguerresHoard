@@ -358,6 +358,7 @@ def test_import_waits_in_worker_thread_without_blocking_health(isolated, monkeyp
 
 
 def test_faustus_stdio_mcp_lists_and_dispatches_complete_native_tools(isolated):
+    from durer_hoard.native import catalog
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
@@ -393,7 +394,9 @@ def test_faustus_stdio_mcp_lists_and_dispatches_complete_native_tools(isolated):
                 assert not inspection.isError
                 catalog_result = await client.call_tool("vectorcraft_catalog", {})
                 full = json.loads(catalog_result.content[0].text)
-                assert len(full["tools"]) == 25 and len(full["commands"]) == 659
+                frozen = catalog()
+                assert full["tools"] == frozen["tools"]
+                assert full["commands"] == frozen["commands"]
 
     asyncio.run(exercise())
 
