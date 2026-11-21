@@ -25,7 +25,13 @@ def anonymous(app):
 
 def test_tool_routes_are_refused_without_the_token(anonymous):
     tools = [t["name"] for t in anonymous.get("/api/agent/tools").json()["tools"]]
-    assert len(tools) == 32
+    registered = {
+        route.path.rsplit("/", 1)[-1] for route in anonymous.app.routes
+        if getattr(route, "path", "").startswith("/api/agent/") and "POST" in (getattr(route, "methods", None) or ())
+        and route.path not in {"/api/agent/call", "/api/agent/undo", "/api/agent/tokens"}
+        and "{" not in route.path
+    }
+    assert sorted(tools) == sorted(registered)
     for name in tools:
         r = anonymous.post(f"/api/agent/{name}", json={})
         assert r.status_code == 401, name

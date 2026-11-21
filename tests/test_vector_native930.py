@@ -32,7 +32,9 @@ def test_fresh_native_catalogue_matches_frozen_full_schemas(owned):
     frozen=native.catalog()
     for field in ('tools','commands','resources','resource_templates','prompts'):
         assert actual[field]==frozen[field],field
-    assert len(actual['tools'])==25 and len(actual['commands'])==659
+    manifest = json.loads((native.ROOT / 'native-catalog.json').read_text(encoding='utf-8'))
+    for field in ('tools', 'commands'):
+        assert actual[field] == manifest[field], field
 
 
 def test_historical_native_copy_edit_undo_redo_and_three_exports(owned):

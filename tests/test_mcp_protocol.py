@@ -21,6 +21,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 
 from daguerre_hoard.api import create_app
 from daguerre_hoard.embeddings import FakeEmbedder
+from daguerre_hoard.craft_engines import OWN_NAMES
 from tests.conftest import make_image
 from tests.video_fakes import FakeExtractor, make_fake_video
 
@@ -118,10 +119,12 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
                 "image_call", "image_develop_photo", "image_create_layered_document", "image_create_layered_photo", "image_import_compositor", "image_open_editor",
             }
             if os.environ.get('DAGUERRE_NATIVE_TESTS') == '1':
-                photo_tools = await session.call_tool('craft_tools', {'engine': 'photocraft'})
-                light_tools = await session.call_tool('craft_tools', {'engine': 'lightcraft'})
-                assert len(json.loads(photo_tools.content[0].text)['tools']) == 18
-                assert len(json.loads(light_tools.content[0].text)['tools']) == 243
+                for engine, owner in OWN_NAMES.items():
+                    result = await session.call_tool('craft_tools', {'engine': engine})
+                    assert not result.isError
+                    manifest = REPO_ROOT / 'native' / 'catalogs' / f'{owner}.json'
+                    expected = json.loads(manifest.read_text(encoding='utf-8'))['tools']
+                    assert json.loads(result.content[0].text)['tools'] == expected
                 created = await session.call_tool('craft_create_layered_document', {'name': 'MCP Craft verification', 'width': 64, 'height': 48, 'background': '#315c7e'})
                 assert created.isError is not True
                 artifact = json.loads(created.content[0].text)
