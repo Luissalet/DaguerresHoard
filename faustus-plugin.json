@@ -83,6 +83,20 @@
     "optional_env": []
   },
   "x-family": {
+    "isolated_instance": {
+      "argv": [
+        "-I",
+        "-m",
+        "daguerre_hoard",
+        "--no-browser",
+        "--data-dir",
+        "{DATA_DIR}",
+        "--port",
+        "{PORT}"
+      ],
+      "data_env": "DAGUERRE_DATA_DIR",
+      "token_env": "DAGUERRE_TOKEN_FILE"
+    },
     "copilot": true
   },
   "provides": {
