@@ -48,7 +48,8 @@ matching is implied. See [the capability and limits](REFERENCE_MATCHING.md).
 Replace `<checkout>` with the full path to the checkout. Use a Python environment with the package installed. `DAGUERRE_URL`
 accepts HTTP loopback addresses (`127.0.0.1` or `localhost`). For a custom
 profile, set `DAGUERRE_DATA_DIR` to that profile or `DAGUERRE_TOKEN_FILE` to
-its token file. An explicit `DAGUERRE_TOKEN` takes precedence.
+its token file. An explicit `DAGUERRE_TOKEN` takes precedence. The stdio
+adapter ignores system proxy settings for its HTTP calls to the app.
 
 ## Conventions
 
@@ -338,8 +339,9 @@ app's `{error, message}` response:
 
 Default result sizes are 10-12 items, at most 50; contact sheets show at
 most 20 photos and weigh at most 200 KB; `photos_show` returns at most 4
-images of at most 200 KB each. Vector search is brute-force cosine over a
-memory-mapped float32 matrix, with work proportional to the number of indexed vectors that pass the filters.
+images of at most 200 KB each. Vector search computes cosine scores for the
+indexed vectors that pass the filters, using a memory-mapped float32 matrix.
+Results are ranked before pagination.
 
 ## Preferred incorporated-engine tools
 

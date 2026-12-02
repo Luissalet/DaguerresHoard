@@ -50,7 +50,7 @@ The same app also hosts a visual studio (Photos, Layers, Develop and a vector ed
 
 ## Run it
 
-Requires Python 3.11 or newer and Node.js 22 to build the interface. Building Layers, Develop or the vector engine from source also requires the [native toolchain](docs/STUDIO930.md#build-and-launch-from-source). Download the image model from **Settings → Image model** when needed.
+Requires Python 3.11 or newer. To build the interface, use Node.js with npm. The Windows launcher recommends Node.js 22. Building Layers, Develop or the vector engine from source also requires the [native toolchain](docs/STUDIO930.md#build-and-launch-from-source). Download the image model from **Settings → Image model** when needed.
 
 Windows (PowerShell):
 

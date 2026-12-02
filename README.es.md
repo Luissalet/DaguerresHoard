@@ -50,7 +50,7 @@ La misma app aloja además un estudio visual (Fotos, Capas, Revelado y un editor
 
 ## Cómo se ejecuta
 
-Requiere Python 3.11 o posterior y Node.js 22 para compilar la interfaz. Compilar Capas, Revelado o el motor vectorial desde el código requiere también las [herramientas de compilación nativa](docs/STUDIO930.md#build-and-launch-from-source). Descarga el modelo de imagen en **Ajustes → Modelo de imagen** cuando lo necesites.
+Requiere Python 3.11 o posterior. Para compilar la interfaz, usa Node.js con npm. El lanzador de Windows recomienda Node.js 22. Compilar Capas, Revelado o el motor vectorial desde el código requiere también las [herramientas de compilación nativa](docs/STUDIO930.md#build-and-launch-from-source). Descarga el modelo de imagen en **Ajustes → Modelo de imagen** cuando lo necesites.
 
 Windows (PowerShell):
 
