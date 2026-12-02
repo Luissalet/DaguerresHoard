@@ -10,7 +10,7 @@ Biblioteca local de fotos con indexado, búsqueda ordenada por relevancia, detec
 
 ## Qué es
 
-Daguerre's Hoard indexa tus carpetas de fotos y vídeos en tu propia máquina y permite buscarlas por contenido, fecha, lugar, cámara y parecido. Un modelo de lenguaje no puede revisar 20.000 fotos, así que Daguerre le da resultados cortos, filtrados y numerados, con ids estables y una banda de relevancia en cada uno; un modelo con visión puede pedir una hoja de contactos con los candidatos, y un modelo solo de texto nunca recibe una imagen que no haya pedido.
+Daguerre's Hoard indexa carpetas locales de fotos y vídeos y permite buscar por contenido, fecha, lugar, cámara y parecido. La búsqueda por MCP devuelve resultados breves y numerados, con identificadores estables y bandas de relevancia para las coincidencias ordenadas. Un asistente con visión puede pedir una hoja de contactos numerada o imágenes individuales. La búsqueda devuelve texto por defecto.
 
 El indexado usa embeddings de imagen CLIP con ONNX Runtime (sin PyTorch, sin llamadas a la nube), lee EXIF y GPS, geocodifica sin conexión y encuentra duplicados exactos y casi idénticos. Daguerre nunca modifica, mueve ni borra un original. El único archivo que puede escribir junto a una foto es un `.xmp` opcional con tus valoraciones y tu receta de retoque, desactivado por defecto.
 
@@ -19,38 +19,38 @@ La misma app aloja además un estudio visual (Fotos, Capas, Revelado y un editor
 ## Qué hace
 
 **Biblioteca e indexado**
-- Escaneos incrementales en segundo plano: un archivo sin cambios cuesta un `stat`, los archivos movidos o renombrados conservan id, vector, descripción y álbumes, y un archivo ilegible se notifica sin detener el escaneo. JPEG, PNG, WebP, GIF, BMP, TIFF y HEIC/HEIF.
-- Los vídeos (MP4, MOV, MKV, AVI, WebM y otros) se indexan como fotogramas clave (uno por cambio de escena más uno cada 30 s de respaldo, hasta 48 por vídeo) que pasan por el mismo proceso que las fotos; los ids de fotograma sirven allí donde sirve el id de una foto.
-- Fecha EXIF con desfase horario, cámara, objetivo, exposición, ISO, distancia focal, orientación y GPS; la fecha del archivo se usa como respaldo marcado.
+- Los escaneos incrementales en segundo plano omiten las imágenes sin cambios y avisan de las que no se pueden leer. Si una foto se mueve o renombra sin cambiar su contenido, puede conservar el identificador, el vector, la descripción y los álbumes. Admite JPEG, PNG, WebP, GIF, BMP y TIFF, además de HEIC/HEIF cuando el decodificador está disponible.
+- Los vídeos (MP4, MOV, MKV, AVI, WebM y otros) usan FFmpeg para indexar fotogramas clave. Se priorizan los cambios de escena y, por defecto, se usa un fotograma de respaldo cada 30 s, con un límite de 48 por vídeo. Los fotogramas pueden aparecer en las búsquedas y abrirse en el visor de fotos. En Vídeos se puede reproducir el archivo desde un instante seleccionado. Usa `DAGUERRE_FFMPEG` y, si hace falta, `DAGUERRE_FFPROBE` para indicar ejecutables fuera de `PATH`. Consulta o cambia el límite de fotogramas, el intervalo y el indexado con `GET` o `POST /photos/api/video-settings`.
+- Fecha EXIF con desfase horario cuando está disponible, cámara, objetivo, exposición, ISO, distancia focal, orientación y GPS. Si se usa la fecha del archivo, se indica.
 - Cuadrícula de miniaturas con desplazamiento infinito, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
 
 **Búsqueda**
-- Texto a imagen con CLIP ViT-B/32 (las consultas en inglés funcionan mejor; las herramientas del asistente traducen), fotos similares y filtros por rango de fechas, año, mes, lugar, carpeta, cámara, orientación, megapíxeles y GPS. Las descripciones, cuando existen, se combinan en una búsqueda híbrida.
-- Con la descripción vacía se usan solo los filtros y se devuelve el listado cronológico.
+- Búsqueda de texto a imagen con CLIP ViT-B/32, fotos similares y filtros por fecha, año, mes, lugar, carpeta, cámara, orientación, megapíxeles, GPS e inclusión de fotogramas de vídeo. Si hay descripciones, sus coincidencias contribuyen al orden. La interfaz puede traducir consultas al inglés con Faustus. Quien llame por MCP proporciona la consulta en inglés.
+- Usa filtros con la descripción vacía para obtener un listado cronológico.
 - El visor recorre por páginas las fotos similares ya indexadas con sus bandas de relevancia.
 - Comparar dos fotos lado a lado (A/B) y exportar una selección de hasta 20 fotos como galería HTML independiente, hoja de contactos JPEG numerada y manifiesto JSON.
-- Hasta que se descarga el modelo de imagen (unos 600 MB) desde Ajustes, la búsqueda recurre solo al color y lo indica.
+- Hasta que se descargue el modelo de imagen (unos 600 MB) desde Ajustes, la interfaz indica que la búsqueda visual recurre al color. Las coincidencias en las descripciones guardadas pueden seguir contribuyendo.
 
 **Duplicados, lugares y tiempo**
-- Duplicados exactos (BLAKE2b) y casi idénticos (hash perceptual) con la copia sugerida para conservar y el espacio que ocupan las copias sobrantes. Solo lectura: copia las rutas de las copias o abre la carpeta; borrar es cosa tuya.
-- Geocodificación inversa sin conexión (tabla de ciudades incluida, o GeoNames `cities1000` si lo pides), países y ciudades con recuento de fotos, línea temporal por año y mes y «un día como hoy». Sin teselas de mapa y sin peticiones de red.
+- Duplicados exactos (BLAKE2b) y casi idénticos (hash perceptual), con la copia sugerida para conservar y el espacio que ocupan las sobrantes. Puedes copiar las rutas de las sobrantes o abrir la carpeta en Windows. Los originales permanecen en su sitio.
+- Geocodificación inversa sin conexión con la tabla de ciudades incluida o la descarga opcional de GeoNames `cities1000`, países y ciudades con recuento de fotos y cronología por año y mes con «un día como hoy».
 
 **Álbumes, valoraciones y ediciones**
 - Álbumes creados por ti o por el asistente (el asistente solo puede añadir); añadir una selección a un álbum en un paso.
-- Por foto: de 0 a 5 estrellas o rechazada, etiqueta, palabras clave y una pequeña receta de revelado no destructiva (exposición, contraste, altas luces, sombras, blancos, negros, claridad, intensidad, saturación, eliminación de neblina, balance de blancos, recorte, orientación), guardada en Daguerre y, si se activa, mantenida como archivo `.xmp` estándar. Los archivos existentes y el XMP incrustado se leen en cada escaneo; los archivos se fusionan y se respaldan, nunca se reemplazan, y la activación solo puede hacerse desde Ajustes. Detalles en [Archivos .xmp](#valoraciones-recetas-de-retoque-y-archivos-xmp).
-- Descripciones por foto o en lote en segundo plano con el modelo de visión global de Faustus, guardadas en un índice de texto completo. Desactivadas por defecto y nunca generadas durante el indexado.
-- Igualar exposición y color a una foto de referencia y exportar copias PNG; exportar un intervalo de un vídeo como MP4 independiente (requiere FFmpeg).
+- Por foto: de 0 a 5 estrellas o rechazada, etiqueta, palabras clave y receta de retoque no destructiva. En el visor puedes marcar la foto como rechazada y quitar el rechazo (vuelve a cero estrellas), o guardar y quitar la exposición, la temperatura y el matiz de la receta. La [sección de archivos auxiliares](#valoraciones-recetas-de-retoque-y-archivos-xmp) enumera los campos admitidos y cómo se guardan y leen.
+- Genera descripciones bajo demanda para una foto o en un lote en segundo plano con el modelo global de Faustus con visión. Las descripciones guardadas se indexan para la búsqueda de texto completo.
+- Iguala la exposición y el color globales a los de una foto de referencia y exporta copias PNG con un manifiesto. Desde un vídeo indexado, exporta un intervalo como MP4 independiente con un recibo JSON (requiere FFmpeg).
 
 **Estudio visual**
-- Fotos, Capas, Revelado y un editor vectorial completo bajo `/vector/`. Una foto puede enviarse a un documento vectorial editable, se conservan las revisiones y un PNG puede exportarse de vuelta a la biblioteca. Los proyectos conservan figuras de diagrama (`.vfigure`) y los paquetes de Compositor con un subconjunto ráster verificado pueden importarse como documentos por capas.
-- Los módulos empiezan APAGADOS; descubrirlos no abre motores y activarlos no escanea carpetas. Véanse el [manual del estudio](docs/STUDIO930.md), los [motores de imagen por capas](docs/CRAFT-ENGINES.es.md) y las [conexiones nativas](docs/NATIVE-CONNECTIONS.md).
+- El estudio en `/` enlaza con Fotos, que incluye Capas y Revelado, en `/photos/` y con el editor vectorial en `/vector/`. Puedes transferir una foto a un documento vectorial editable, conservar sus revisiones y exportar un PNG de vuelta a la biblioteca. Los proyectos conservan figuras de diagrama completas (`.vfigure`) para consultarlas y descargarlas, y pueden crear copias ráster en Vector o Capas. Se admite importar un subconjunto ráster de un paquete de Compositor como documento por capas editable.
+- Fotos y Vector empiezan apagados. Activa cada módulo antes de abrirlo. Los catálogos y el historial de proyectos se pueden consultar con ambos apagados. Véanse el [manual del estudio](docs/STUDIO930.md), los [motores de imagen por capas](docs/CRAFT-ENGINES.es.md) y las [conexiones nativas](docs/NATIVE-CONNECTIONS.md).
 
 **Actividad del asistente**
-- Cada llamada de un asistente queda registrada en «Actividad del asistente» (herramienta, argumentos, duración, resultado o error); los clics de la propia interfaz se guardan aparte.
+- Las llamadas del asistente sobre fotos y vídeos que llegan a la biblioteca aparecen en «Actividad del asistente», con la herramienta, un resumen de los argumentos, la duración y si hubo éxito o error. Las acciones de la interfaz usan rutas propias.
 
 ## Cómo se ejecuta
 
-Requiere Python 3.11 o posterior y Node.js 22 (solo para compilar la interfaz una vez). El modelo de imagen no se incluye: Ajustes -> Modelo de imagen lo descarga cuando lo pides.
+Requiere Python 3.11 o posterior y Node.js 22 para compilar la interfaz. Compilar Capas, Revelado o el motor vectorial desde el código requiere también las [herramientas de compilación nativa](docs/STUDIO930.md#build-and-launch-from-source). Descarga el modelo de imagen en **Ajustes → Modelo de imagen** cuando lo necesites.
 
 Windows (PowerShell):
 
@@ -60,40 +60,45 @@ cd DaguerresHoard
 .\scripts\start.ps1 -Demo      # primera vez: crea .venv, instala el lock, compila la interfaz y abre el navegador
 ```
 
-O haz doble clic en **`Iniciar Daguerre.cmd`** (y en **`Detener Daguerre.cmd`** para pararlo). Otras opciones del lanzador: `.\scripts\start.ps1` para tu propia biblioteca en `data\`, `-Port 8820 -NoBrowser` y `.\scripts\stop.ps1`. Los registros van a `data\logs\`.
+O haz doble clic en **`Iniciar Daguerre.cmd`** para arrancar y **`Detener Daguerre.cmd`** para parar. Usa `.\scripts\start.ps1` para el perfil habitual, añade `-Port 8820 -NoBrowser` para usar otro puerto sin abrir el navegador y ejecuta `.\scripts\stop.ps1 -Port 8820` para parar esa instancia. El lanzador guarda los registros de salida y errores en `data/logs/` o en `data-demo/logs/` con `-Demo`.
 
 Linux / macOS:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lock.txt
+.venv/bin/python -m pip install -e . --no-deps
 .venv/bin/python scripts/build_studio_assets.py
 .venv/bin/python scripts/build_engines.py
 .venv/bin/python daguerre_hoard/studio_native/durer/scripts/build_engine.py
-.venv/bin/python -m daguerre_hoard --demo --no-browser   # biblioteca sintética en data-demo/
+.venv/bin/python -m daguerre_hoard --demo --no-browser
 ```
 
-Después abre <http://127.0.0.1:8814>. Opciones: `--port`, `--data-dir` (o `DAGUERRE_DATA_DIR`), `--demo`, `--no-browser`. Todo lo que escribe Daguerre vive en la carpeta de datos (`data/`, o `data-demo/` con `--demo`): base de datos, miniaturas, vectores, caché del modelo y registros. `DAGUERRE_ALLOWED_HOSTS` abre un nombre de red local o de tailnet.
+Abre <http://127.0.0.1:8814>. Para la demostración, activa Fotos y elige **Preparar demo sintética** en el inicio del estudio. Añade tus carpetas y, si quieres, patrones de exclusión desde Fotos → Ajustes en el perfil habitual.
+
+La aplicación admite `--port`, `--data-dir`, `--demo` y `--no-browser`. El perfil contiene la base de datos, miniaturas, vectores, caché del modelo y registros de la aplicación. La ubicación se elige por este orden: `--data-dir`, `DAGUERRE_DATA_DIR` y, si ejecutas desde el código, `data/` o `data-demo/`. El [paquete de Windows](docs/STUDIO930.md#installed-windows-package) usa un perfil separado por defecto.
 
 ## Conectar con Faustus y otros asistentes
 
-Daguerre es un plugin de [Faustus](https://github.com/Luissalet/Faustus) y se declara en `faustus-plugin.json`. Arranca la app y, en Faustus, abre **Conectores -> Apps cercanas -> Añadir**: Faustus la encuentra en `127.0.0.1:8814`, lee el manifiesto y lanza él mismo el adaptador MCP.
+Daguerre declara su conexión con Faustus en `faustus-plugin.json`. Para descubrirlo, arranca la aplicación y añádela desde las apps cercanas de Faustus. Su dirección por defecto es `127.0.0.1:8814` y `GET /api/health` identifica el servicio. Tú decides qué módulos activar al conectarte o consultar las herramientas.
 
-Sirve cualquier cliente MCP por stdio:
+Para un cliente MCP por stdio, sustituye `<repositorio>` por la ruta completa al repositorio.
 
 ```json
 {
   "mcpServers": {
     "daguerre": {
-      "command": "C:/ruta/a/daguerres-hoard/.venv/Scripts/python.exe",
-      "args": ["C:/ruta/a/daguerres-hoard/daguerre_hoard/mcp_server.py"],
+      "command": "<repositorio>/.venv/Scripts/python.exe",
+      "args": ["-I", "-m", "daguerre_hoard.mcp_server"],
       "env": { "DAGUERRE_URL": "http://127.0.0.1:8814" }
     }
   }
 }
 ```
 
-En Linux o macOS el intérprete es `.venv/bin/python`. Herramientas por grupos (argumentos, formas de salida, códigos de error y límites en [docs/MCP.md](docs/MCP.md)):
+El lanzador instala el paquete en modo editable (`python -m pip install -e . --no-deps`). En Linux o macOS, usa `.venv/bin/python` en la configuración del cliente e instala el paquete en ese mismo entorno. `DAGUERRE_URL` vale `http://127.0.0.1:8814` por defecto y admite direcciones HTTP de bucle local. Para una demo u otro perfil, pasa al adaptador el `DAGUERRE_DATA_DIR` de la aplicación o indica el archivo del token de ese perfil con `DAGUERRE_TOKEN_FILE`. `DAGUERRE_TOKEN` pasa el token directamente y tiene prioridad.
+
+`GET /api/agent/tools` lista el catálogo de la aplicación. Llama a las herramientas por MCP o con `POST /api/agent/call` y el token de la aplicación. Consulta los argumentos, resultados y límites en la [referencia MCP](docs/MCP.md).
 
 | Área | Herramientas |
 | --- | --- |
@@ -101,18 +106,21 @@ En Linux o macOS el intérprete es `.venv/bin/python`. Herramientas por grupos (
 | Duplicados | `photos_duplicates` |
 | Vídeos | `videos_list`, `videos_describe`, `videos_export_clip` |
 | Biblioteca y álbumes | `photos_add_folder` (solo añade), `photos_album` (solo añade), `photos_export` |
-| Ediciones y archivos auxiliares | `photos_edits`, `photos_set_edits`, `photos_sidecar` |
-| Estudio | Operaciones de Capas, Revelado, vectorial y proyectos, activas solo con el módulo encendido |
+| Ediciones y archivos auxiliares | `photos_edits`, `photos_set_edits`, `photos_sidecar`, `photos_match_reference` |
+| Capas y Revelado | `image_engines`, `image_tools`, `image_call`, `image_develop_photo`, `image_create_layered_document`, `image_create_layered_photo`, `image_import_compositor`, `image_open_editor`. Se conservan los nombres `craft_*` equivalentes que recoge la referencia |
+| Estudio y Vector | `visual_modules`, `visual_module_set`, `visual_projects`, `visual_project_create`, `visual_project_photo`, `visual_project_export`, `visual_project_figure`, `visual_demo_prepare` y las [herramientas vectoriales](daguerre_hoard/studio_native/durer/mcp-catalog.json) |
 
-El agente puede añadir carpetas y álbumes pero no quitar nada, y ninguna herramienta del asistente puede activar la escritura de archivos auxiliares. La skill que indica al modelo cuándo y cómo usar las herramientas es [`skills/find-photos/SKILL.md`](skills/find-photos/SKILL.md); la app también lleva `photo-library-curation`, `image-composition`, `revision-aware-media`, `product-ui-visual-direction` y `diagram-authoring` para los agentes que se conectan.
+Los agentes pueden añadir carpetas y álbumes a la biblioteca. Desde la interfaz de Fotos puedes quitarlos y activar la escritura de archivos auxiliares. Consulta [`skills/find-photos/SKILL.md`](skills/find-photos/SKILL.md) para el flujo de trabajo con fotos.
 
-**Modelos compartidos.** Las descripciones y la traducción de consultas usan exactamente el modelo global elegido en Faustus mediante el SDK local de la familia. Daguerre nunca elige un modelo local de respaldo ni carga un modelo de texto o visión; una selección no disponible es un error. La búsqueda de imágenes (CLIP) es siempre local. Todo lo demás funciona sin modelo de chat.
+**Skills y compatibilidad.** `faustus-plugin.json` solicita `photo-library-curation`, `image-composition` y `revision-aware-media`. Cuando la biblioteca compartida de skills está disponible, el agente puede consultarlas con `skills_list` y `skill_read`, y explorar y gestionar la selección con `skills_library` y `skills_assign`. La identidad vectorial anterior (`durer`) se conecta con `daguerre_hoard.compat_mcp --module vector`, con su [propio manifiesto](compatibility/durer/faustus-plugin.json) y sus skills.
 
-**Asistente flotante.** Con el lanzador común de Hoard Link instalado, cada página muestra el panel de Faustus. La conversación vive en Faustus; esta app informa al panel de la foto, el álbum, el vídeo o el formulario abierto (nombre de archivo en lugar de ruta, valoración, palabras clave, campos sin guardar), recarga la vista en el sitio tras cada turno y guarda solo los campos que cambiaste.
+**Modelos compartidos.** Las descripciones bajo demanda y la traducción automática de consultas usan el modelo global seleccionado en Faustus a través de Hoard Link. Las descripciones requieren que el modelo declare capacidad de visión. Si falla la traducción, la búsqueda usa la consulta original e informa del error. La búsqueda con CLIP se ejecuta en local. Usa `HOARD_FAUSTUS_URL` para indicar expresamente la dirección de Faustus y `HOARD_FAUSTUS_TOKEN` si requiere un token.
+
+**Asistente flotante.** El lanzador compartido de Hoard Link abre el panel de Faustus. En Fotos, el panel puede recibir contexto de la foto, el álbum, el vídeo o el formulario compatible que tengas abierto, incluidos los cambios sin guardar. Las vistas compatibles se actualizan en el sitio tras cada turno y conservan los campos que hayas editado.
 
 ## Valoraciones, recetas de retoque y archivos .xmp
 
-Todas las ediciones viven en la base de datos de Daguerre y la foto nunca se modifica. Se establecen en el visor (**Valoración y retoque**), con `PUT /api/photos/{id}/edits` o con `photos_set_edits`.
+Daguerre guarda las ediciones en su base de datos y conserva intacto el archivo de la foto. Usa el visor (**Valoración y retoque**), `PUT /photos/api/photos/{photo_id}/edits` o `photos_set_edits`.
 
 | Campo de la receta | Rango | Propiedad XMP |
 | --- | --- | --- |
@@ -125,26 +133,26 @@ Todas las ediciones viven en la base de datos de Daguerre y la foto nunca se mod
 | valoración, etiqueta, palabras clave | -1/0-5, texto, lista | `xmp:Rating`, `xmp:Label`, `dc:subject` |
 | receta completa | | `daguerre:Recipe` (JSON), para no perder nada en un viaje de ida y vuelta |
 
-- **La escritura es opcional** (Ajustes -> *Escribir archivos .xmp junto a las fotos editadas*, desactivada por defecto). Con ella activa, cada edición escribe también `IMG_0001.xmp` junto a `IMG_0001.jpg`; si otro archivo comparte el nombre se usa `IMG_0001.jpg.xmp`, para no mezclar nunca los ajustes de dos archivos.
-- Un archivo existente se fusiona, nunca se reemplaza: solo se actualizan las propiedades anteriores y todo lo demás se conserva. Un archivo que Daguerre no escribió se copia antes a `data/xmp-backups/`. El XMP no válido se deja intacto. Las escrituras son atómicas.
-- **La lectura siempre está activa**: cada escaneo lee los archivos nuevos o modificados y el XMP incrustado. Los ajustes que Daguerre no puede aplicar (curvas de tono, HSL, máscaras) se listan como «importados, no aplicados» y permanecen en el archivo.
+- **La escritura es opcional** (Ajustes → *Escribir archivos .xmp junto a las fotos editadas*). Si la activas, las ediciones compatibles pueden guardarse también en `IMG_0001.xmp` junto a `IMG_0001.jpg`. Si otro archivo comparte el nombre, Daguerre usa `IMG_0001.jpg.xmp`.
+- Daguerre fusiona sus campos con los del archivo existente si es válido y escribe el resultado de forma atómica. Guarda una copia de los archivos auxiliares que haya creado o cambiado otro programa en `xmp-backups/` dentro del perfil. El XMP no válido queda intacto.
+- **La lectura siempre está activa.** Los escaneos leen archivos auxiliares nuevos o modificados, y comprueban el XMP incrustado de las fotos nuevas o modificadas que carecen de archivo auxiliar. Los ajustes importados que quedan sin aplicar, como las curvas de tono, HSL y máscaras, se enumeran y se conservan en el origen.
 - El XML de los archivos no es de fiar: se rechazan DOCTYPE y declaraciones de entidades y se limitan tamaño, profundidad y número de nodos.
-- Daguerre solo renderiza la exposición de la receta; el resto son datos para reveladores RAW. Los formatos RAW aún no se indexan.
+- La receta guardada conserva metadatos para reveladores compatibles. La exportación independiente de Revelado puede aplicar la exposición en una imagen derivada. La biblioteca indexa los formatos de foto y vídeo indicados arriba.
 
 ## Arquitectura
 
-FastAPI y SQLite (WAL) alrededor de un motor en Python puro, una interfaz React 19 + Vite y un adaptador MCP independiente que habla con la app por HTTP. Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Un estudio ASGI aloja la biblioteca de fotos en FastAPI y el editor vectorial. La biblioteca usa un motor en Python puro, SQLite (WAL) y una interfaz React 19 + Vite. El adaptador MCP se comunica con el estudio por HTTP. Véase [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```mermaid
 flowchart LR
-    UI["Interfaz React"] -->|"HTTP (rutas de la UI)"| API["App FastAPI<br/>127.0.0.1:8814"]
+    UI["Estudio e interfaz de Fotos en React"] -->|"HTTP (rutas de la interfaz)"| API["Estudio ASGI<br/>127.0.0.1:8814"]
     AI["Asistente de IA<br/>(Faustus o cualquier cliente MCP)"] -->|"MCP stdio"| MCP["mcp_server.py"]
-    MCP -->|"HTTP /api/agent/* (auditado)"| API
-    API --> ENG["Motor de la biblioteca"]
+    MCP -->|"HTTP /api/agent/*"| API
+    API --> ENG["Módulo Fotos (FastAPI)"]
     ENG --> DB[("SQLite (WAL)<br/>índice, álbumes, auditoría")]
     ENG --> CLIP["CLIP ViT-B/32<br/>ONNX Runtime"]
-    ENG -->|"solo lectura"| PICS[/"Tus carpetas de fotos"/]
-    ENG --> HL["HoardLink"] -->|"solo loopback"| LLM["Modelo global de Faustus"]
+    ENG -->|"lectura de originales y XMP opcional"| PICS[/"Tus carpetas de fotos"/]
+    ENG --> HL["HoardLink"] --> LLM["Modelo global de Faustus"]
 ```
 
 | Ruta | Contenido |
@@ -162,24 +170,24 @@ flowchart LR
 ```bash
 .venv/bin/python -m pytest -q            # pruebas locales, sin descargas de modelos ni GPU
 .venv/bin/python -m pytest -q -m model   # prueba opcional con el CLIP real
-cd frontend && npm test                  # pruebas de contexto de la interfaz
+cd frontend && npm test                  # pruebas de comportamiento de la interfaz
 ```
 
-En Windows usa `.venv\Scripts\python`. `scripts/screenshots.py` regenera las capturas desde la biblioteca de demostración.
+En Windows usa `.venv/Scripts/python.exe` para las órdenes de Python.
 
 ## Privacidad y seguridad
 
-- Escucha solo en `127.0.0.1`. La guardia común rechaza otros encabezados `Host`, peticiones entre sitios y encuadre desde otro sitio; las rutas del asistente responden solo al token de `data/mcp-token`. Sin CORS ni telemetría.
-- Las únicas peticiones a internet son las que inicias en Ajustes: el modelo CLIP desde Hugging Face y el conjunto GeoNames.
+- Escucha en `127.0.0.1`. La guardia común comprueba `Host`, el origen y los metadatos de petición del navegador. `DAGUERRE_ALLOWED_HOSTS` añade nombres permitidos a esa comprobación y el servidor sigue escuchando en el bucle local. Las llamadas a herramientas de agente usan el `mcp-token` del perfil.
+- Desde Ajustes puedes descargar expresamente el modelo CLIP de Hugging Face y el conjunto de datos de GeoNames. Las descripciones y la traducción automática de consultas se conectan al servicio Faustus configurado.
 - Los originales solo se leen. Quitar una carpeta en Ajustes borra los datos propios de Daguerre sobre ella, nunca los archivos.
 - Los nombres de lugares proceden de [GeoNames](https://www.geonames.org/) (CC BY 4.0) cuando se descarga el conjunto completo.
 
 ## Límites conocidos
 
-- No hay vigilante del sistema de archivos: los reescaneos los inicias tú, el agente o una carpeta nueva.
-- La búsqueda vectorial es coseno por fuerza bruta, válida hasta unas 200.000 fotos en una máquina.
+- Los escaneos se ejecutan bajo demanda. Inicia un escaneo desde Ajustes o añade una carpeta para poner en cola el primer escaneo.
+- La búsqueda vectorial calcula la similitud de coseno por fuerza bruta sobre los vectores indexados.
 - Un grupo de casi duplicados puede encadenar fotos parecidas, por eso su espacio se muestra como «hasta».
-- Las bandas de relevancia y los umbrales de duplicados se ajustaron con imágenes sintéticas.
+- Usa las bandas de relevancia de la búsqueda para orientar la revisión de los resultados ordenados.
 - Algunos motivos y nombres de países aún aparecen en inglés en la interfaz en español.
 
 <details>

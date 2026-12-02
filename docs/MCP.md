@@ -1,12 +1,10 @@
 # Studio operations
 
-The cold owner adds eight common operations to the retained32 photo/video operations
-and57 vector aliases (97 total). Connecting/discovering starts no native engine;
-use `visual_module_set` explicitly. Full vector schemas and659 commands are frozen
-at source build time. Common projects bind real native IDs and revisions; see
-[STUDIO930.md](STUDIO930.md) for the transfer/export/download flow and its current
-verification limits. The photographic reference below remains applicable inside
-Photos; originals, reference matching, Layers and Develop are preserved.
+The studio catalogue groups library and image-engine tools, vector aliases and
+common studio operations. Discover it over MCP or with `GET /api/agent/tools`.
+Use `visual_module_set` to activate a module explicitly before using its
+native tools. Common projects retain native IDs and revisions. See
+[STUDIO930.md](STUDIO930.md) for the transfer and export workflows.
 
 `visual_project_figure(project, action, figure?, object_id?)` retains complete
 `.vfigure` captures, reads and downloads them while modules are OFF, or explicitly
@@ -15,19 +13,15 @@ page/state remain available; see [the full contract and limits](FIGURES.md).
 
 # MCP tools
 
-Daguerre's Hoard exposes 32 photo/video-library and local Craft-engine tools over stdio
-(`daguerre_hoard/mcp_server.py`, a standalone script: stdlib + `httpx` + `mcp`).
-Every tool calls the app's
-own `/api/agent/<tool>` endpoint and returns exactly what that endpoint
-returns, so an HTTP-only client gets the same data. The HTTP layer is
-covered by `tests/test_api.py` and `tests/test_security.py`; the real MCP
-protocol round trip (the adapter spawned over stdio against a live app) by
-`tests/test_mcp_protocol.py`.
+Daguerre's stdio adapter calls `POST /api/agent/<tool>` for library and
+image-engine tools and `POST /api/agent/call` for vector and studio tools.
+The shared dispatcher accepts `{"name":"<tool>","arguments":{}}` and the app
+profile's bearer token. For photographic MCP results, the adapter converts
+JPEG fields to MCP image content where appropriate.
 
-Every call made through these endpoints is written to the `agent_calls`
-table and shown in the app under **Assistant activity** (tool, arguments,
-duration, result or error). The app's own interface uses separate routes,
-so the owner's clicks never appear there.
+Calls that reach the Photos library are logged under **Assistant activity**
+with a tool name, argument summary, duration, and success or error.
+Interface actions use separate routes.
 
 ## Connecting
 
@@ -43,17 +37,18 @@ matching is implied. See [the capability and limits](REFERENCE_MATCHING.md).
 {
   "mcpServers": {
     "daguerre": {
-      "command": "C:/path/to/daguerres-hoard/.venv/Scripts/python.exe",
-      "args": ["C:/path/to/daguerres-hoard/daguerre_hoard/mcp_server.py"],
+      "command": "<checkout>/.venv/Scripts/python.exe",
+      "args": ["-I", "-m", "daguerre_hoard.mcp_server"],
       "env": { "DAGUERRE_URL": "http://127.0.0.1:8814" }
     }
   }
 }
 ```
 
-`DAGUERRE_URL` must be an `http://` loopback address (`127.0.0.1` or
-`localhost`); the adapter exits at start-up otherwise, and it ignores
-system proxy settings for these calls.
+Replace `<checkout>` with the full path to the checkout. Use a Python environment with the package installed. `DAGUERRE_URL`
+accepts HTTP loopback addresses (`127.0.0.1` or `localhost`). For a custom
+profile, set `DAGUERRE_DATA_DIR` to that profile or `DAGUERRE_TOKEN_FILE` to
+its token file. An explicit `DAGUERRE_TOKEN` takes precedence.
 
 ## Conventions
 
@@ -344,12 +339,13 @@ app's `{error, message}` response:
 Default result sizes are 10-12 items, at most 50; contact sheets show at
 most 20 photos and weigh at most 200 KB; `photos_show` returns at most 4
 images of at most 200 KB each. Vector search is brute-force cosine over a
-memory-mapped float32 matrix, fine to about 200k photos.
+memory-mapped float32 matrix, with work proportional to the number of indexed vectors that pass the filters.
 
 ## Preferred incorporated-engine tools
 
-The seven `image_*` names mirror their `craft_*` counterparts: `image_engines`, `image_tools`, `image_call`, `image_develop_photo`, `image_create_layered_document`, `image_create_layered_photo`, `image_import_compositor`. Both name sets use the same implementation. `image_open_editor(artifact_id, engine)` opens the complete own desktop editor for a generated copy. Engine keys are `layers` and `develop`; historical keys remain aliases. All30 tools are discoverable through stdio and normal agent API. See [owned engines](OWNED-ENGINES.md).
-# Video interval export
+The seven `image_*` names mirror their `craft_*` counterparts: `image_engines`, `image_tools`, `image_call`, `image_develop_photo`, `image_create_layered_document`, `image_create_layered_photo`, `image_import_compositor`. Both name sets use the same implementation. `image_open_editor(artifact_id, engine)` opens the complete own desktop editor for a generated copy. Engine keys are `layers` and `develop`; historical keys remain aliases. Discover the registered names through MCP or `GET /api/agent/tools`. See [owned engines](OWNED-ENGINES.md).
+
+## Video interval export
 
 `videos_export_clip(video_id, start_s, end_s)` creates a new MP4 and JSON receipt
 under Daguerre data. Obtain the ID with `videos_list`/`videos_describe`. Seconds
@@ -360,5 +356,4 @@ edit. Returns the source ID/name, requested interval, measured output duration
 and dimensions, bytes, `video_url` and `manifest_url`. Frame/container timing can
 differ from the requested duration. Annotation: write, non-destructive,
 non-idempotent, local-only. Each explicit call creates a new export. A started
-export may finish after the caller closes its view. Catalogue: 97 tools including
-the previous 96 definitions unchanged.
+export may finish after the caller closes its view.

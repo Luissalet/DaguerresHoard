@@ -6,8 +6,9 @@ adds import/inspection/download while OFF and explicit native raster copies.
 The inherited photo functionality, including reference matching, Layers and Develop,
 remains in the Photos module. The incorporated vector editor retains its own complete
 client, native document format, 25 native tools, 659 commands and 57 public MCP aliases.
-The owner's cold catalogue exposes 31 photo tools, 57 vector aliases and eight common
-operations. Static catalogues are source build outputs, not runtime engine discovery.
+The owner's catalogue combines photo, video and image-engine tools, vector
+aliases and common studio operations. Discover it without activating a module
+with `GET /api/agent/tools` or MCP.
 
 ## Build and launch from source
 
@@ -62,12 +63,13 @@ Existing photos stay in the owner's root data directory. Vector data is under `v
 and results. No existing separate vector store has been automatically migrated. No scan
 or copy of user data is part of this implementation or its verification.
 
-The common HTTP surface is `/api/studio/modules`, `/projects`, `/objects`, project
-`/{id}/photo` and `/{id}/export`, plus `/artifacts/{project}/{sha256}`. MCP operations
-are `visual_modules`, `visual_module_set`, `visual_projects`, `visual_project_create`,
-`visual_project_photo`, `visual_project_export` and `visual_demo_prepare`. Discovering
-the catalogue never enables a module; native calls while OFF return an explicit error.
-The master family token authenticates owner MCP dispatch. Per-agent profile migration
+Common routes under `/api/studio` include `/modules`, `/projects`, `/objects`,
+`/projects/{id}/photo`, `/projects/{id}/export`, `/projects/{id}/figure` and
+`/artifacts/{project}/{sha256}`. MCP operations include `visual_modules`,
+`visual_module_set`, `visual_projects`, `visual_project_create`,
+`visual_project_photo`, `visual_project_export`, `visual_project_figure` and
+`visual_demo_prepare`. Native calls require the corresponding module to be active.
+The app profile's bearer token authenticates studio MCP dispatch. Per-agent profile migration
 across the two former products has not been certified.
 
 ## Models and checks
