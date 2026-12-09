@@ -872,6 +872,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     from .hoard_link import fam_open
     from .hoard_link.related_element import RELATED_JS
 
+    @app.post("/api/photos/{photo_id}/ocr")
+    def read_photo_text(photo_id: str, lang: str = "es"):
+        return run(lambda: lib.read_photo_text(photo_id, lang))
+
     @app.post("/api/photos/rating")
     def rate_photos(body: BatchRatingBody):
         return run(lambda: lib.rate_photos(body.photo_ids, body.rating))

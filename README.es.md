@@ -27,6 +27,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Cuadrícula de miniaturas con desplazamiento infinito, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
 
 **Búsqueda**
+- **Extraer texto** lee un cartel, captura o fotograma abierto mediante el servicio OCR de Kafka. Puedes copiar el texto desde el visor. Fotos y Kafka deben poder acceder a la misma carpeta temporal de la aplicación.
 - Búsqueda de texto a imagen con CLIP ViT-B/32, fotos similares y filtros por fecha, año, mes, lugar, carpeta, cámara, orientación, megapíxeles, GPS e inclusión de fotogramas de vídeo. Si hay descripciones, sus coincidencias contribuyen al orden. La interfaz puede traducir consultas al inglés con Faustus. Quien llame por MCP proporciona la consulta en inglés.
 - Usa filtros con la descripción vacía para obtener un listado cronológico.
 - El visor recorre por páginas las fotos similares ya indexadas con sus bandas de relevancia.

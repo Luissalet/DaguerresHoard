@@ -71,6 +71,8 @@ and receipts under Daguerre data.
     payload in the chat. Check `complete` and `omitted` before saying all photos
     were exported. Original files are referenced, not packaged at full resolution.
 
+Para leer texto impreso en una foto o un fotograma, usa `visual_photo_ocr(photo_id, lang)`. El servicio documental usa una vista previa temporal y devuelve el texto reconocido.
+
 ## Ratings, keywords and retouch recipes
 
 11. "Rate / tag / label this photo", "give it 4 stars", "what did I rate this":

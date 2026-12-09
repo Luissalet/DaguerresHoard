@@ -119,6 +119,8 @@ export const api = {
   listPhotos: (params: Params) => request<PhotoListResult>(`/photos/api/photos?${qs(params)}`),
   getPhoto: (id: string) => request<PhotoDetail>(`/photos/api/photos/${id}`),
   caption: (id: string) => post<PhotoDetail>(`/photos/api/photos/${id}/caption`),
+  readPhotoText: (id: string, lang: string) =>
+    post<{ ok: boolean; text?: string; kind?: string }>(`/photos/api/photos/${encodeURIComponent(id)}/ocr?${qs({ lang })}`),
   getEdits: (id: string) => request<PhotoEdits>(`/photos/api/photos/${id}/edits`),
   setEdits: (
     id: string,

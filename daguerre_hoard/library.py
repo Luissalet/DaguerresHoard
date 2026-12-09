@@ -1144,6 +1144,20 @@ class Library(VideoMixin, EditsMixin):
             img.save(buf, format="JPEG", quality=88)
             return buf.getvalue()
 
+    def read_photo_text(self, photo_id: str, language: str = "es") -> dict:
+        from tempfile import TemporaryDirectory
+
+        from .hoard_link import fam_docs
+
+        image = self.render_preview(photo_id, size=4096)
+        with TemporaryDirectory(prefix="ocr-", dir=self.settings.data_dir) as directory:
+            preview = Path(directory) / "photo.jpg"
+            preview.write_bytes(image)
+            result = fam_docs.ocr_image(str(preview), lang=language)
+        if not result["ok"]:
+            return {"ok": False, "kind": result.get("kind", "tool_error")}
+        return {"ok": True, "text": result.get("text") or ""}
+
     def show(self, ids: list[str], size: int = 768) -> dict:
         if not isinstance(ids, list) or not ids:
             raise ValidationError("ids is required: a list of 1-4 photo ids from photos_search")

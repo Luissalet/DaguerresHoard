@@ -27,6 +27,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Thumbnail grid with infinite scroll, lightbox with zoom and pan on a large preview, EXIF panel, similar-photo strip, light and dark themes, English and Spanish.
 
 **Search**
+- **Extract text** reads a sign, screenshot or video frame through Kafka's OCR service. Copy the text from the viewer. Photos and Kafka need access to the same temporary app folder.
 - Text-to-image search with CLIP ViT-B/32, similar photos and filters by date, year, month, place, folder, camera, orientation, megapixels, GPS and whether to include video frames. Caption matches contribute to ranking when available. The interface can translate queries to English using Faustus. MCP callers supply the English query themselves.
 - Use filters with an empty description for a chronological listing.
 - The photo viewer pages through already indexed similar photos with relevance bands.

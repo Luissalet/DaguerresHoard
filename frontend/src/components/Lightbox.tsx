@@ -11,6 +11,7 @@ import SimilarPhotos from "./SimilarPhotos";
 import { frameAsPhoto, type Album, type Photo, type PhotoDetail, type VideoDetail } from "../types";
 
 import { useArrival } from "./use-arrival";
+import PhotoText from "./PhotoText";
 
 interface Props {
   arrived?: boolean;
@@ -286,6 +287,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         <h3 className="lightbox-title" title={photo.path} ref={titleRef} tabIndex={arrived ? -1 : undefined}>
           {photo.video_id ? `${photo.video_name ?? fileName(photo.path)} · ${photo.timestamp}` : fileName(photo.path)}
         </h3>
+        <PhotoText key={photo.id} id={photo.id} t={t} />
         {fullFailed && <p className="error-text">{t.missing_file}</p>}
         {photo.video_id && (
           <section className="side-section">

@@ -3679,6 +3679,30 @@
       }
     },
     {
+      "name": "visual_photo_ocr",
+      "description": "Read visible text from an indexed photo or video frame through the document OCR service. Keywords: OCR, read photo text, extraer texto, leer foto\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "default": "es"
+          }
+        },
+        "required": [
+          "photo_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_rate",
       "description": "Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

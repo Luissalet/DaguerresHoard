@@ -7,3 +7,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `visual_album_publish` publica el título y la dirección de un álbum en la memoria central. Informa de si se ha publicado o sigue en cola para reintento. Los archivos de imagen y sus rutas quedan en la fototeca. Las búsquedas guardadas se gestionan desde el navegador que las creó.
 - `visual_album_related` busca elementos de otras aplicaciones a partir del título guardado del álbum y devuelve sus direcciones y títulos.
 - `visual_album_file_reference` crea una ficha de texto en Kafka con las direcciones del álbum y de sus fotos, y devuelve la dirección del documento.
+- `visual_photo_ocr` lee el texto visible de una foto o un fotograma mediante Kafka. Usa una vista previa orientada en almacenamiento compartido y devuelve el texto, el vacío o un fallo del servicio.
