@@ -4,6 +4,7 @@ import { api, ApiError, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
 import PhotoGrid from "../components/PhotoGrid";
+import AlbumShare from "../components/AlbumShare";
 import SelectionExport from "../components/SelectionExport";
 import type { Dict } from "../i18n";
 import type { Album } from "../types";
@@ -187,6 +188,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             onToggleSelect={toggleSelect}
           />
         )}
+        <AlbumShare key={openAlbum.id} id={openAlbum.id} t={t} />
         {openIndex !== null && photos.length > 0 && (
           <Lightbox
             photos={photos}

@@ -23,6 +23,11 @@ Calls that reach the Photos library are logged under **Assistant activity**
 with a tool name, argument summary, duration, and success or error.
 Interface actions use separate routes.
 
+## Operaciones de fototeca
+
+- `visual_photo_rate(photo_ids, rating)` valora fotos en lote. Devuelve `updated` y `failed`. Usa `-1` para rechazar y `null` para quitar la valoración.
+- `visual_album_publish(album_id)` publica una referencia de un álbum en la memoria central y devuelve `uri`, `ok` y `queued`. Usa el mismo identificador que devuelve `photos_album`.
+
 ## Connecting
 
 `photos_match_reference(reference_id, ids, strength=1, long_edge=1600)` creates

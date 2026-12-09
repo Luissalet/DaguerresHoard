@@ -4,3 +4,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 
 - `visual_photo_rate` aplica una valoración a varios identificadores de foto. Usa `-1` para rechazar, `0` a `5` para puntuar y `null` para quitar la valoración. Devuelve identificadores guardados y fallidos. Admite fotos indexadas.
 - Las direcciones de foto, álbum y lugar abren en la fototeca el elemento identificado.
+- `visual_album_publish` publica el título y la dirección de un álbum en la memoria central. Informa de si se ha publicado o sigue en cola para reintento. Los archivos de imagen y sus rutas quedan en la fototeca. Las búsquedas guardadas se gestionan desde el navegador que las creó.

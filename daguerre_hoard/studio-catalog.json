@@ -3711,6 +3711,26 @@
       }
     },
     {
+      "name": "visual_album_publish",
+      "description": "Publish an existing album title and address to central memory. Returns whether saved or queued. Keywords: share album, central memory, publicar álbum, memoria central\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "album_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "album_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_demo_prepare",
       "description": "Explicitly generate and scan synthetic demo photos only in a --demo instance.\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

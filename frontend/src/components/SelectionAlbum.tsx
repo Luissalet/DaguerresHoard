@@ -4,6 +4,7 @@ import { api, errorText, fileName } from "../api";
 import type { Album, AlbumAddResult, Photo } from "../types";
 import type { Dict } from "../i18n";
 import "./selection-album.css";
+import AlbumShare from "./AlbumShare";
 
 export default function SelectionAlbum({ photos, t }: { photos: Photo[]; t: Dict }) {
   const [name, setName] = useState("");
@@ -63,7 +64,7 @@ export default function SelectionAlbum({ photos, t }: { photos: Photo[]; t: Dict
     <div aria-live="polite" aria-atomic="true">{result && <div className="selection-album__result">
       <p><strong>{result.name}</strong> · {result.created ? t.album_selection_created : t.album_selection_existing}</p>
       <p>{t.album_selection_result(result.added, result.photo_count)}</p>
-      <p className="muted small">ID: {result.id}</p>
+      <AlbumShare key={result.id} id={result.id} t={t} showOpen />
       {result.unknown_ids.length > 0 && <p className="error-text">{t.album_selection_unknown}: {result.unknown_ids.join(", ")}</p>}
     </div>}</div>
   </section>;

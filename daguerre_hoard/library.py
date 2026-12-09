@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
@@ -1762,6 +1763,31 @@ class Library(VideoMixin, EditsMixin):
             }
             for r in rows
         ]
+
+    def album_reference(self, album_id: str) -> dict:
+        from urllib.parse import quote
+
+        row = self.conn.execute("SELECT id, name FROM albums WHERE id = ?", (album_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("Album not found.")
+        uri = "hoard://daguerre/album/" + quote(row["id"], safe="")
+        return {"uri": uri, "title": row["name"]}
+
+    def publish_album(self, album_id: str) -> dict:
+        from .hoard_link import fam_know
+
+        reference = self.album_reference(album_id)
+        item = {
+            **reference,
+            "kind": "entity",
+            "scope": {"sphere": "personal"},
+            "by_app": "daguerre",
+            "source": {"uri": reference["uri"], "record_type": "albums"},
+            "meta": {"entity_type": "album"},
+        }
+        key = hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
+        result = fam_know.remember(item, idempotency_key="daguerre-album-" + key, timeout_s=5)
+        return {**reference, "ok": result["ok"], "queued": result.get("queued", False)}
 
     def get_album(self, album_id: str, limit: int | None = None) -> dict:
         c = self.conn

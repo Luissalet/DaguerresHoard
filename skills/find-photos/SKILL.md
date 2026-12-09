@@ -85,6 +85,9 @@ and receipts under Daguerre data.
     brings it in. `imported_not_applied` lists develop settings Daguerre keeps
     but does not apply: do not say they were applied.
 
+Para valorar varias fotos, usa `visual_photo_rate(photo_ids, rating)` y comprueba los identificadores de `failed`.
+Para publicar un álbum en la memoria central, usa `visual_album_publish(album_id)`. Si `queued` es verdadero, informa de que la publicación sigue pendiente.
+
 ## Editable package imports
 
 When the owner selects a Compositor `.comp` package, use
