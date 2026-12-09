@@ -1,20 +1,11 @@
 import { createElement, useEffect, useRef } from "react";
 import { dict, type Dict } from "../i18n";
 
-const FAMILY = "/photos/api/family";
+import { FAMILY, loadScript } from "./family-links";
 
 interface FamilyLinksHandle {
   open(link: HTMLAnchorElement, options: { tab: boolean }): Promise<void>;
   disconnect(): void;
-}
-
-function loadScript(name: string) {
-  const src = `${FAMILY}/${name}.js`;
-  if (document.querySelector(`script[src="${src}"]`)) return;
-  const script = document.createElement("script");
-  script.type = "module";
-  script.src = src;
-  document.head.append(script);
 }
 
 export default function AlbumRelated({ id, title, t }: { id: string; title: string; t: Dict }) {

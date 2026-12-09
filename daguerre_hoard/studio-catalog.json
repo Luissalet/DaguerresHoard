@@ -3711,6 +3711,26 @@
       }
     },
     {
+      "name": "visual_album_file_reference",
+      "description": "File an album title and stable addresses as a text document and return its address. Keywords: document, file album reference, ficha, archivar álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "album_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "album_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_album_related",
       "description": "Read related items from other apps for an indexed album, with title and address. Keywords: related, central memory, relacionado, álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

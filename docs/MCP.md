@@ -28,6 +28,9 @@ Interface actions use separate routes.
 - `visual_photo_rate(photo_ids, rating)` valora fotos en lote. Devuelve `updated` y `failed`. Usa `-1` para rechazar y `null` para quitar la valoración.
 - `visual_album_publish(album_id)` publica una referencia de un álbum en la memoria central y devuelve `uri`, `ok` y `queued`. Usa el mismo identificador que devuelve `photos_album`.
 
+- `visual_album_related(album_id)` busca elementos relacionados en otras aplicaciones.
+- `visual_album_file_reference(album_id)` archiva una ficha de texto con las direcciones del álbum y sus fotos, y devuelve la dirección del documento.
+
 ## Connecting
 
 `photos_match_reference(reference_id, ids, strength=1, long_edge=1600)` creates

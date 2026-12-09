@@ -880,6 +880,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def publish_album(album_id: str):
         return run(lambda: lib.publish_album(album_id))
 
+    @app.post("/api/albums/{album_id}/document")
+    def file_album_reference(album_id: str):
+        return run(lambda: lib.file_album_reference(album_id))
+
     @app.get("/api/family/related")
     def album_related(uri: str):
         target = fam_open.parse(uri)

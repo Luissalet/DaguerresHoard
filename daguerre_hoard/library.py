@@ -1773,6 +1773,34 @@ class Library(VideoMixin, EditsMixin):
         uri = "hoard://daguerre/album/" + quote(row["id"], safe="")
         return {"uri": uri, "title": row["name"]}
 
+    def file_album_reference(self, album_id: str) -> dict:
+        from urllib.parse import quote
+
+        from .hoard_link import family
+
+        reference = self.album_reference(album_id)
+        rows = self.conn.execute(
+            "SELECT p.id FROM album_photos a JOIN photos p ON p.id = a.photo_id "
+            "WHERE a.album_id = ? AND p.missing = 0 AND p.video_id IS NULL ORDER BY p.id",
+            (album_id,),
+        )
+        photo_uris = ["hoard://daguerre/photo/" + quote(row["id"], safe="") for row in rows]
+        text = "\n".join([reference["title"], "", reference["uri"], "", *photo_uris])
+        response = family.call("kafka", "doc_add_text", {
+            "title": reference["title"], "text": text, "kind": "other",
+        }, timeout=30)
+        result = response.get("result")
+        if not response.get("ok") or not isinstance(result, dict):
+            return {"ok": False}
+        documents = result.get("documents") or []
+        document_id = (documents[0].get("id") if documents else None) or result.get("duplicate_of")
+        if not isinstance(document_id, str) or not document_id:
+            return {"ok": False}
+        return {
+            "ok": True, "created": bool(result.get("created")),
+            "uri": "hoard://kafka/document/" + quote(document_id, safe=""),
+        }
+
     def related_album(self, album_id: str) -> dict:
         from .hoard_link import fam_related
 
