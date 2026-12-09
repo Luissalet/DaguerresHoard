@@ -59,6 +59,9 @@ TOOLS = [
         {'photo_id': {'type': 'string'}, 'lang': {'type': 'string', 'default': 'es'}}, ['photo_id'], read=True),
     tool('visual_place_photos', 'Read photos for the exact place key in a family address, newest first. Use next_offset to continue. Keywords: place photos, exact location, fotos de un lugar, ubicación',
         {'place_key': {'type': 'string'}, 'limit': {'type': 'integer', 'default': 60}, 'offset': {'type': 'integer', 'default': 0}}, ['place_key'], read=True),
+    tool('visual_photo_add_keywords', 'Add keywords to indexed photos without removing existing ones. Returns saved, partial and failed IDs. Keywords: batch keywords, tag photos, palabras clave, etiquetar selección',
+        {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
+         'keywords': {'type': 'array', 'items': {'type': 'string'}}}, ['photo_ids', 'keywords']),
     tool('visual_photo_rate', 'Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar',
         {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
          'rating': {'type': ['integer', 'null'], 'minimum': -1, 'maximum': 5}}, ['photo_ids', 'rating']),
@@ -206,6 +209,9 @@ class Studio:
                 ))
             except NotFoundError as error:
                 raise ValueError(str(error)) from None
+        if name == 'visual_photo_add_keywords':
+            module = self.modules['photos']
+            return await module.work(lambda: module.app.state.library.add_photo_keywords(args['photo_ids'], args['keywords']))
         if name == 'visual_photo_rate':
             module = self.modules['photos']
             return await module.work(lambda: module.app.state.library.rate_photos(args['photo_ids'], args['rating']))

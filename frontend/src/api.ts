@@ -133,6 +133,8 @@ export const api = {
     }),
   filePhotoOriginal: (id: string) =>
     post<{ ok: boolean; uri?: string; created?: boolean }>(`/photos/api/photos/${encodeURIComponent(id)}/document`),
+  addPhotoKeywords: (photo_ids: string[], keywords: string[]) =>
+    post<{ updated: string[]; partial: string[]; failed: string[] }>("/photos/api/photos/keywords", { photo_ids, keywords }),
   readPhotoText: (id: string, lang: string) =>
     post<{ ok: boolean; text?: string; kind?: string }>(`/photos/api/photos/${encodeURIComponent(id)}/ocr?${qs({ lang })}`),
   getEdits: (id: string) => request<PhotoEdits>(`/photos/api/photos/${id}/edits`),

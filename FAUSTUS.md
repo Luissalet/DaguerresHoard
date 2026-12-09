@@ -17,3 +17,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `visual_photo_file_original` archiva una foto en Kafka y devuelve la dirección del documento nuevo o existente. Kafka necesita acceso al archivo original.
 - `visual_album_set_cover` elige una foto del álbum como portada. Envía `null` para recuperar la portada inicial.
 - `visual_selection_file_pdf` archiva en Kafka un PDF de las vistas previas en el orden de la selección. Devuelve dirección, número de páginas y fotos omitidas.
+- `visual_photo_add_keywords` añade palabras clave a varias fotos, conserva las existentes y devuelve las guardadas, parciales y fallidas.

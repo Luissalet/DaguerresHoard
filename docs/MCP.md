@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `visual_photo_add_keywords(photo_ids, keywords)` añade palabras clave a varias fotos sin sustituir sus metadatos.
+
 - `visual_selection_file_pdf(photo_ids, title)` archiva un PDF de las vistas previas en orden de selección. Devuelve dirección, páginas y fotos omitidas.
 
 - `visual_album_set_cover(album_id, photo_id)` elige la portada de un álbum. Usa `null` para restaurar la primera foto.

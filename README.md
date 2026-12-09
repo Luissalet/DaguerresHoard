@@ -44,6 +44,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Offline reverse geocoding with a bundled city table or the optional GeoNames `cities1000` download, countries and cities with photo counts, and a timeline by year and month with “on this day”.
 
 **Albums, ratings and edits**
+- **Tag selection** adds keywords to several photos while retaining existing ones. New keywords are available in **Exact text**.
 - **Choose cover** changes the album thumbnail. You can restore its first photo as the cover.
 - **Import PDF from Kafka** creates an album with rendered pages and a link to the source document. A page fragment imports that page alone. Daguerre and Kafka need shared storage for the handoff. Daguerre reads the rendered images from the document workshop.
 - Albums created by you or the assistant (the assistant can only add); add a selection to an album in one step.

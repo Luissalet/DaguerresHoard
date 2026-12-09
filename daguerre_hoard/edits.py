@@ -153,7 +153,9 @@ class EditsMixin:
         view["note"] = RECIPE_NOTE
         return view
 
-    def set_edits(self, photo_id: str, patch: dict[str, Any], write: bool = True) -> dict[str, Any]:
+    def set_edits(
+        self, photo_id: str, patch: dict[str, Any], write: bool = True, *, append_keywords: bool = False,
+    ) -> dict[str, Any]:
         """Apply the given fields (``recipe``, ``rating``, ``label``, ``keywords``); fields not in ``patch`` stay.
 
         ``recipe`` is merged setting by setting (a value of None clears that setting); ``rating`` is -1 (rejected)
@@ -186,6 +188,8 @@ class EditsMixin:
                 if key in clean:
                     cols[key] = clean[key]
             if "keywords" in clean:
+                if append_keywords:
+                    clean["keywords"] = xmplib.clean_keywords([*(cur["keywords"] or []), *clean["keywords"]])
                 cols["keywords"] = _json(clean["keywords"]) if clean["keywords"] else None
             if not cur["source"]:
                 cols["source"] = "daguerre"
@@ -215,6 +219,26 @@ class EditsMixin:
             else:
                 updated.append(photo_id)
         return {"updated": updated, "failed": failed}
+
+    def add_photo_keywords(self, photo_ids: list[str], keywords: list[str]) -> dict[str, Any]:
+        from .library import NotFoundError, ValidationError
+
+        patch = {"keywords": keywords}
+        try:
+            requested = xmplib.clean_keywords(keywords)
+        except (TypeError, ValueError) as error:
+            raise ValidationError("Pass a list of keywords.") from error
+        wanted = {word.casefold() for word in requested}
+        updated, partial, failed = [], [], []
+        for photo_id in dict.fromkeys(photo_ids):
+            try:
+                result = self.set_edits(photo_id, patch, append_keywords=True)
+            except (NotFoundError, ValidationError, OSError):
+                failed.append(photo_id)
+                continue
+            saved = {word.casefold() for word in result["keywords"] or []}
+            (updated if wanted <= saved else partial).append(photo_id)
+        return {"updated": updated, "partial": partial, "failed": failed}
 
     def read_sidecar(self, photo_id: str) -> dict[str, Any]:
         """Re-read the photo's sidecar (or its embedded XMP) now and merge it into the edits."""

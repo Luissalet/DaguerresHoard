@@ -3855,6 +3855,36 @@
       }
     },
     {
+      "name": "visual_photo_add_keywords",
+      "description": "Add keywords to indexed photos without removing existing ones. Returns saved, partial and failed IDs. Keywords: batch keywords, tag photos, palabras clave, etiquetar selección\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "photo_ids",
+          "keywords"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_rate",
       "description": "Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

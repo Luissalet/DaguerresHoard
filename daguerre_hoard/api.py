@@ -197,6 +197,11 @@ class AddFolderBody(BaseModel):
     path: str
 
 
+class BatchKeywordsBody(BaseModel):
+    photo_ids: list[str]
+    keywords: list[str]
+
+
 class BatchRatingBody(BaseModel):
     photo_ids: list[str]
     rating: int | None = Field(ge=-1, le=5)
@@ -913,6 +918,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/photos/{photo_id}/ocr")
     def read_photo_text(photo_id: str, lang: str = "es"):
         return run(lambda: lib.read_photo_text(photo_id, lang))
+
+    @app.post("/api/photos/keywords")
+    def add_photo_keywords(body: BatchKeywordsBody):
+        return run(lambda: lib.add_photo_keywords(body.photo_ids, body.keywords))
 
     @app.post("/api/photos/rating")
     def rate_photos(body: BatchRatingBody):

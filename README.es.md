@@ -43,6 +43,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Geocodificación inversa sin conexión con la tabla de ciudades incluida o la descarga opcional de GeoNames `cities1000`, países y ciudades con recuento de fotos y cronología por año y mes con «un día como hoy».
 
 **Álbumes, valoraciones y ediciones**
+- **Etiquetar selección** añade palabras clave a varias fotos y conserva las anteriores. Las palabras nuevas aparecen en **Texto exacto**.
 - **Elegir portada** cambia la miniatura del álbum. Puedes restaurar la primera foto como portada.
 - **Importar PDF de Kafka** crea un álbum con las páginas del PDF y un enlace al documento de origen. Una dirección con página importa solo esa página. Daguerre y Kafka comparten el almacenamiento de intercambio. Daguerre recoge las imágenes que Kafka genera en Taller.
 - Álbumes creados por ti o por el asistente (el asistente solo puede añadir); añadir una selección a un álbum en un paso.
