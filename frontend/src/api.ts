@@ -155,6 +155,10 @@ export const api = {
   videoStreamUrl: (id: string) => `/photos/api/videos/${id}/stream`,
   exportVideoClip: (id: string, start_s: number, end_s: number) => post<VideoClipResult>(`/photos/api/videos/${id}/export`, { video_id: id, start_s, end_s }),
   timeline: () => request<TimelineResult>("/photos/api/timeline?samples=4"),
+  setAlbumCover: (id: string, photoId: string | null) =>
+    request<Album>(`/photos/api/albums/${encodeURIComponent(id)}/cover`, {
+      method: "PUT", body: JSON.stringify({ photo_id: photoId }),
+    }),
   importDocument: (uri: string) => post<{ job_id: string }>("/photos/api/albums/document-import", { uri }),
   listAlbums: () => request<Album[]>("/photos/api/albums"),
   getAlbum: (id: string) => request<Album>(`/photos/api/albums/${id}`),

@@ -150,6 +150,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     album_cols = {r["name"] for r in conn.execute("PRAGMA table_info(albums)").fetchall()}
     if "source_uri" not in album_cols:
         conn.execute("ALTER TABLE albums ADD COLUMN source_uri TEXT")
+    if "cover_photo_id" not in album_cols:
+        conn.execute("ALTER TABLE albums ADD COLUMN cover_photo_id TEXT REFERENCES photos(id) ON DELETE SET NULL")
     edit_cols = {r["name"] for r in conn.execute("PRAGMA table_info(photo_edits)").fetchall()}
     if edit_cols and "sidecar_sha" not in edit_cols:
         conn.execute("ALTER TABLE photo_edits ADD COLUMN sidecar_sha TEXT")

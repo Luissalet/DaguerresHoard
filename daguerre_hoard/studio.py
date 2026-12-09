@@ -64,6 +64,8 @@ TOOLS = [
         {'uri': {'type': 'string'}}, ['uri']),
     tool('visual_document_import_status', 'Read an import job receipt. A completed receipt contains the album ID and page counts. Keywords: import status, album, estado importación',
         {'job_id': {'type': 'string'}}, ['job_id'], read=True),
+    tool('visual_album_set_cover', 'Choose a photo already in the album as its cover or reset to the first photo by sending null. Keywords: album cover, cover photo, portada del álbum',
+        {'album_id': {'type': 'string'}, 'photo_id': {'type': ['string', 'null']}}, ['album_id', 'photo_id']),
     tool('visual_album_file_reference', 'File an album title and stable addresses as a text document and return its address. Keywords: document, file album reference, ficha, archivar álbum',
         {'album_id': {'type': 'string'}}, ['album_id']),
     tool('visual_album_related', 'Read related items from other apps for an indexed album, with title and address. Keywords: related, central memory, relacionado, álbum',
@@ -214,6 +216,14 @@ class Studio:
             try:
                 return await module.work(document_import)
             except ValidationError as error:
+                raise ValueError(str(error)) from None
+        if name == 'visual_album_set_cover':
+            from .library import NotFoundError, ValidationError
+
+            module = self.modules['photos']
+            try:
+                return await module.work(lambda: module.app.state.library.set_album_cover(args['album_id'], args['photo_id']))
+            except (NotFoundError, ValidationError) as error:
                 raise ValueError(str(error)) from None
         if name in ('visual_album_publish', 'visual_album_related', 'visual_album_file_reference'):
             from .library import NotFoundError

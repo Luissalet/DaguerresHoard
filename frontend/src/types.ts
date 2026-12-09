@@ -173,6 +173,7 @@ export interface TimelineResult {
 
 export interface Album {
   source_uri?: string;
+  cover_photo_id?: string;
   id: string;
   name: string;
   created_at: string;

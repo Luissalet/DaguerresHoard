@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `visual_album_set_cover(album_id, photo_id)` elige la portada de un álbum. Usa `null` para restaurar la primera foto.
+
 - `visual_photo_file_original(photo_id)` archiva el original en Kafka y devuelve la dirección del documento.
 
 - `visual_document_import(uri)` importa páginas de un PDF de Kafka. Consulta `visual_document_import_status(job_id)` para recuperar el álbum y los recuentos de páginas.

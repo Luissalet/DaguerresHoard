@@ -44,6 +44,10 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class AlbumCoverBody(BaseModel):
+    photo_id: str | None
+
+
 class DocumentImportBody(BaseModel):
     uri: str
 
@@ -558,6 +562,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/albums/document-import")
     def import_document(body: DocumentImportBody):
         return {"job_id": run(lambda: lib.start_document_import(body.uri))}
+
+    @app.put("/api/albums/{album_id}/cover")
+    def set_album_cover(album_id: str, body: AlbumCoverBody):
+        return run(lambda: lib.set_album_cover(album_id, body.photo_id))
 
     @app.get("/api/albums")
     def list_albums():

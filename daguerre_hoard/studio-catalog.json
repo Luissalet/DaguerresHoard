@@ -3900,6 +3900,33 @@
       }
     },
     {
+      "name": "visual_album_set_cover",
+      "description": "Choose a photo already in the album as its cover or reset to the first photo by sending null. Keywords: album cover, cover photo, portada del álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "album_id": {
+            "type": "string"
+          },
+          "photo_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "album_id",
+          "photo_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_album_file_reference",
       "description": "File an album title and stable addresses as a text document and return its address. Keywords: document, file album reference, ficha, archivar álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

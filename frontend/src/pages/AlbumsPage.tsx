@@ -34,6 +34,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   // A6 (live report): the album view had only "Delete album" -- a single
   // photo could not be removed, though the endpoint and the skill both
   // say the owner can.
+  const [choosingCover, setChoosingCover] = useState(false);
+  const [savingCover, setSavingCover] = useState(false);
+  const [coverNotice, setCoverNotice] = useState<"saved" | "error" | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -84,12 +87,32 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   async function openDetail(album: Pick<Album, "id">) {
     try {
       setOpenAlbum(await api.getAlbum(album.id));
+      setChoosingCover(false);
+      setCoverNotice(null);
       setConfirmDelete(false);
       setSelecting(false);
       setSelected(new Set());
       setConfirmRemove(false);
     } catch (e) {
       setError(errorText(e));
+    }
+  }
+
+  async function saveCover(id: string | null) {
+    if (!openAlbum || savingCover) return;
+    const editingAlbum = openAlbum.id;
+    setSavingCover(true);
+    setCoverNotice(null);
+    try {
+      const updated = await api.setAlbumCover(editingAlbum, id);
+      setOpenAlbum(current => current?.id === editingAlbum ? updated : current);
+      setChoosingCover(false);
+      setCoverNotice("saved");
+      refresh();
+    } catch {
+      setCoverNotice("error");
+    } finally {
+      setSavingCover(false);
     }
   }
 
@@ -168,8 +191,19 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
               <button onClick={() => deleteAlbum(openAlbum)}>{t.yes_delete}</button>
               <button onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
             </span>
+          ) : choosingCover ? (
+            <>
+              {openAlbum.cover_photo_id && <button className="btn" type="button" disabled={savingCover} onClick={() => void saveCover(null)}>
+                {es ? "Restaurar portada" : "Reset cover"}
+              </button>}
+              <button className="btn" type="button" onClick={() => setChoosingCover(false)}>{t.cancel}</button>
+            </>
           ) : (
             <>
+              {!selecting && photos.length > 0 && <button className="btn" type="button" onClick={() => {
+                setCoverNotice(null);
+                setChoosingCover(true);
+              }}>{es ? "Elegir portada" : "Choose cover"}</button>}
               {selecting && selected.size > 0 && (
                 <button className="btn btn-danger" onClick={() => setConfirmRemove(true)}>
                   <X size={14} /> {t.remove_selected(selected.size)}
@@ -200,15 +234,18 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {selecting && selected.size > 0 && <SelectionExport
           photos={[...selected].flatMap(id => { const photo = photos.find(item => item.id === id); return photo ? [photo] : []; })}
           t={t} initialTitle={openAlbum.name} />}
+        {choosingCover && <p className="muted small" role="status">{es ? "Pulsa una foto para usarla de portada." : "Select a photo to use it as the cover."}</p>}
+        {coverNotice === "saved" && <p className="muted small" role="status">{es ? "Portada actualizada." : "Cover updated."}</p>}
+        {coverNotice === "error" && <p className="error-text small" role="alert">{es ? "No se ha podido cambiar la portada." : "Could not update the cover."}</p>}
         {photos.length === 0 ? (
           <p className="muted">{t.no_results}</p>
         ) : (
           <PhotoGrid
             photos={photos}
             onOpen={setOpenIndex}
-            selectable={selecting}
-            selectedIds={selected}
-            onToggleSelect={toggleSelect}
+            selectable={selecting || choosingCover}
+            selectedIds={choosingCover ? new Set(openAlbum.cover_photo_id ? [openAlbum.cover_photo_id] : []) : selected}
+            onToggleSelect={choosingCover ? id => void saveCover(id) : toggleSelect}
           />
         )}
         <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />

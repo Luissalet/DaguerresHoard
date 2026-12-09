@@ -1800,11 +1800,25 @@ class Library(VideoMixin, EditsMixin):
         album.update({"created": created, "added": added, "unknown_ids": unknown})
         return album
 
+    def set_album_cover(self, album_id: str, photo_id: str | None) -> dict:
+        with self.conn as c:
+            if photo_id and not c.execute(
+                "SELECT 1 FROM album_photos WHERE album_id = ? AND photo_id = ?", (album_id, photo_id)
+            ).fetchone():
+                raise ValidationError("Choose a photo from this album for its cover.")
+            c.execute("UPDATE albums SET cover_photo_id = ? WHERE id = ?", (photo_id, album_id))
+        return self.get_album(album_id)
+
     def remove_from_album(self, album_id: str, photo_ids: list[str]) -> dict:
         """UI-only: the agent can create and extend albums, not shrink them."""
         c = self.conn
         for pid in photo_ids:
             c.execute("DELETE FROM album_photos WHERE album_id = ? AND photo_id = ?", (album_id, pid))
+        c.execute(
+            "UPDATE albums SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id IS NOT NULL "
+            "AND NOT EXISTS (SELECT 1 FROM album_photos WHERE album_id = ? AND photo_id = albums.cover_photo_id)",
+            (album_id, album_id),
+        )
         c.commit()
         return self.get_album(album_id)
 
@@ -1819,7 +1833,8 @@ class Library(VideoMixin, EditsMixin):
         rows = self.conn.execute(
             "SELECT a.*, (SELECT COUNT(*) FROM album_photos ap JOIN photos p ON p.id = ap.photo_id "
             "WHERE ap.album_id = a.id) AS photo_count, "
-            "(SELECT ap.photo_id FROM album_photos ap WHERE ap.album_id = a.id ORDER BY ap.added_at LIMIT 1) AS cover_id "
+            "COALESCE((SELECT ap.photo_id FROM album_photos ap WHERE ap.album_id = a.id AND ap.photo_id = a.cover_photo_id), "
+            "(SELECT ap.photo_id FROM album_photos ap WHERE ap.album_id = a.id ORDER BY ap.added_at LIMIT 1)) AS cover_id "
             "FROM albums a ORDER BY a.created_at DESC"
         ).fetchall()
         return [
@@ -1997,6 +2012,8 @@ class Library(VideoMixin, EditsMixin):
         }
         if row["source_uri"]:
             out["source_uri"] = row["source_uri"]
+        if row["cover_photo_id"]:
+            out["cover_photo_id"] = row["cover_photo_id"]
         if limit is not None:
             out["has_more"] = len(photos) > limit
         return out
