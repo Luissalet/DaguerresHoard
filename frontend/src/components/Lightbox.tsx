@@ -12,6 +12,7 @@ import { frameAsPhoto, type Album, type Photo, type PhotoDetail, type VideoDetai
 
 import { useArrival } from "./use-arrival";
 import PhotoText from "./PhotoText";
+import PhotoArchive from "./PhotoArchive";
 import CaptionEditor from "./CaptionEditor";
 import CopyFamilyAddress from "./CopyFamilyAddress";
 import FamilyRelated from "./FamilyRelated";
@@ -329,6 +330,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           }} />}
           {captionError && <p className="error-text small">{captionError}</p>}
         </section>
+        {photoUri && <PhotoArchive key={photo.id} id={photo.id} t={t} />}
         <PhotoText key={photo.id} id={photo.id} t={t} />
         {fullFailed && <p className="error-text">{t.missing_file}</p>}
         {photo.video_id && (

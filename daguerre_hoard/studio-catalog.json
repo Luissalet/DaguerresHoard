@@ -3712,6 +3712,26 @@
       }
     },
     {
+      "name": "visual_photo_file_original",
+      "description": "File the original indexed photo in the document archive and return its family address. Keywords: archive photo, file original, archivar foto, original\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_related",
       "description": "Find items in other family apps related to a photo by its indexed text metadata. Returns titles and addresses. Keywords: related photo, family links, fotos relacionadas\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

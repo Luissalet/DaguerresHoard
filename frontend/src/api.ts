@@ -127,6 +127,8 @@ export const api = {
     request<PhotoDetail>(`/photos/api/photos/${encodeURIComponent(id)}/caption`, {
       method: "PUT", body: JSON.stringify({ caption }),
     }),
+  filePhotoOriginal: (id: string) =>
+    post<{ ok: boolean; uri?: string; created?: boolean }>(`/photos/api/photos/${encodeURIComponent(id)}/document`),
   readPhotoText: (id: string, lang: string) =>
     post<{ ok: boolean; text?: string; kind?: string }>(`/photos/api/photos/${encodeURIComponent(id)}/ocr?${qs({ lang })}`),
   getEdits: (id: string) => request<PhotoEdits>(`/photos/api/photos/${id}/edits`),

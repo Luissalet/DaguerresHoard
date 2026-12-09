@@ -1896,10 +1896,17 @@ class Library(VideoMixin, EditsMixin):
                           [(album_id, photo_id, _now()) for photo_id in photo_ids])
         handle.set_stats({"album_id": album_id, "pages": len(images), "indexed": len(photo_ids)})
 
+    def file_photo_original(self, photo_id: str) -> dict:
+        photo = self._resolve_photo(photo_id, None)
+        if photo["video_id"]:
+            raise ValidationError("Choose a still photo to file its original.")
+        original = Path(photo["path"])
+        if not original.is_file():
+            raise NotFoundError("The original photo is not reachable.")
+        return self._file_document("doc_add_file", {"path": str(original)})
+
     def file_album_reference(self, album_id: str) -> dict:
         from urllib.parse import quote
-
-        from .hoard_link import family
 
         reference = self.album_reference(album_id)
         rows = self.conn.execute(
@@ -1909,9 +1916,15 @@ class Library(VideoMixin, EditsMixin):
         )
         photo_uris = ["hoard://daguerre/photo/" + quote(row["id"], safe="") for row in rows]
         text = "\n".join([reference["title"], "", reference["uri"], "", *photo_uris])
-        response = family.call("kafka", "doc_add_text", {
-            "title": reference["title"], "text": text, "kind": "other",
-        }, timeout=30)
+        return self._file_document("doc_add_text", {"title": reference["title"], "text": text, "kind": "other"})
+
+    @staticmethod
+    def _file_document(tool: str, arguments: dict) -> dict:
+        from urllib.parse import quote
+
+        from .hoard_link import family
+
+        response = family.call("kafka", tool, arguments, timeout=60)
         result = response.get("result")
         if not response.get("ok") or not isinstance(result, dict):
             return {"ok": False}
