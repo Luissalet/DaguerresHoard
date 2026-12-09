@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `photos_album_order(album_id, photo_ids)` guarda el orden de las fotos del álbum. Las indicadas quedan primero y el resto conserva su orden relativo.
+
 - `visual_albums_find(q)` busca álbumes por nombre parcial. Omite `q` para listarlos todos.
 
 - `visual_photo_add_keywords(photo_ids, keywords)` añade palabras clave a varias fotos sin sustituir sus metadatos.

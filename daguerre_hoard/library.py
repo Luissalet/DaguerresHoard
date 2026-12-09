@@ -1800,6 +1800,24 @@ class Library(VideoMixin, EditsMixin):
         album.update({"created": created, "added": added, "unknown_ids": unknown})
         return album
 
+    def set_album_order(self, album_id: str, photo_ids: list[str]) -> dict:
+        with self.conn as c:
+            c.execute("BEGIN IMMEDIATE")
+            album = c.execute("SELECT source_uri FROM albums WHERE id = ?", (album_id,)).fetchone()
+            if album is None:
+                raise NotFoundError("Album not found.")
+            existing = {
+                row["id"]: None for row in self._album_photo_rows(album_id, album["source_uri"])
+            }
+            first = dict.fromkeys(photo_id for photo_id in photo_ids if photo_id in existing)
+            if first:
+                ordered = first | existing
+                c.executemany(
+                    "UPDATE album_photos SET position = ? WHERE album_id = ? AND photo_id = ?",
+                    ((position, album_id, photo_id) for position, photo_id in enumerate(ordered)),
+                )
+        return self.get_album(album_id)
+
     def set_album_cover(self, album_id: str, photo_id: str | None) -> dict:
         with self.conn as c:
             if photo_id and not c.execute(
@@ -2027,17 +2045,19 @@ class Library(VideoMixin, EditsMixin):
         result = fam_know.remember(item, idempotency_key="daguerre-album-" + key, timeout_s=5)
         return {**reference, "ok": result["ok"], "queued": result.get("queued", False)}
 
-    def get_album(self, album_id: str, limit: int | None = None) -> dict:
-        c = self.conn
-        row = c.execute("SELECT * FROM albums WHERE id = ?", (album_id,)).fetchone()
-        if not row:
-            raise NotFoundError(f"album not found: {album_id}")
-        order = "p.path" if row["source_uri"] else "ap.added_at DESC"
-        photos = c.execute(
+    def _album_photo_rows(self, album_id: str, source_uri: str | None) -> list[sqlite3.Row]:
+        fallback = "p.path" if source_uri else "ap.added_at DESC"
+        return self.conn.execute(
             "SELECT p.* FROM photos p JOIN album_photos ap ON ap.photo_id = p.id "
-            f"WHERE ap.album_id = ? ORDER BY {order}, p.id",
+            f"WHERE ap.album_id = ? ORDER BY ap.position IS NULL, ap.position, {fallback}, p.id",
             (album_id,),
         ).fetchall()
+
+    def get_album(self, album_id: str, limit: int | None = None) -> dict:
+        row = self.conn.execute("SELECT * FROM albums WHERE id = ?", (album_id,)).fetchone()
+        if not row:
+            raise NotFoundError(f"album not found: {album_id}")
+        photos = self._album_photo_rows(album_id, row["source_uri"])
         shown = photos if limit is None else photos[:limit]
         out = {
             "id": row["id"],

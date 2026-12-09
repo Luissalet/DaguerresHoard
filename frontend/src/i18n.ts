@@ -131,6 +131,10 @@ export interface Dict {
   albums_count: (n: number) => string;
   new_album: string;
   album_name_placeholder: string;
+  album_order: string;
+  album_order_up: string;
+  album_order_down: string;
+  album_order_save: string;
   create: string;
   assistant_activity_empty: string;
   tool: string;
@@ -428,6 +432,10 @@ export const dict: Record<Lang, Dict> = {
     albums_no_matches: "No albums match your search.",
     albums_count: (n) => String(n) + (n === 1 ? " album" : " albums"),
     album_name_placeholder: "Album name",
+    album_order: "Reorder photos",
+    album_order_up: "Move up",
+    album_order_down: "Move down",
+    album_order_save: "Save order",
     create: "Create",
     assistant_activity_empty: "The assistant has not called any tool yet.",
     tool: "Tool",
@@ -740,6 +748,10 @@ export const dict: Record<Lang, Dict> = {
     albums_no_matches: "No hay álbumes que coincidan con la búsqueda.",
     albums_count: (n) => String(n) + (n === 1 ? " álbum" : " álbumes"),
     album_name_placeholder: "Nombre del álbum",
+    album_order: "Ordenar fotos",
+    album_order_up: "Subir",
+    album_order_down: "Bajar",
+    album_order_save: "Guardar orden",
     create: "Crear",
     assistant_activity_empty: "El asistente todavía no ha usado ninguna herramienta.",
     tool: "Herramienta",

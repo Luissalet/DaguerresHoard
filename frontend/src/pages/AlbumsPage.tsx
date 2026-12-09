@@ -5,6 +5,7 @@ import Lightbox from "../components/Lightbox";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
 import PhotoGrid from "../components/PhotoGrid";
 import AlbumShare from "../components/AlbumShare";
+import AlbumOrder from "../components/AlbumOrder";
 import FamilyRelated from "../components/FamilyRelated";
 import { FAMILY, familyAddress, loadScript } from "../components/family-links";
 import DocumentImport from "../components/DocumentImport";
@@ -40,6 +41,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   // photo could not be removed, though the endpoint and the skill both
   // say the owner can.
   const [importReceipt, setImportReceipt] = useState<{ id: string; indexed: number; pages: number } | null>(null);
+  const [ordering, setOrdering] = useState(false);
   const [choosingCover, setChoosingCover] = useState(false);
   const [savingCover, setSavingCover] = useState(false);
   const [coverNotice, setCoverNotice] = useState<"saved" | "error" | null>(null);
@@ -102,6 +104,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   async function openDetail(album: Pick<Album, "id">) {
     try {
       setOpenAlbum(await api.getAlbum(album.id));
+      setOrdering(false);
       setChoosingCover(false);
       setCoverNotice(null);
       setConfirmDelete(false);
@@ -187,14 +190,14 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     return (
       <div>
         <div className="toolbar">
-          <button className="btn" onClick={() => setOpenAlbum(null)}>
+          <button className="btn" onClick={() => { setOpenAlbum(null); setOrdering(false); }}>
             <ArrowLeft size={14} /> {t.nav_albums}
           </button>
           <h2 className="section-title" ref={titleRef} tabIndex={-1}>{openAlbum.name}</h2>
           <span className="muted">{t.photos_count(photos.length)}</span>
           {selecting && selected.size > 0 && <span className="muted">· {t.selected} {selected.size}</span>}
           <span className="spacer" />
-          {confirmRemove ? (
+          {ordering ? null : confirmRemove ? (
             <span className="confirm-inline">
               {t.confirm_remove_from_album(selected.size)}
               <button onClick={removeSelected}>{t.yes_remove}</button>
@@ -215,6 +218,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             </>
           ) : (
             <>
+              {!selecting && photos.length > 1 && <button className="btn" type="button" onClick={() => setOrdering(true)}>
+                {t.album_order}
+              </button>}
               {!selecting && photos.length > 0 && <button className="btn" type="button" onClick={() => {
                 setCoverNotice(null);
                 setChoosingCover(true);
@@ -257,7 +263,14 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {choosingCover && <p className="muted small" role="status">{es ? "Pulsa una foto para usarla de portada." : "Select a photo to use it as the cover."}</p>}
         {coverNotice === "saved" && <p className="muted small" role="status">{es ? "Portada actualizada." : "Cover updated."}</p>}
         {coverNotice === "error" && <p className="error-text small" role="alert">{es ? "No se ha podido cambiar la portada." : "Could not update the cover."}</p>}
-        {photos.length === 0 ? (
+        {ordering ? <AlbumOrder key={openAlbum.id} album={openAlbum} t={t}
+          onCancel={() => setOrdering(false)}
+          onSaved={album => {
+            setOpenAlbum(current => current?.id === album.id ? album : current);
+            setOrdering(false);
+            refresh();
+          }} />
+          : photos.length === 0 ? (
           <p className="muted">{t.no_results}</p>
         ) : (
           <PhotoGrid

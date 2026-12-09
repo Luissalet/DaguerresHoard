@@ -1,0 +1,11 @@
+.album-order { list-style: none; padding: 0; max-width: 720px; margin: 0 0 12px; }
+.album-order li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.album-order img { width: 48px; height: 40px; object-fit: cover; border-radius: 4px; }
+.album-order .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
+.album-order__name { overflow-wrap: anywhere; }

@@ -425,6 +425,16 @@ def photos_add_folder(path: str) -> list:
 
 
 @mcp.tool(annotations=ADDITIVE)
+def photos_album_order(album_id: str, photo_ids: list[str]) -> list:
+    """Save the photo order of an album and return the updated album.
+    Place listed members first in the order supplied. Other members keep
+    their relative order after them. IDs outside the album are ignored.
+    Keywords: reorder album, photo sequence, ordenar álbum, ordenar fotos
+    """
+    return [_text(_call("photos_album_order", {"album_id": album_id, "photo_ids": photo_ids}))]
+
+
+@mcp.tool(annotations=ADDITIVE)
 def photos_album(name: str, photo_ids: list[str]) -> list:
     """Create an album or add photos to one (write). Crear álbum, añadir al álbum.
 

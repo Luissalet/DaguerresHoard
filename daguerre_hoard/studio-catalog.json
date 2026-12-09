@@ -1247,6 +1247,37 @@
         "idempotentHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "photos_album_order",
+      "description": "Save the photo order of an album and return the updated album.\nPlace listed members first in the order supplied. Other members keep\ntheir relative order after them. IDs outside the album are ignored.\nKeywords: reorder album, photo sequence, ordenar álbum, ordenar fotos\n",
+      "inputSchema": {
+        "properties": {
+          "album_id": {
+            "title": "Album Id",
+            "type": "string"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Photo Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "album_id",
+          "photo_ids"
+        ],
+        "title": "photos_album_orderArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "vector": [

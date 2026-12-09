@@ -79,6 +79,8 @@ Cuando el usuario dicta o corrige una descripción, usa `visual_photo_set_captio
 
 Para traer páginas de un PDF de Kafka, usa `visual_document_import(uri)` y consulta `visual_document_import_status(job_id)` hasta tener el álbum. Si la dirección contiene una página, solo se importa esa página.
 
+Para ordenar fotos de un álbum, usa `photos_album_order(album_id, photo_ids)`. Si pasas parte de las fotos, esas quedan primero en el orden indicado.
+
 Para archivar en Kafka un PDF con una página por foto, usa `visual_selection_file_pdf(photo_ids, title)`. Conserva el orden y comprueba si hubo fotos omitidas.
 
 ## Ratings, keywords and retouch recipes

@@ -444,3 +444,24 @@ def test_photo_related_uses_indexed_metadata_and_preserves_a_result_fragment(cli
     monkeypatch.setattr(fam_related, "related", related)
     result = client.get("/api/family/related", params={"uri": f"hoard://daguerre/photo/{photo_id}"})
     assert result.json()["items"][0]["uri"] == "hoard://fixture/document/sample#page%3A3"
+
+
+def test_save_album_order_keeps_members_and_leaves_existing_cover(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-order"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    album = library.album("Sample sequence", ids)
+    album_id = album["id"]
+    original = [row["id"] for row in album["photos"]]
+    client.put(f"/api/albums/{album_id}/cover", json={"photo_id": original[0]}).raise_for_status()
+
+    result = client.put(f"/api/albums/{album_id}/order", json={"photo_ids": [original[-1], "0" * 32]}).raise_for_status().json()
+
+    assert [row["id"] for row in result["photos"]] == [original[-1], *original[:-1]]
+    assert result["cover_photo_id"] == original[0]
+    assert client.get(f"/api/albums/{album_id}").json() == result

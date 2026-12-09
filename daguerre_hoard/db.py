@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS album_photos (
     album_id TEXT NOT NULL REFERENCES albums(id),
     photo_id TEXT NOT NULL REFERENCES photos(id),
     added_at TEXT NOT NULL,
+    position INTEGER,
     PRIMARY KEY (album_id, photo_id)
 );
 
@@ -152,6 +153,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE albums ADD COLUMN source_uri TEXT")
     if "cover_photo_id" not in album_cols:
         conn.execute("ALTER TABLE albums ADD COLUMN cover_photo_id TEXT REFERENCES photos(id) ON DELETE SET NULL")
+    album_photo_cols = {r["name"] for r in conn.execute("PRAGMA table_info(album_photos)")}
+    if "position" not in album_photo_cols:
+        conn.execute("ALTER TABLE album_photos ADD COLUMN position INTEGER")
     edit_cols = {r["name"] for r in conn.execute("PRAGMA table_info(photo_edits)").fetchall()}
     if edit_cols and "sidecar_sha" not in edit_cols:
         conn.execute("ALTER TABLE photo_edits ADD COLUMN sidecar_sha TEXT")

@@ -44,6 +44,14 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class AlbumOrderBody(BaseModel):
+    photo_ids: list[str]
+
+
+class AgentAlbumOrderBody(AlbumOrderBody):
+    album_id: str
+
+
 class AlbumCoverBody(BaseModel):
     photo_id: str | None
 
@@ -568,6 +576,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def import_document(body: DocumentImportBody):
         return {"job_id": run(lambda: lib.start_document_import(body.uri))}
 
+    @app.put("/api/albums/{album_id}/order")
+    def set_album_order(album_id: str, body: AlbumOrderBody):
+        return run(lambda: lib.set_album_order(album_id, body.photo_ids))
+
     @app.put("/api/albums/{album_id}/cover")
     def set_album_cover(album_id: str, body: AlbumCoverBody):
         return run(lambda: lib.set_album_cover(album_id, body.photo_id))
@@ -879,6 +891,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_album(body: AlbumBody):
         return _strip_agent_urls(run(lambda: lib.album(body.name, body.photo_ids, created_by="agent"),
                    tool="photos_album", args=body.model_dump()))
+
+    @app.post("/api/agent/photos_album_order", dependencies=agent_auth)
+    def agent_album_order(body: AgentAlbumOrderBody):
+        return _strip_agent_urls(run(lambda: lib.set_album_order(body.album_id, body.photo_ids),
+                                    tool="photos_album_order", args=body.model_dump()))
 
     @app.post("/api/agent/photos_edits", dependencies=agent_auth)
     def agent_edits(body: PhotoIdBody):
