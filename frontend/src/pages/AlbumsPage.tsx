@@ -203,8 +203,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             onToggleSelect={toggleSelect}
           />
         )}
-        <AlbumShare key={openAlbum.id} id={openAlbum.id} t={t} />
-        <AlbumRelated key={openAlbum.id} id={openAlbum.id} title={openAlbum.name} t={t} />
+        <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />
+        <AlbumRelated key={`related-${openAlbum.id}`} id={openAlbum.id} title={openAlbum.name} t={t} />
         {openIndex !== null && photos.length > 0 && (
           <Lightbox
             photos={photos}

@@ -69,7 +69,8 @@ export default function AlbumShare({ id, t, showOpen = false }: { id: string; t:
       <button className="btn" type="button" onClick={publish} disabled={pending}>{pending ? t.loading : es ? "Publicar en la memoria central" : "Publish to central memory"}</button>
       <button className="btn" type="button" onClick={fileReference} disabled={filing}>{filing ? t.loading : es ? "Crear ficha en Kafka" : "File reference in Kafka"}</button>
     </div>
-    {documentUri && createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" }, documentUri)}
+    {documentUri && createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
+      <a href={documentUri}>{es ? "Abrir ficha en Kafka" : "Open reference in Kafka"}</a>)}
     <p className="muted small" role="status">{notice}</p>
   </div>;
 }

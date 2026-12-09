@@ -1628,3 +1628,11 @@ body { font-family: var(--hoard-font-sans); }
   .search-filters .filters-panel .input { min-width: 0; width: 100%; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 420px) {
+  :root, :root[data-theme="light"] { --sidebar-w: 52px; }
+  .sidebar { padding-inline: 5px; }
+  .sidebar-brand { margin-inline: -5px; padding-inline: 9px; }
+  .topbar { padding-inline: 12px; }
+  .content { padding-inline: 9px; }
+}

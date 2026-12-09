@@ -15,6 +15,19 @@
   if (EventSourceNative) window.EventSource = class extends EventSourceNative {
     constructor(url, options) { super(scoped(String(url)), options); }
   };
+  document.addEventListener('DOMContentLoaded', () => {
+    const links = document.querySelectorAll('.studio-owner a');
+    if (links.length < 4) return;
+    function setLanguage() {
+      const spanish = document.documentElement.lang.toLowerCase().startsWith('es');
+      links[1].textContent = spanish ? 'Fotos' : 'Photos';
+      links[3].textContent = spanish ? 'Proyectos y módulos' : 'Projects and modules';
+    }
+    setLanguage();
+    new MutationObserver(setLanguage).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['lang'],
+    });
+  });
   // Native clients are rebuilt with prefixed API/media literals as well. This
   // wrapper also covers the unchanged common copilot's runtime requests.
 })();
