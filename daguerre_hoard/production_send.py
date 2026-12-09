@@ -137,10 +137,19 @@ class ProductionSendMixin:
         return self.send_production_board(board_id, settings)
 
     def send_production_board(self, board_id: str, settings: dict) -> dict:
+        from .library import ValidationError
+
         target = settings["target"]
         board = self._read_production_board(board_id, settings.get("revision"))
         shots = board["shots"]
-        saved_settings = {key: value for key, value in settings.items() if key not in {"request_id", "revision"}}
+        saved_settings = {key: value for key, value in settings.items() if key not in {"request_id", "revision", "shot_keys"}}
+        if settings.get("shot_keys") is not None:
+            requested = set(settings["shot_keys"])
+            shots = [shot for shot in shots if shot["key"] in requested]
+            if not shots:
+                raise ValidationError("Select at least one shot from this revision.")
+            if len(shots) != len(board["shots"]):
+                saved_settings["shot_keys"] = [shot["key"] for shot in shots]
         digest = fingerprint({**saved_settings, "board": board_id, "revision": board["revision"]})
         request_id = settings.get("request_id") or digest
         with self._production_send_lock:

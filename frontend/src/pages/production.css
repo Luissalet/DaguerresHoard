@@ -41,3 +41,14 @@
 .production-uses ol { margin: 0; padding-inline-start: 24px; }
 .production-uses li { padding: 6px 0; }
 .production-uses li div { margin-top: 4px; }
+
+.production-send__selection summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-send__form .production-send__shot {
+  grid-template-columns: 24px 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.production-send__shot img { width: 40px; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }

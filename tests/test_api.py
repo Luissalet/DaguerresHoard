@@ -751,7 +751,8 @@ def test_retry_delivery_reuses_original_revision_request_and_destination_options
     make_image(folder / "second.jpg")
     _index_sync(library, folder)
     ids = {row["path"]: row["id"] for row in library.list_photos()["results"]}
-    board = library.create_production_board("Retry board", [ids[str(first_photo)]])
+    board = library.create_production_board("Retry board", [ids[str(first_photo)], ids[str(folder / "second.jpg")]])
+    selected = board["shots"][0]["key"]
     envelopes = []
     queries = []
     uploads = []
@@ -772,7 +773,7 @@ def test_retry_delivery_reuses_original_revision_request_and_destination_options
     monkeypatch.setattr(family, "call", fixture)
     route = f"/api/production/{board['id']}"
     settings = {"target": "prospero", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
-                "scope": {"sphere": "personal"}, "frame_rate": 30}
+                "scope": {"sphere": "personal"}, "frame_rate": 30, "shot_keys": [selected]}
     first = client.post(route + "/send", json=settings).raise_for_status().json()
     assert first["status"] == "failed"
     library.update_production_shot(board["id"], board["shots"][0]["key"], photo_id=ids[str(folder / "second.jpg")])
@@ -783,6 +784,9 @@ def test_retry_delivery_reuses_original_revision_request_and_destination_options
     assert result["result"] == ref and result["request_id"] == first["request_id"]
     assert queries == [first["request_id"]] and envelopes[0] == envelopes[1]
     assert len(uploads) == 1
+    assert [shot["key"] for shot in envelopes[1]["payload"]["shots"]] == [selected]
+    receipt = client.get(route + "/deliveries").raise_for_status().json()[0]
+    assert [shot["ref"] for shot in receipt["shots"]] == [board["shots"][0]["ref"]]
     assert envelopes[1]["origin"] == board["ref"] and envelopes[1]["payload"]["frame_rate"] == 30
     assert envelopes[1]["payload"]["shots"][0]["image"]["sha256"] == sha256(first_photo.read_bytes()).hexdigest()
     assert client.post(retry_url).json() == result and len(envelopes) == 2

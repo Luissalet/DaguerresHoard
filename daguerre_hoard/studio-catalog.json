@@ -1670,7 +1670,7 @@
     },
     {
       "name": "photos_production_send",
-      "description": "Send a board's original images and references to a family destination.\nUse design_project for Vitruvius, poses and unit for Seurat, frame_rate and optional style for Prospero.\nReturns the receiver's status and reference. Identical submissions reuse their receipt.\nKeywords: send production board, handoff photos, enviar tablero de producción, enviar fotos.\n",
+      "description": "Send a board's original images and references to a family destination.\nUse design_project for Vitruvius, poses and unit for Seurat, frame_rate and optional style for Prospero.\nPass shot_keys to send only those shots in board order. Supply Seurat poses in the same order.\nReturns the receiver's status and reference. Identical submissions reuse their receipt.\nKeywords: send production board, handoff photos, enviar tablero de producción, enviar fotos.\n",
       "inputSchema": {
         "properties": {
           "board_id": {
@@ -1787,6 +1787,21 @@
             ],
             "title": "Unit",
             "type": "string"
+          },
+          "shot_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Shot Keys"
           }
         },
         "required": [

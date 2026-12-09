@@ -26,6 +26,8 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
   const [frameRate, setFrameRate] = useState("24");
   const [unit, setUnit] = useState("m");
   const [poses, setPoses] = useState<Record<string, string>>({});
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const selected = board.shots.filter(shot => !excluded.includes(shot.key));
   const [deliveries, setDeliveries] = useState<ProductionDelivery[]>([]);
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
@@ -78,9 +80,10 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
     try {
       await api.sendProduction(board.id, {
         target, project: project.ref, scope: project.scope, revision: board.revision,
+        ...(selected.length !== board.shots.length && { shot_keys: selected.map(shot => shot.key) }),
         ...(target === "prospero" && { frame_rate: Number(frameRate) }),
         ...(target === "vitruvius" && { design_project: design?.ref }),
-        ...(target === "seurat" && { unit, poses: board.shots.map(shot => poses[shot.key]?.trim() || shot.name) }),
+        ...(target === "seurat" && { unit, poses: selected.map(shot => poses[shot.key]?.trim() || shot.name) }),
       });
       setDeliveries(await api.listProductionDeliveries(board.id));
     } catch (failure) {
@@ -140,13 +143,25 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
           {designs?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
         </select>
       </label>}
+      {board.shots.length > 1 && <details className="production-send__selection">
+        <summary>{es ? "Tomas del envío" : "Shots to send"} ({selected.length}/{board.shots.length})</summary>
+        {board.shots.map((shot, index) => <label className="production-send__shot" key={shot.key}>
+          <input type="checkbox" checked={!excluded.includes(shot.key)} disabled={pending}
+            onChange={event => {
+              const checked = event.target.checked;
+              setExcluded(current => checked ? current.filter(key => key !== shot.key) : [...current, shot.key]);
+            }} />
+          <img src={shot.preview_url} alt="" loading="lazy" />
+          <span>{index + 1}. {shot.name}</span>
+        </label>)}
+      </details>}
       {target === "seurat" && <>
         <label>{es ? "Unidad" : "Unit"}
           <select className="input" value={unit} onChange={event => setUnit(event.target.value)}>
             <option>mm</option><option>cm</option><option>m</option>
           </select>
         </label>
-        {board.shots.map((shot, index) => <label key={shot.key}>Pose {index + 1}
+        {selected.map((shot, index) => <label key={shot.key}>Pose {index + 1}
           <input className="input" value={poses[shot.key] ?? shot.name}
             onChange={event => setPoses(current => ({ ...current, [shot.key]: event.target.value }))} />
         </label>)}
@@ -154,8 +169,9 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
       {projectError && <p className="error-text" role="alert">{projectError} <button type="button" className="btn"
         onClick={() => void loadProjects(!projects ? "atlas" : "vitruvius")}>{t.albums_search_retry}</button></p>}
       <button className="btn btn-primary" type="submit"
-        disabled={pending || !projectUri || (target === "vitruvius" && !designUri)}>
-        {pending ? t.loading : (es ? "Enviar tablero" : "Send board")}
+        disabled={pending || !selected.length || !projectUri || (target === "vitruvius" && !designUri)}>
+        {pending ? t.loading : selected.length === board.shots.length ? (es ? "Enviar tablero" : "Send board")
+          : (es ? "Enviar selección" : "Send selection")}
       </button>
     </form>}
     {error && <p className="error-text" role="alert">{error}</p>}

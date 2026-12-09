@@ -197,6 +197,7 @@ export interface ProductionSendInput {
   scope: ProductionScope;
   revision: string;
   frame_rate?: number;
+  shot_keys?: string[];
   design_project?: ProductionRef;
   poses?: string[];
   unit?: string;

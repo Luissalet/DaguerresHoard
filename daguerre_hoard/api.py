@@ -98,6 +98,7 @@ class ProductionSendBody(BaseModel):
     frame_rate: float = 24
     style: FamilyRefBody | None = None
     design_project: FamilyRefBody | None = None
+    shot_keys: list[str] | None = None
     poses: list[str] | None = None
     unit: Literal["mm", "cm", "m"] = "m"
 

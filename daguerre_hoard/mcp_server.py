@@ -466,16 +466,18 @@ def photos_production_projects(app: Literal["atlas", "vitruvius"] = "atlas") -> 
 def photos_production_send(board_id: str, target: Literal["prospero", "vitruvius", "seurat"], project: dict, scope: dict,
                            revision: str | None = None, request_id: str | None = None, flow_id: str | None = None,
                            frame_rate: float = 24, style: dict | None = None, design_project: dict | None = None,
-                           poses: list[str] | None = None, unit: Literal["mm", "cm", "m"] = "m") -> list:
+                           poses: list[str] | None = None, unit: Literal["mm", "cm", "m"] = "m",
+                           shot_keys: list[str] | None = None) -> list:
     """Send a board's original images and references to a family destination.
     Use design_project for Vitruvius, poses and unit for Seurat, frame_rate and optional style for Prospero.
+    Pass shot_keys to send only those shots in board order. Supply Seurat poses in the same order.
     Returns the receiver's status and reference. Identical submissions reuse their receipt.
     Keywords: send production board, handoff photos, enviar tablero de producción, enviar fotos.
     """
     return [_text(_call("photos_production_send", {
         "board_id": board_id, "target": target, "project": project, "scope": scope, "revision": revision,
         "request_id": request_id, "flow_id": flow_id, "frame_rate": frame_rate, "style": style,
-        "design_project": design_project, "poses": poses, "unit": unit,
+        "design_project": design_project, "poses": poses, "unit": unit, "shot_keys": shot_keys,
     }))]
 
 
