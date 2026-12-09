@@ -1300,5 +1300,33 @@
       "idempotentHint": false,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "photos_album_rename",
+    "description": "Rename an album and return the updated album with the same address.\nPhotos and cover remain in place. The name must be distinct from other albums.\nKeywords: rename album, change album name, renombrar álbum, cambiar nombre de álbum\n",
+    "inputSchema": {
+      "properties": {
+        "album_id": {
+          "title": "Album Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "album_id",
+        "name"
+      ],
+      "title": "photos_album_renameArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
   }
 ]

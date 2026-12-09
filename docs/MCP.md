@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `photos_album_rename(album_id, name)` renombra un álbum identificado por su dirección estable.
+
 - `photos_publish(photo_id)` publica una ficha de texto en la memoria central con la dirección de familia de la foto. Devuelve el estado de publicación.
 
 - `photos_album_order(album_id, photo_ids)` guarda el orden de las fotos del álbum. Las indicadas quedan primero y el resto conserva su orden relativo.

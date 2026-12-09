@@ -434,6 +434,15 @@ def photos_publish(photo_id: str) -> list:
 
 
 @mcp.tool(annotations=ADDITIVE)
+def photos_album_rename(album_id: str, name: str) -> list:
+    """Rename an album and return the updated album with the same address.
+    Photos and cover remain in place. The name must be distinct from other albums.
+    Keywords: rename album, change album name, renombrar álbum, cambiar nombre de álbum
+    """
+    return [_text(_call("photos_album_rename", {"album_id": album_id, "name": name}))]
+
+
+@mcp.tool(annotations=ADDITIVE)
 def photos_album_order(album_id: str, photo_ids: list[str]) -> list:
     """Save the photo order of an album and return the updated album.
     Place listed members first in the order supplied. Other members keep

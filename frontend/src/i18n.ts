@@ -131,6 +131,9 @@ export interface Dict {
   albums_count: (n: number) => string;
   new_album: string;
   album_name_placeholder: string;
+  album_rename: string;
+  album_save_name: string;
+  album_name_taken: string;
   album_order: string;
   album_order_up: string;
   album_order_down: string;
@@ -432,6 +435,9 @@ export const dict: Record<Lang, Dict> = {
     albums_no_matches: "No albums match your search.",
     albums_count: (n) => String(n) + (n === 1 ? " album" : " albums"),
     album_name_placeholder: "Album name",
+    album_rename: "Rename album",
+    album_save_name: "Save name",
+    album_name_taken: "Another album already has this name.",
     album_order: "Reorder photos",
     album_order_up: "Move up",
     album_order_down: "Move down",
@@ -748,6 +754,9 @@ export const dict: Record<Lang, Dict> = {
     albums_no_matches: "No hay álbumes que coincidan con la búsqueda.",
     albums_count: (n) => String(n) + (n === 1 ? " álbum" : " álbumes"),
     album_name_placeholder: "Nombre del álbum",
+    album_rename: "Renombrar álbum",
+    album_save_name: "Guardar nombre",
+    album_name_taken: "Ya hay otro álbum con ese nombre.",
     album_order: "Ordenar fotos",
     album_order_up: "Subir",
     album_order_down: "Bajar",

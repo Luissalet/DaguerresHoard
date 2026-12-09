@@ -493,3 +493,25 @@ def test_publish_photo_sends_searchable_text_and_stable_address(client, tmp_path
         "scope": {"sphere": "personal"}, "by_app": "daguerre", "kind": "entity",
         "source": {"uri": uri, "record_type": "photos"}, "meta": {"entity_type": "photo"},
     }]
+
+
+def test_rename_album_keeps_address_cover_and_photos(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    source = make_image(tmp_path / "synthetic-rename" / "sample.jpg")
+    _index_sync(library, source.parent)
+    photo_id = library.list_photos()["results"][0]["id"]
+    album_id = library.album("Sample trip", [photo_id])["id"]
+    route = f"/api/albums/{album_id}"
+    client.put(route + "/cover", json={"photo_id": photo_id}).raise_for_status()
+    before = library.album_reference(album_id)
+
+    result = client.patch(route, json={"name": "  Sample   excursion  "}).raise_for_status().json()
+
+    assert result["id"] == album_id
+    assert result["name"] == "Sample excursion"
+    assert result["cover_photo_id"] == photo_id
+    assert [row["id"] for row in result["photos"]] == [photo_id]
+    assert library.album_reference(album_id)["uri"] == before["uri"]
+    assert client.get("/api/albums", params={"q": "excursion"}).json()[0]["id"] == album_id

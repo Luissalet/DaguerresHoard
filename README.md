@@ -48,7 +48,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - **Tag selection** adds keywords to several photos while retaining existing ones. New keywords are available in **Exact text**.
 - **Choose cover** changes the album thumbnail. You can restore its first photo as the cover.
 - **Import PDF from Kafka** creates an album with rendered pages and a link to the source document. A page fragment imports that page alone. Daguerre and Kafka need shared storage for the handoff. Daguerre reads the rendered images from the document workshop.
-- Search the album grid by part of a name and add a photo selection to an album in one step. **Reorder photos** sets the sequence in the album grid and viewer.
+- Search the album grid by part of a name and add a photo selection to an album in one step. **Reorder photos** sets the sequence in the album grid and viewer. **Rename album** keeps its existing address.
 - Per photo: 0–5 stars or rejected, label, keywords and a non-destructive retouch recipe. In the viewer you can mark a photo as rejected and clear the rejection (back to zero stars), or save and clear recipe exposure, temperature and tint. The [sidecar section](#ratings-retouch-recipes-and-xmp-sidecars) lists all supported fields and how they are stored and read.
 - Generate captions on request for one photo or as a background batch using Faustus's global model with vision. Saved captions are indexed for full-text search.
 - Match global exposure and colour to a reference photo and export PNG copies with a manifest. From an indexed video, export an interval as a separate MP4 with a JSON receipt (FFmpeg required).

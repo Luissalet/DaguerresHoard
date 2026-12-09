@@ -44,6 +44,14 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class AlbumRenameBody(BaseModel):
+    name: str
+
+
+class AgentAlbumRenameBody(AlbumRenameBody):
+    album_id: str
+
+
 class AlbumOrderBody(BaseModel):
     photo_ids: list[str]
 
@@ -588,6 +596,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def list_albums(q: str = ""):
         return lib.list_albums(q)
 
+    @app.patch("/api/albums/{album_id}")
+    def rename_album(album_id: str, body: AlbumRenameBody):
+        return run(lambda: lib.rename_album(album_id, body.name))
+
     @app.get("/api/albums/{album_id}")
     def get_album(album_id: str):
         return run(lambda: lib.get_album(album_id))
@@ -895,6 +907,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/photos_publish", dependencies=agent_auth)
     def agent_publish_photo(body: PhotoIdBody):
         return run(lambda: lib.publish_photo(body.photo_id), tool="photos_publish", args=body.model_dump())
+
+    @app.post("/api/agent/photos_album_rename", dependencies=agent_auth)
+    def agent_rename_album(body: AgentAlbumRenameBody):
+        return _strip_agent_urls(run(lambda: lib.rename_album(body.album_id, body.name),
+                                    tool="photos_album_rename", args=body.model_dump()))
 
     @app.post("/api/agent/photos_album_order", dependencies=agent_auth)
     def agent_album_order(body: AgentAlbumOrderBody):

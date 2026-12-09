@@ -1761,10 +1761,14 @@ class Library(VideoMixin, EditsMixin):
     # ------------------------------------------------------------------ #
     # Albums
     # ------------------------------------------------------------------ #
-    def album(self, name: str, photo_ids: list[str] | None = None, created_by: str = "agent") -> dict:
+    @staticmethod
+    def _clean_album_name(name: str) -> str:
         if not isinstance(name, str) or not name.strip():
             raise ValidationError("name is required: a short album title such as 'Lisbon 2024'")
-        name = " ".join(name.split())[:100]
+        return " ".join(name.split())[:100]
+
+    def album(self, name: str, photo_ids: list[str] | None = None, created_by: str = "agent") -> dict:
+        name = self._clean_album_name(name)
         photo_ids = list(photo_ids or [])
         if len(photo_ids) > 500:
             raise ValidationError("at most 500 photo_ids per call; call again to add more")
@@ -1799,6 +1803,19 @@ class Library(VideoMixin, EditsMixin):
         album = self.get_album(album_id, limit=10)
         album.update({"created": created, "added": added, "unknown_ids": unknown})
         return album
+
+    def rename_album(self, album_id: str, name: str) -> dict:
+        name = self._clean_album_name(name)
+        folded = _fold_album_name(name)
+        with self.conn as c:
+            c.execute("BEGIN IMMEDIATE")
+            others = c.execute("SELECT name FROM albums WHERE id != ?", (album_id,))
+            if any(_fold_album_name(row["name"]) == folded for row in others):
+                raise ValidationError("Another album already has this name.")
+            updated = c.execute("UPDATE albums SET name = ? WHERE id = ?", (name, album_id))
+            if not updated.rowcount:
+                raise NotFoundError("Album not found.")
+        return self.get_album(album_id)
 
     def set_album_order(self, album_id: str, photo_ids: list[str]) -> dict:
         with self.conn as c:
