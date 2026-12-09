@@ -1019,3 +1019,20 @@ def test_production_publish_saves_the_exact_zip_as_an_atlas_file(client, tmp_pat
     with ZipFile(BytesIO(contents)) as archive:
         manifest = json.loads(archive.read("manifest.json"))
         assert manifest["board"] == archived["revision_ref"] and manifest["shots"][0]["caption"] == "Archive caption"
+
+
+def test_production_duration_is_calculated_for_the_opened_revision(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-duration"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    board = library.create_production_board("Timed board", [photo["id"] for photo in library.list_photos()["results"]])
+    key = board["shots"][0]["key"]
+    saved = library.update_production_shot(board["id"], key, duration_ms=2750)
+    library.reorder_production_shots(board["id"], [], [key])
+    route = f"/api/production/{board['id']}"
+    assert client.get(route).raise_for_status().json()["total_duration_ms"] == 2000
+    assert client.get(route, params={"revision": saved["revision"]}).raise_for_status().json()["total_duration_ms"] == 4750

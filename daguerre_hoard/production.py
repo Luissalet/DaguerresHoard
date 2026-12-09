@@ -117,6 +117,7 @@ class ProductionMixin:
         revision = board["revision"]
         board["ref"] = {"uri": f"hoard://daguerre/board/{board_id}", "revision": revision}
         board["revision_ref"] = self._production_ref(board_id, revision)
+        board["total_duration_ms"] = sum(shot["duration_ms"] for shot in board["shots"])
         board["shots"] = [
             {key: value for key, value in shot.items() if key != "original"} |
             {"preview_url": self._production_preview_url(board_id, shot["key"], revision),

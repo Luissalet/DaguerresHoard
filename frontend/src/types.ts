@@ -243,6 +243,7 @@ export interface ProductionBoardSummary {
 export interface ProductionBoard extends Pick<ProductionBoardSummary, "id" | "title" | "revision"> {
   ref: ProductionRef;
   revision_ref: ProductionRef;
+  total_duration_ms: number;
   shots: ProductionShot[];
 }
 

@@ -127,9 +127,10 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [selectedShot, setSelectedShot] = useState(initialShot);
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
   const [historyError, setHistoryError] = useState("");
-  const arrivedShot = board?.shots.some(shot => shot.key === initialShot);
+  const arrivedShot = board?.shots.some(shot => shot.key === selectedShot);
   const titleRef = useArrival(Boolean(initialId && board && !arrivedShot));
   const boardId = board?.id;
   const revision = board?.revision;
@@ -211,7 +212,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       <span>{es ? "Revisión guardada" : "Saved revision"}</span>
       <a className="btn" href={productionBoardPath(board.id)}>{es ? "Ver tablero actual" : "View current board"}</a>
     </div>}
-    {initialShot && !arrivedShot && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
+    {initialShot && !board.shots.some(shot => shot.key === initialShot) && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
     <details className="selection-album" onToggle={event => setHistoryOpen(event.currentTarget.open)}>
       <summary>{es ? "Historial de revisiones" : "Revision history"}</summary>
       {!history && !historyError && <p className="muted" role="status">{t.loading}</p>}
@@ -245,6 +246,19 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     {exportError && <p className="error-text" role="alert">{exportError}</p>}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
+    {!ordering && !!board.shots.length && <div className="production-shot-navigation">
+      <label>
+        <span>{es ? "Ir a una toma" : "Go to a shot"}</span>
+        <select className="input" value={arrivedShot ? selectedShot ?? "" : ""}
+          onChange={event => setSelectedShot(event.target.value)}>
+          <option value="" disabled>{es ? "Elegir toma" : "Choose a shot"}</option>
+          {board.shots.map((shot, index) => <option value={shot.key} key={shot.key}>
+            {index + 1}. {shot.caption || shot.name}
+          </option>)}
+        </select>
+      </label>
+      <p className="muted">{es ? "Duración total" : "Total duration"} · {new Intl.NumberFormat(es ? "es" : "en").format(board.total_duration_ms / 1000)} s</p>
+    </div>}
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
       t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
@@ -255,7 +269,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       }} /> : <ol className="production-shots">
       {board.shots.map((shot, index) => <ShotEditor key={shot.key + shot.source.revision + shot.caption + shot.duration_ms}
         boardId={board.id} shot={shot} index={index} t={t} onSaved={setBoard}
-        archived={!!initialRevision} arrived={shot.key === initialShot} />)}
+        archived={!!initialRevision} arrived={shot.key === selectedShot} />)}
     </ol>}
     {!ordering && board.shots.length === 0 && <p role="status">
       {es ? "Este tablero no tiene tomas." : "This board has no shots."}{!initialRevision && <>{" "}
