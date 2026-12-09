@@ -73,6 +73,8 @@ and receipts under Daguerre data.
 
 Para leer texto impreso en una foto o un fotograma, usa `visual_photo_ocr(photo_id, lang)`. El servicio documental usa una vista previa temporal y devuelve el texto reconocido.
 
+Para nombres de archivo, descripciones o palabras clave, usa `photos_search(text=...)` sin consulta visual. Conserva los filtros que haya pedido el usuario.
+
 ## Ratings, keywords and retouch recipes
 
 En `photos_search`, usa `rating="4"` para cuatro estrellas o más, `rating="unrated"` para fotos sin estrellas y `rating="rejected"` para descartes.

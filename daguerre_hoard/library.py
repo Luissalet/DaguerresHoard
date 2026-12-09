@@ -57,7 +57,7 @@ ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 FILTER_NAMES = (
     "taken_after", "taken_before", "year", "month", "place", "folder",
-    "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating",
+    "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating", "text",
 )
 PLACE_CITY = "NULLIF(trim(city), '')"
 PLACE_REGION = f"CASE WHEN {PLACE_CITY} IS NOT NULL THEN NULLIF(trim(region), '') END"
@@ -653,6 +653,8 @@ class Library(VideoMixin, EditsMixin):
                 if value not in FRAME_MODES:
                     raise ValidationError(f"frames must be one of {', '.join(FRAME_MODES)}, got {value!r}")
                 out[key] = value
+            elif key == "text":
+                out[key] = str(value).strip().casefold()
             elif key == "rating":
                 rating = str(value).strip().lower()
                 try:
@@ -724,6 +726,14 @@ class Library(VideoMixin, EditsMixin):
             params.append(f["min_megapixels"] * 1_000_000)
         if "has_gps" in f:
             clauses.append("gps_lat IS NOT NULL" if f["has_gps"] else "gps_lat IS NULL")
+        if f.get("text"):
+            clauses.append(
+                "(instr(search_casefold(photo_filename(path)), ?) > 0 "
+                "OR instr(search_casefold(caption), ?) > 0 "
+                "OR EXISTS (SELECT 1 FROM photo_edits pe, json_each(pe.keywords) kw "
+                "WHERE pe.photo_id = photos.id AND instr(search_casefold(kw.value), ?) > 0))"
+            )
+            params.extend([f["text"]] * 3)
         if "rating" in f:
             rating = f["rating"]
             operator = ">=" if rating > 0 else "="

@@ -121,6 +121,8 @@ own database (the photo file is never touched). All annotations set
 
 ## photos_search
 
+`text` busca un fragmento literal en nombres de archivo, descripciones y palabras clave. Omite `query` para identificar las coincidencias sin clasificación visual.
+
 `rating` acepta `unrated`, `rejected` o las cadenas de `1` a `5` para pedir una valoración mínima.
 
 | param | type | default | notes |

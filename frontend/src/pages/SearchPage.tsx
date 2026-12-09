@@ -32,6 +32,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
   const [saved, setSaved] = useState(readSavedSearches);
   const [storageError, setStorageError] = useState(false);
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<"visual" | "text">("visual");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [place, setPlace] = useState("");
@@ -69,7 +70,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
       .then((r) => requestRevision.current === revision && submittedRef.current === s && setResult(r))
       .catch(() => {});
   });
-  const typed = (): Record<string, unknown> => ({ query, from, to, place, folder, camera, orientation, rating });
+  const typed = (): Record<string, unknown> => ({ query, mode: mode === "text" ? mode : "", from, to, place, folder, camera, orientation, rating });
   useCopilotForm(() => {
     const fields = Object.fromEntries(Object.entries(typed()).filter(([, v]) => String(v).trim() !== ""));
     return { kind: "search", object_id: null, dirty: Object.keys(fields).length > 0, fields };
@@ -93,9 +94,9 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
   function criteria(): SavedSearch {
     const filters = Object.fromEntries(Object.entries({
       taken_after: from, taken_before: to, place: place.trim(), folder: folder.trim(),
-      camera: camera.trim(), orientation, rating,
+      camera: camera.trim(), orientation, rating, text: mode === "text" ? query.trim() : "",
     }).filter(([, value]) => value !== ""));
-    return { query: query.trim(), filters };
+    return { query: mode === "visual" ? query.trim() : "", filters };
   }
 
   function storeSearches(next: SavedSearch[]) {
@@ -110,7 +111,8 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
 
   function repeatSearch(search: SavedSearch) {
     const f = search.filters;
-    setQuery(search.query);
+    setMode(f.text ? "text" : "visual");
+    setQuery(f.text ?? search.query);
     setFrom(f.taken_after ?? "");
     setTo(f.taken_before ?? "");
     setPlace(f.place ?? "");
@@ -150,12 +152,20 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
 
   return (
     <div>
+      <div className="toolbar" role="group" aria-label={es ? "Tipo de búsqueda" : "Search mode"}>
+        <button className="btn" type="button" aria-pressed={mode === "visual"} onClick={() => {
+          if (mode !== "visual") edit(() => setMode("visual"), "");
+        }}>{es ? "Contenido visual" : "Visual content"}</button>
+        <button className="btn" type="button" aria-pressed={mode === "text"} onClick={() => {
+          if (mode !== "text") edit(() => setMode("text"), "");
+        }}>{es ? "Texto exacto" : "Exact text"}</button>
+      </div>
       <form className="search-bar" onSubmit={event => { event.preventDefault(); if (canSearch) void runSearch(criteria()); }}>
         <div className="search-input-wrap">
           <SearchIcon size={17} className="search-input-icon" />
           <input
             className="input"
-            placeholder={t.search_placeholder}
+            placeholder={mode === "text" ? (es ? "Nombre de archivo, descripción o palabra clave" : "Filename, caption or keyword") : t.search_placeholder}
             value={query}
             onChange={(e) => edit(setQuery, e.target.value)}
             autoFocus

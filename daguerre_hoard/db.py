@@ -1,6 +1,7 @@
 """SQLite schema and connection helper. WAL mode, stdlib sqlite3 only."""
 from __future__ import annotations
 
+import ntpath
 import sqlite3
 from pathlib import Path
 
@@ -167,6 +168,8 @@ def connect(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), check_same_thread=False, timeout=10.0)
     conn.row_factory = sqlite3.Row
+    conn.create_function("photo_filename", 1, ntpath.basename, deterministic=True)
+    conn.create_function("search_casefold", 1, lambda value: str(value or "").casefold(), deterministic=True)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=10000")
