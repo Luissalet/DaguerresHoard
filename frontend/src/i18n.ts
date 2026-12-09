@@ -123,6 +123,12 @@ export interface Dict {
   save: string;
   saved: string;
   albums_empty: string;
+  albums_search: string;
+  albums_clear_search: string;
+  albums_search_error: string;
+  albums_search_retry: string;
+  albums_no_matches: string;
+  albums_count: (n: number) => string;
   new_album: string;
   album_name_placeholder: string;
   create: string;
@@ -415,6 +421,12 @@ export const dict: Record<Lang, Dict> = {
     saved: "Saved",
     albums_empty: "No albums yet. Open a photo and use “Add to album”, or ask the assistant to make one.",
     new_album: "New album",
+    albums_search: "Find albums",
+    albums_clear_search: "Clear search",
+    albums_search_error: "Could not load albums.",
+    albums_search_retry: "Try again",
+    albums_no_matches: "No albums match your search.",
+    albums_count: (n) => String(n) + (n === 1 ? " album" : " albums"),
     album_name_placeholder: "Album name",
     create: "Create",
     assistant_activity_empty: "The assistant has not called any tool yet.",
@@ -721,6 +733,12 @@ export const dict: Record<Lang, Dict> = {
     saved: "Guardado",
     albums_empty: "Aún no hay álbumes. Abre una foto y usa «Añadir a álbum», o pídele al asistente que cree uno.",
     new_album: "Nuevo álbum",
+    albums_search: "Buscar álbumes",
+    albums_clear_search: "Borrar búsqueda",
+    albums_search_error: "No se han podido cargar los álbumes.",
+    albums_search_retry: "Reintentar",
+    albums_no_matches: "No hay álbumes que coincidan con la búsqueda.",
+    albums_count: (n) => String(n) + (n === 1 ? " álbum" : " álbumes"),
     album_name_placeholder: "Nombre del álbum",
     create: "Crear",
     assistant_activity_empty: "El asistente todavía no ha usado ninguna herramienta.",

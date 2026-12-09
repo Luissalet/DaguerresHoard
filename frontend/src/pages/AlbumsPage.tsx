@@ -21,7 +21,12 @@ interface Props {
 }
 
 export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Props) {
-  const [albums, setAlbums] = useState<Album[]>([]);
+  const [albumQuery, setAlbumQuery] = useState("");
+  const [albumList, setAlbumList] = useState<{ query: string; albums: Album[] } | null>(null);
+  const [albumListError, setAlbumListError] = useState(false);
+  const [listVersion, setListVersion] = useState(0);
+  const query = albumQuery.trim();
+  const albums = albumList?.query === query ? albumList.albums : null;
   const [openAlbum, setOpenAlbum] = useState<Album | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [newName, setNewName] = useState("");
@@ -43,13 +48,22 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   function refresh() {
-    api
-      .listAlbums()
-      .then(setAlbums)
-      .catch((e) => setError(errorText(e)));
+    setListVersion(version => version + 1);
   }
 
-  useEffect(refresh, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    setAlbumListError(false);
+    const timer = window.setTimeout(() => {
+      api.listAlbums(query, controller.signal)
+        .then(albums => { if (!controller.signal.aborted) setAlbumList({ query, albums }); })
+        .catch(() => { if (!controller.signal.aborted) setAlbumListError(true); });
+    }, query ? 120 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, listVersion]);
   useEffect(() => {
     if (!initialAlbumId) return;
     let current = true;
@@ -295,10 +309,34 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         void openDetail({ id });
       }} />
 
-      {albums.length === 0 ? (
+      <div className="toolbar">
+        <input
+          className="input"
+          type="search"
+          style={{ maxWidth: 280 }}
+          aria-label={t.albums_search}
+          placeholder={t.albums_search}
+          value={albumQuery}
+          onChange={event => setAlbumQuery(event.target.value)}
+        />
+        {albumQuery && <button className="btn" type="button" onClick={() => setAlbumQuery("")}>
+          {t.albums_clear_search}
+        </button>}
+        {query && albums && !albumListError && <span className="muted small" role="status">
+          {t.albums_count(albums.length)}
+        </span>}
+      </div>
+      {albumListError ? (
+        <div className="toolbar">
+          <p className="error-text" role="alert">{t.albums_search_error}</p>
+          <button className="btn" type="button" onClick={refresh}>{t.albums_search_retry}</button>
+        </div>
+      ) : !albums ? (
+        <p className="muted" role="status">{t.loading}</p>
+      ) : albums.length === 0 ? (
         <div className="empty-state">
           <FolderOpen size={40} />
-          <h3>{t.albums_empty}</h3>
+          <h3>{query ? t.albums_no_matches : t.albums_empty}</h3>
         </div>
       ) : (
         <div className="album-grid">

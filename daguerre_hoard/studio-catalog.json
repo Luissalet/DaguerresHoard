@@ -3957,6 +3957,24 @@
       }
     },
     {
+      "name": "visual_albums_find",
+      "description": "Find albums by part of their name, ignoring accents and case. Omit q to list all albums. Keywords: find albums, buscar álbumes\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_album_set_cover",
       "description": "Choose a photo already in the album as its cover or reset to the first photo by sending null. Keywords: album cover, cover photo, portada del álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

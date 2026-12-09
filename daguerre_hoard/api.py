@@ -573,8 +573,8 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return run(lambda: lib.set_album_cover(album_id, body.photo_id))
 
     @app.get("/api/albums")
-    def list_albums():
-        return lib.list_albums()
+    def list_albums(q: str = ""):
+        return lib.list_albums(q)
 
     @app.get("/api/albums/{album_id}")
     def get_album(album_id: str):

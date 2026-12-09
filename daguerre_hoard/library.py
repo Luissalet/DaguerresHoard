@@ -1829,7 +1829,8 @@ class Library(VideoMixin, EditsMixin):
         c.execute("DELETE FROM albums WHERE id = ?", (album_id,))
         c.commit()
 
-    def list_albums(self) -> list[dict]:
+    def list_albums(self, query: str = "") -> list[dict]:
+        match = _fold_album_name(query.strip())
         rows = self.conn.execute(
             "SELECT a.*, (SELECT COUNT(*) FROM album_photos ap JOIN photos p ON p.id = ap.photo_id "
             "WHERE ap.album_id = a.id) AS photo_count, "
@@ -1844,6 +1845,7 @@ class Library(VideoMixin, EditsMixin):
                 "cover_thumbnail_url": f"/api/photos/{r['cover_id']}/thumbnail" if r["cover_id"] else None,
             }
             for r in rows
+            if not match or match in _fold_album_name(r["name"])
         ]
 
     def album_reference(self, album_id: str) -> dict:

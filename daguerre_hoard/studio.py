@@ -69,6 +69,8 @@ TOOLS = [
         {'uri': {'type': 'string'}}, ['uri']),
     tool('visual_document_import_status', 'Read an import job receipt. A completed receipt contains the album ID and page counts. Keywords: import status, album, estado importación',
         {'job_id': {'type': 'string'}}, ['job_id'], read=True),
+    tool('visual_albums_find', 'Find albums by part of their name, ignoring accents and case. Omit q to list all albums. Keywords: find albums, buscar álbumes',
+        {'q': {'type': 'string'}}, read=True),
     tool('visual_album_set_cover', 'Choose a photo already in the album as its cover or reset to the first photo by sending null. Keywords: album cover, cover photo, portada del álbum',
         {'album_id': {'type': 'string'}, 'photo_id': {'type': ['string', 'null']}}, ['album_id', 'photo_id']),
     tool('visual_album_file_reference', 'File an album title and stable addresses as a text document and return its address. Keywords: document, file album reference, ficha, archivar álbum',
@@ -228,6 +230,9 @@ class Studio:
                 return await module.work(document_import)
             except ValidationError as error:
                 raise ValueError(str(error)) from None
+        if name == 'visual_albums_find':
+            module = self.modules['photos']
+            return await module.work(lambda: module.app.state.library.list_albums(args.get('q', '')))
         if name == 'visual_album_set_cover':
             from .library import NotFoundError, ValidationError
 
