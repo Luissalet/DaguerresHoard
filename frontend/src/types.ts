@@ -205,6 +205,8 @@ export interface ProductionSendInput {
 export interface ProductionReceipt {
   status: "done" | "pending" | "failed" | "missing";
   request_id: string;
+  job_id?: string;
+  retryable?: boolean;
   result?: ProductionRef;
   code?: string;
   details?: { uses?: { key: string; label?: string; ref?: ProductionRef }[] };
@@ -214,6 +216,7 @@ export interface ProductionDelivery {
   target: ProductionTarget;
   revision: string;
   receipt: ProductionReceipt;
+  has_settings: boolean;
   shots: { key: string; name: string; position: number; source: ProductionRef; pose: string }[];
 }
 

@@ -1839,6 +1839,34 @@
         "idempotentHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "photos_production_retry",
+      "description": "Retry a retained delivery with its original board revision and request ID.\nChecks the destination for an existing receipt first. Keywords: retry delivery, reintentar entrega.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "request_id"
+        ],
+        "title": "photos_production_retryArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "vector": [

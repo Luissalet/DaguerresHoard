@@ -133,7 +133,9 @@ CREATE TABLE IF NOT EXISTS production_sends (
     target TEXT NOT NULL,
     revision TEXT NOT NULL,
     shots TEXT NOT NULL,
-    receipt TEXT NOT NULL
+    receipt TEXT NOT NULL,
+    settings TEXT,
+    envelope TEXT
 );
 
 CREATE TABLE IF NOT EXISTS jobs (
@@ -201,6 +203,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
     album_photo_cols = {r["name"] for r in conn.execute("PRAGMA table_info(album_photos)")}
     if "position" not in album_photo_cols:
         conn.execute("ALTER TABLE album_photos ADD COLUMN position INTEGER")
+    send_cols = {r["name"] for r in conn.execute("PRAGMA table_info(production_sends)")}
+    if "settings" not in send_cols:
+        conn.execute("ALTER TABLE production_sends ADD COLUMN settings TEXT")
+    if "envelope" not in send_cols:
+        conn.execute("ALTER TABLE production_sends ADD COLUMN envelope TEXT")
     edit_cols = {r["name"] for r in conn.execute("PRAGMA table_info(photo_edits)").fetchall()}
     if edit_cols and "sidecar_sha" not in edit_cols:
         conn.execute("ALTER TABLE photo_edits ADD COLUMN sidecar_sha TEXT")

@@ -735,3 +735,52 @@ def test_append_production_photos_preserves_prior_revision_and_shot_order(client
     assert [shot["source"]["uri"].rsplit("/", 1)[1] for shot in updated["shots"]] == [ids[1], ids[2], ids[0]]
     assert updated["shots"][1]["caption"] == "Sample caption"
     assert client.get(route, params={"revision": original["revision"]}).json() == original
+
+
+def test_retry_delivery_reuses_original_revision_request_and_destination_options(client, tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    from daguerre_hoard.production_delivery import family
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-retry"
+    first_photo = make_image(folder / "first.jpg")
+    make_image(folder / "second.jpg")
+    _index_sync(library, folder)
+    ids = {row["path"]: row["id"] for row in library.list_photos()["results"]}
+    board = library.create_production_board("Retry board", [ids[str(first_photo)]])
+    envelopes = []
+    queries = []
+    uploads = []
+    ref = {"uri": "hoard://prospero/production/sample", "locator": "shot:1", "revision": "confirmed"}
+
+    def fixture(app, tool, args):
+        if tool == "atlas_file_upload":
+            uploads.append(args["upload_id"])
+            return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/sample", "revision": str(len(uploads))}}}
+        if tool == "family_delivery_get":
+            queries.append(args["request_id"])
+            return {"ok": True, "result": {"status": "missing", **args}}
+        envelopes.append(args)
+        if len(envelopes) == 1:
+            return {"ok": False}
+        return {"ok": True, "result": {"status": "done", "request_id": args["request_id"], "result": ref}}
+
+    monkeypatch.setattr(family, "call", fixture)
+    route = f"/api/production/{board['id']}"
+    settings = {"target": "prospero", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+                "scope": {"sphere": "personal"}, "frame_rate": 30}
+    first = client.post(route + "/send", json=settings).raise_for_status().json()
+    assert first["status"] == "failed"
+    library.update_production_shot(board["id"], board["shots"][0]["key"], photo_id=ids[str(folder / "second.jpg")])
+    retry_url = route + "/deliveries/" + first["request_id"] + "/retry"
+
+    result = client.post(retry_url).raise_for_status().json()
+
+    assert result["result"] == ref and result["request_id"] == first["request_id"]
+    assert queries == [first["request_id"]] and envelopes[0] == envelopes[1]
+    assert len(uploads) == 1
+    assert envelopes[1]["origin"] == board["ref"] and envelopes[1]["payload"]["frame_rate"] == 30
+    assert envelopes[1]["payload"]["shots"][0]["image"]["sha256"] == sha256(first_photo.read_bytes()).hexdigest()
+    assert client.post(retry_url).json() == result and len(envelopes) == 2

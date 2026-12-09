@@ -85,8 +85,10 @@ class ProductionSendMixin:
         return [{
             "target": row["target"], "revision": row["revision"],
             "shots": json.loads(row["shots"]), "receipt": json.loads(row["receipt"]),
+            "has_settings": bool(row["settings"]),
         } for row in self.conn.execute(
-            "SELECT target, revision, shots, receipt FROM production_sends WHERE board_id = ? ORDER BY rowid DESC", (board_id,),
+            "SELECT target, revision, shots, receipt, settings FROM production_sends WHERE board_id = ? ORDER BY rowid DESC",
+            (board_id,),
         )]
 
     def _save_production_receipt(self, request_id: str, receipt: dict) -> dict:
@@ -115,24 +117,42 @@ class ProductionSendMixin:
                 return receipt
             return self._save_production_receipt(request_id, reply)
 
+    def retry_production_delivery(self, board_id: str, request_id: str) -> dict:
+        row = self.conn.execute(
+            "SELECT revision, settings, receipt FROM production_sends WHERE board_id = ? AND request_id = ?",
+            (board_id, request_id),
+        ).fetchone()
+        if row is None:
+            return {"status": "missing", "request_id": request_id}
+        receipt = json.loads(row["receipt"])
+        if receipt["status"] == "done":
+            return receipt
+        if not row["settings"]:
+            return failed(request_id, "delivery_settings_unavailable", retryable=False)
+        settings = {**json.loads(row["settings"]), "request_id": request_id, "revision": row["revision"]}
+        return self.send_production_board(board_id, settings)
+
     def send_production_board(self, board_id: str, settings: dict) -> dict:
         target = settings["target"]
         board = self._read_production_board(board_id, settings.get("revision"))
         shots = board["shots"]
-        digest = fingerprint({
-            **{key: value for key, value in settings.items() if key not in {"request_id", "revision"}},
-            "board": board_id, "revision": board["revision"],
-        })
+        saved_settings = {key: value for key, value in settings.items() if key not in {"request_id", "revision"}}
+        digest = fingerprint({**saved_settings, "board": board_id, "revision": board["revision"]})
         request_id = settings.get("request_id") or digest
         with self._production_send_lock:
-            row = self.conn.execute("SELECT fingerprint, receipt FROM production_sends WHERE request_id = ?",
-                                    (request_id,)).fetchone()
+            row = self.conn.execute(
+                "SELECT fingerprint, receipt, settings, envelope FROM production_sends WHERE request_id = ?", (request_id,)
+            ).fetchone()
             if row:
                 if row["fingerprint"] != digest:
                     return failed(request_id, "request_mismatch", retryable=False)
                 receipt = json.loads(row["receipt"])
                 if receipt["status"] == "done" or (receipt["status"] == "failed" and not receipt.get("retryable", True)):
                     return receipt
+                if row["settings"] is None:
+                    with self.conn as conn:
+                        conn.execute("UPDATE production_sends SET settings = ? WHERE request_id = ?",
+                                     (json.dumps(saved_settings), request_id))
                 try:
                     remote = self._remote_production_receipt(target, request_id)
                 except DeliveryError:
@@ -146,19 +166,27 @@ class ProductionSendMixin:
                          for index, shot in enumerate(shots)]
                 with self.conn as conn:
                     conn.execute(
-                        "INSERT INTO production_sends(board_id, request_id, fingerprint, target, revision, shots, receipt) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        "INSERT INTO production_sends(board_id, request_id, fingerprint, target, revision, shots, receipt, settings) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         (board_id, request_id, digest, target, board["revision"], json.dumps(usage),
-                         json.dumps({"status": "pending", "request_id": request_id})),
+                         json.dumps({"status": "pending", "request_id": request_id}), json.dumps(saved_settings)),
                     )
             try:
-                payload = self._production_payload(target, shots, settings)
-                envelope = {
-                    "v": 1, "request_id": request_id, "flow_id": settings.get("flow_id") or board_id,
-                    "origin": {"uri": f"hoard://daguerre/board/{board_id}", "revision": board["revision"]},
-                    "scope": settings["scope"], "project": settings["project"], "payload": payload,
-                }
+                if row and row["envelope"]:
+                    envelope = json.loads(row["envelope"])
+                else:
+                    envelope = {
+                        "v": 1, "request_id": request_id, "flow_id": settings.get("flow_id") or board_id,
+                        "origin": {"uri": f"hoard://daguerre/board/{board_id}", "revision": board["revision"]},
+                        "scope": settings["scope"], "project": settings["project"],
+                        "payload": self._production_payload(target, shots, settings),
+                    }
+                    with self.conn as conn:
+                        conn.execute("UPDATE production_sends SET envelope = ? WHERE request_id = ?",
+                                     (json.dumps(envelope), request_id))
                 receipt = _receipt(relay(target, DESTINATIONS[target], envelope), request_id)
+                if receipt["status"] == "missing":
+                    receipt = failed(request_id, "missing_destination_receipt")
             except DeliveryError as error:
                 receipt = failed(request_id, error.code, error.retryable)
             except OSError:

@@ -24,6 +24,7 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
   const [poses, setPoses] = useState<Record<string, string>>({});
   const [deliveries, setDeliveries] = useState<ProductionDelivery[]>([]);
   const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [projectError, setProjectError] = useState("");
 
@@ -31,6 +32,26 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
     loadScript("uri-links");
     api.listProductionDeliveries(board.id).then(setDeliveries).catch(failure => setError(errorText(failure)));
   }, [board.id]);
+
+  useEffect(() => {
+    const waiting = deliveries.filter(item => item.receipt.status === "pending" && item.receipt.job_id);
+    if (!waiting.length) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const updated = await Promise.all(waiting.map(async item => {
+        try {
+          return await api.refreshProductionDelivery(board.id, item.receipt.request_id);
+        } catch {
+          return item.receipt;
+        }
+      }));
+      if (active) setDeliveries(current => current.map(item => {
+        const receipt = updated.find(reply => reply.request_id === item.receipt.request_id);
+        return receipt && item.receipt.status === "pending" ? { ...item, receipt } : item;
+      }));
+    }, 1800);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [board.id, deliveries]);
 
   async function loadProjects(app: "atlas" | "vitruvius") {
     setProjectError("");
@@ -65,13 +86,16 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
     }
   }
 
-  async function refresh(requestId: string) {
+  async function refresh(requestId: string, retry = false) {
     setError("");
+    setChecking(requestId);
     try {
-      const receipt = await api.refreshProductionDelivery(board.id, requestId);
+      const receipt = await (retry ? api.retryProductionDelivery : api.refreshProductionDelivery)(board.id, requestId);
       setDeliveries(current => current.map(item => item.receipt.request_id === requestId ? { ...item, receipt } : item));
     } catch (failure) {
       setError(errorText(failure));
+    } finally {
+      setChecking(null);
     }
   }
 
@@ -130,7 +154,7 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
     {deliveries.length > 0 && <section>
       <h3>{es ? "Entregas" : "Deliveries"}</h3>
       <ul className="production-receipts">
-        {deliveries.map(({ target: destination, receipt, shots }) => {
+        {deliveries.map(({ target: destination, receipt, shots, has_settings: hasSettings }) => {
           const replaced = shots.filter(used => board.shots.some(current => current.key === used.key
             && (current.source.uri !== used.source.uri || current.source.revision !== used.source.revision)));
           return <li key={receipt.request_id}>
@@ -152,9 +176,15 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
               {es ? "No se ha podido completar la entrega." : "Could not complete the delivery."} {receipt.code}
             </p>}
             {receipt.status === "pending" && <p role="status">{es ? "Entrega pendiente" : "Delivery pending"}</p>}
-            {receipt.status !== "done" && <button className="btn" type="button" onClick={() => void refresh(receipt.request_id)}>
-              {es ? "Consultar entrega" : "Check delivery"}
-            </button>}
+            {receipt.status !== "done" && <div className="toolbar">
+              <button className="btn" type="button" disabled={checking !== null} onClick={() => void refresh(receipt.request_id)}>
+                {checking === receipt.request_id ? t.loading : (es ? "Consultar entrega" : "Check delivery")}
+              </button>
+              {hasSettings && receipt.retryable !== false &&
+                <button className="btn" type="button" disabled={checking !== null} onClick={() => void refresh(receipt.request_id, true)}>
+                  {es ? "Reintentar entrega" : "Retry delivery"}
+                </button>}
+            </div>}
           </li>;
         })}
       </ul>

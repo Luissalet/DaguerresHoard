@@ -493,6 +493,14 @@ def photos_production_delivery(board_id: str, request_id: str) -> list:
     return [_text(_call("photos_production_delivery", {"board_id": board_id, "request_id": request_id}))]
 
 
+@mcp.tool(annotations=ADDITIVE)
+def photos_production_retry(board_id: str, request_id: str) -> list:
+    """Retry a retained delivery with its original board revision and request ID.
+    Checks the destination for an existing receipt first. Keywords: retry delivery, reintentar entrega.
+    """
+    return [_text(_call("photos_production_retry", {"board_id": board_id, "request_id": request_id}))]
+
+
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_list() -> list:
     """List saved production boards. Keywords: production boards, tableros de producción."""

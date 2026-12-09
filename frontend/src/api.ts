@@ -179,6 +179,8 @@ export const api = {
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/send", input),
   refreshProductionDelivery: (id: string, requestId: string) =>
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId)),
+  retryProductionDelivery: (id: string, requestId: string) =>
+    post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId) + "/retry"),
   listProduction: () => request<ProductionBoardSummary[]>("/photos/api/production"),
   getProduction: (id: string) => request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id)),
   createProduction: (title: string, photo_ids: string[]) =>

@@ -724,6 +724,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def refresh_production_delivery(board_id: str, request_id: str):
         return run(lambda: lib.refresh_production_delivery(board_id, request_id))
 
+    @app.post("/api/production/{board_id}/deliveries/{request_id}/retry")
+    def retry_production_delivery(board_id: str, request_id: str):
+        return run(lambda: lib.retry_production_delivery(board_id, request_id))
+
     @app.get("/api/production/{board_id}")
     def get_production_board(board_id: str, revision: str | None = None):
         return run(lambda: lib.get_production_board(board_id, revision))
@@ -1088,6 +1092,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_refresh_production_delivery(body: ProductionDeliveryBody):
         return run(lambda: lib.refresh_production_delivery(body.board_id, body.request_id),
                    tool="photos_production_delivery", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_retry", dependencies=agent_auth)
+    def agent_retry_production_delivery(body: ProductionDeliveryBody):
+        return run(lambda: lib.retry_production_delivery(body.board_id, body.request_id),
+                   tool="photos_production_retry", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_list", dependencies=agent_auth)
     def agent_list_production():

@@ -87,7 +87,7 @@ Para renombrar un álbum, usa `photos_album_rename(album_id, name)`. El álbum m
 
 Para ordenar fotos de un álbum, usa `photos_album_order(album_id, photo_ids)`. Si pasas parte de las fotos, esas quedan primero en el orden indicado.
 
-Para enviar un tablero usa photos_production_send. Indica un proyecto de Atlas y el destino. Vitruvius necesita además su proyecto nativo. Consulta photos_production_deliveries para comprobar dónde se usó una foto sustituida.
+Para enviar un tablero usa photos_production_send. Indica un proyecto de Atlas y el destino. Vitruvius necesita además su proyecto nativo. Si el envío queda incompleto, usa photos_production_retry con su request_id. Consulta photos_production_deliveries para comprobar dónde se usó una foto sustituida.
 
 Para recibir fotogramas de un montaje, usa album_from_stills y consulta family_delivery_get con el mismo request_id hasta obtener la dirección confirmada del álbum.
 
