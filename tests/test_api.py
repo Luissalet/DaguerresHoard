@@ -918,3 +918,36 @@ def test_copy_production_from_retained_revision_is_independent(client, tmp_path)
     assert client.get(copy["shots"][0]["preview_url"].removeprefix("/photos")).status_code == 200
     library.update_production_shot(copy["id"], key, caption="New copy caption")
     assert library.get_production_board(board["id"]) == current
+
+
+def test_production_export_packages_a_saved_revision_with_original_bytes(client, tmp_path):
+    from io import BytesIO
+    from pathlib import Path
+    from zipfile import ZipFile
+
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-package"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    photos = library.list_photos()["results"]
+    board = library.create_production_board("Package board", [photo["id"] for photo in reversed(photos)])
+    key = board["shots"][0]["key"]
+    saved = library.update_production_shot(board["id"], key, caption="Sample caption", duration_ms=3500)
+    library.reorder_production_shots(board["id"], [], [key])
+    route = f"/api/production/{board['id']}/export"
+    response = client.post(route, params={"revision": saved["revision"]}).raise_for_status().json()
+    download = client.get(response["archive_url"].removeprefix("/photos")).raise_for_status()
+
+    assert "attachment" in download.headers["Content-Disposition"]
+    with ZipFile(BytesIO(download.content)) as package:
+        manifest = json.loads(package.read("manifest.json"))
+        assert manifest["board"] == saved["revision_ref"]
+        assert [shot["ref"] for shot in manifest["shots"]] == [shot["ref"] for shot in saved["shots"]]
+        assert manifest["shots"][0]["caption"] == "Sample caption"
+        assert manifest["shots"][0]["duration_ms"] == 3500
+        for shot, photo in zip(manifest["shots"], reversed(photos), strict=True):
+            assert package.read(shot["file"]) == Path(photo["path"]).read_bytes()
+    assert client.post(route, params={"revision": saved["revision"]}).json() == response

@@ -117,6 +117,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [board, setBoard] = useState<ProductionBoard | null>(null);
   const [boards, setBoards] = useState<ProductionBoardSummary[] | null>(null);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -149,6 +151,19 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       .catch(failure => { if (active) setHistoryError(errorText(failure)); });
     return () => { active = false; };
   }, [boardId, revision, historyOpen]);
+
+  async function downloadBoard(source: ProductionBoard) {
+    setExporting(true);
+    setExportError("");
+    try {
+      const receipt = await api.exportProduction(source.id, source.revision);
+      window.location.assign(receipt.archive_url);
+    } catch (failure) {
+      setExportError(errorText(failure));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function copyBoard(source: ProductionBoard) {
     setCopying(true);
@@ -206,11 +221,15 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         onClick={() => setPreviewing(open => !open)}>
         {es ? "Previsualizar montaje" : "Preview storyboard"}
       </button>}
+      <button className="btn" type="button" disabled={exporting} onClick={() => void downloadBoard(board)}>
+        {exporting ? t.loading : (es ? "Descargar paquete" : "Download package")}
+      </button>
       <button className="btn" type="button" disabled={copying} onClick={() => void copyBoard(board)}>
         {copying ? t.loading : initialRevision
           ? (es ? "Duplicar revisión" : "Duplicate revision") : (es ? "Duplicar tablero" : "Duplicate board")}
       </button>
     </div>}
+    {exportError && <p className="error-text" role="alert">{exportError}</p>}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
     {ordering ? <OrderList

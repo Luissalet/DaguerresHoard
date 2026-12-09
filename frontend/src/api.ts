@@ -189,6 +189,8 @@ export const api = {
     request<ProductionRevision[]>("/photos/api/production/" + encodeURIComponent(id) + "/revisions"),
   createProduction: (title: string, photo_ids: string[], album_id?: string) =>
     post<ProductionBoard>("/photos/api/production", { title, photo_ids, album_id }),
+  exportProduction: (id: string, revision: string) =>
+    post<{ archive_url: string }>("/photos/api/production/" + encodeURIComponent(id) + "/export?" + qs({ revision })),
   copyProduction: (id: string, input: { revision: string; title: string }) =>
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/copy", input),
   appendProductionPhotos: (id: string, photo_ids: string[], album_id?: string) =>

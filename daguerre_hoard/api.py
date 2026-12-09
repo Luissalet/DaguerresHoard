@@ -771,6 +771,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def update_production_shot(board_id: str, key: str, body: ProductionShotBody):
         return run(lambda: lib.update_production_shot(board_id, key, **body.model_dump()))
 
+    @app.post("/api/production/{board_id}/export")
+    def export_production_board(board_id: str, revision: str | None = None):
+        return run(lambda: lib.export_production_board(board_id, revision))
+
     @app.get("/api/production/{board_id}/shots/{key}/preview")
     def production_preview(board_id: str, key: str, revision: str | None = None):
         image = run(lambda: lib.production_preview(board_id, key, revision))
@@ -952,13 +956,13 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.get("/api/exports/{export_id}/{filename}")
     def export_file(export_id: str, filename: str):
-        if not ID_RE.fullmatch(export_id) or filename not in {"gallery.html", "manifest.json", "contact-sheet.jpg", "clip.mp4"}:
+        if not ID_RE.fullmatch(export_id) or filename not in {"gallery.html", "manifest.json", "contact-sheet.jpg", "clip.mp4", "board.zip"}:
             raise ApiError(404, "not_found", "Export file not found")
         folder = (settings.data_dir / "exports").resolve()
         path = (folder / export_id / filename).resolve()
         if not path.is_relative_to(folder) or not path.is_file():
             raise ApiError(404, "not_found", "Export file not found")
-        return FileResponse(path)
+        return FileResponse(path, filename=f"board-{export_id[:8]}.zip" if filename == "board.zip" else None)
 
     @app.post("/api/photos/export")
     def export_selection(body: ExportBody):
@@ -1157,6 +1161,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_list_production_revisions(body: ProductionBoardRef):
         return run(lambda: lib.list_production_revisions(body.board_id), tool="photos_production_revisions",
                    args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_export", dependencies=agent_auth)
+    def agent_export_production(body: ProductionBoardRef):
+        return run(lambda: lib.export_production_board(body.board_id, body.revision),
+                   tool="photos_production_export", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_get", dependencies=agent_auth)
     def agent_get_production(body: ProductionBoardRef):

@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
+from zipfile import ZipFile
 
 from PIL import Image, ImageOps
 
@@ -185,6 +186,43 @@ class ProductionMixin:
                 shot["duration_ms"] = duration_ms
             self._save_production_version(conn, board_id, board["shots"])
         return self.get_production_board(board_id)
+
+    def export_production_board(self, board_id: str, revision: str | None = None) -> dict:
+        from .library import NotFoundError
+
+        board = self._read_production_board(board_id, revision)
+        revision = board["revision"]
+        ref = self._production_ref(board_id, revision)
+        export_id = fingerprint(["production-package-v1", ref])[:32]
+        folder = self.settings.data_dir / "exports" / export_id
+        folder.mkdir(parents=True, exist_ok=True)
+        archive = folder / "board.zip"
+        if not archive.is_file():
+            originals = self.settings.data_dir / "production-originals"
+            manifest = {"v": 1, "title": board["title"], "board": ref, "shots": []}
+            try:
+                with TemporaryDirectory(dir=folder) as directory:
+                    staged = Path(directory) / "board.zip"
+                    with ZipFile(staged, "w") as package:
+                        for position, shot in enumerate(board["shots"], 1):
+                            original = originals / shot["original"]
+                            filename = f"originals/{position:04d}{original.suffix}"
+                            package.write(original, filename)
+                            manifest["shots"].append({
+                                **{key: value for key, value in shot.items() if key != "original"},
+                                "ref": self._production_ref(board_id, revision, shot["key"]), "file": filename,
+                            })
+                        package.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+                    if not archive.is_file():
+                        try:
+                            staged.replace(archive)
+                        except PermissionError:
+                            if not archive.is_file():
+                                raise
+            except FileNotFoundError as error:
+                raise NotFoundError("A retained original is not reachable.") from error
+        return {"board": ref, "shot_count": len(board["shots"]),
+                "archive_url": f"/photos/api/exports/{export_id}/board.zip"}
 
     def production_preview(self, board_id: str, key: str, revision: str | None = None) -> bytes:
         from .library import NotFoundError

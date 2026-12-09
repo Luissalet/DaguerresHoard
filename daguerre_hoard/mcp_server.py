@@ -550,6 +550,14 @@ def photos_production_revisions(board_id: str) -> list:
     return [_text(_call("photos_production_revisions", {"board_id": board_id}))]
 
 
+@mcp.tool(annotations=ADDITIVE)
+def photos_production_export(board_id: str, revision: str | None = None) -> list:
+    """Create a downloadable ZIP of a board revision with retained originals and an ordered manifest.
+    Keywords: export storyboard, download originals, descargar paquete, exportar tablero.
+    """
+    return [_text(_call("photos_production_export", {"board_id": board_id, "revision": revision}))]
+
+
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_get(board_id: str, revision: str | None = None) -> list:
     """Read the current or a retained board revision, including stable shot keys.

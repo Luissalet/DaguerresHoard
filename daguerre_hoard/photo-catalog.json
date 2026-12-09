@@ -1428,6 +1428,41 @@
     }
   },
   {
+    "name": "photos_production_export",
+    "description": "Create a downloadable ZIP of a board revision with retained originals and an ordered manifest.\nKeywords: export storyboard, download originals, descargar paquete, exportar tablero.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        }
+      },
+      "required": [
+        "board_id"
+      ],
+      "title": "photos_production_exportArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_get",
     "description": "Read the current or a retained board revision, including stable shot keys.\nKeywords: read board revision, abrir tablero, revisión de producción\n",
     "inputSchema": {
