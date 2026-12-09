@@ -163,6 +163,8 @@ export const api = {
   videoStreamUrl: (id: string) => `/photos/api/videos/${id}/stream`,
   exportVideoClip: (id: string, start_s: number, end_s: number) => post<VideoClipResult>(`/photos/api/videos/${id}/export`, { video_id: id, start_s, end_s }),
   timeline: () => request<TimelineResult>("/photos/api/timeline?samples=4"),
+  duplicateAlbum: (id: string, name: string) =>
+    post<Album>("/photos/api/albums/" + encodeURIComponent(id) + "/copy", { name }),
   renameAlbum: (id: string, name: string) =>
     request<Album>("/photos/api/albums/" + encodeURIComponent(id), {
       method: "PATCH", body: JSON.stringify({ name }),

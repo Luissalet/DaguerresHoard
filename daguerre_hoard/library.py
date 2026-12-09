@@ -1804,14 +1804,38 @@ class Library(VideoMixin, EditsMixin):
         album.update({"created": created, "added": added, "unknown_ids": unknown})
         return album
 
-    def rename_album(self, album_id: str, name: str) -> dict:
-        name = self._clean_album_name(name)
+    @staticmethod
+    def _require_distinct_album_name(conn: sqlite3.Connection, album_id: str, name: str) -> None:
         folded = _fold_album_name(name)
+        others = conn.execute("SELECT name FROM albums WHERE id != ?", (album_id,))
+        if any(_fold_album_name(row["name"]) == folded for row in others):
+            raise ValidationError("Another album already has this name.")
+
+    def duplicate_album(self, source_id: str, name: str, created_by: str = "user") -> dict:
+        name = self._clean_album_name(name)
+        album_id = uuid.uuid4().hex
         with self.conn as c:
             c.execute("BEGIN IMMEDIATE")
-            others = c.execute("SELECT name FROM albums WHERE id != ?", (album_id,))
-            if any(_fold_album_name(row["name"]) == folded for row in others):
-                raise ValidationError("Another album already has this name.")
+            self._require_distinct_album_name(c, album_id, name)
+            copied = c.execute(
+                "INSERT INTO albums(id, name, created_at, created_by, source_uri, cover_photo_id) "
+                "SELECT ?, ?, ?, ?, source_uri, cover_photo_id FROM albums WHERE id = ?",
+                (album_id, name, _now(), created_by, source_id),
+            )
+            if not copied.rowcount:
+                raise NotFoundError("Album not found.")
+            c.execute(
+                "INSERT INTO album_photos(album_id, photo_id, added_at, position) "
+                "SELECT ?, photo_id, added_at, position FROM album_photos WHERE album_id = ?",
+                (album_id, source_id),
+            )
+        return self.get_album(album_id)
+
+    def rename_album(self, album_id: str, name: str) -> dict:
+        name = self._clean_album_name(name)
+        with self.conn as c:
+            c.execute("BEGIN IMMEDIATE")
+            self._require_distinct_album_name(c, album_id, name)
             updated = c.execute("UPDATE albums SET name = ? WHERE id = ?", (name, album_id))
             if not updated.rowcount:
                 raise NotFoundError("Album not found.")

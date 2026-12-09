@@ -433,6 +433,15 @@ def photos_publish(photo_id: str) -> list:
     return [_text(_call("photos_publish", {"photo_id": photo_id}))]
 
 
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_album_copy(album_id: str, name: str) -> list:
+    """Copy an album under a new name and return its independent album ID.
+    Retains photo references, cover, order and linked sources.
+    Keywords: duplicate album, copy album, duplicar álbum, copiar álbum
+    """
+    return [_text(_call("photos_album_copy", {"album_id": album_id, "name": name}))]
+
+
 @mcp.tool(annotations=ADDITIVE)
 def photos_album_rename(album_id: str, name: str) -> list:
     """Rename an album and return the updated album with the same address.

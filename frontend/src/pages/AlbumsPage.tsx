@@ -42,9 +42,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   // say the owner can.
   const [importReceipt, setImportReceipt] = useState<{ id: string; indexed: number; pages: number } | null>(null);
   const [ordering, setOrdering] = useState(false);
-  const [albumNameDraft, setAlbumNameDraft] = useState<string | null>(null);
-  const [renaming, setRenaming] = useState(false);
-  const [renameError, setRenameError] = useState("");
+  const [nameDraft, setNameDraft] = useState<{ action: "rename" | "copy"; value: string } | null>(null);
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [choosingCover, setChoosingCover] = useState(false);
   const [savingCover, setSavingCover] = useState(false);
   const [coverNotice, setCoverNotice] = useState<"saved" | "error" | null>(null);
@@ -108,8 +108,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     try {
       setOpenAlbum(await api.getAlbum(album.id));
       setOrdering(false);
-      setAlbumNameDraft(null);
-      setRenameError("");
+      setNameDraft(null);
+      setNameError("");
       setChoosingCover(false);
       setCoverNotice(null);
       setConfirmDelete(false);
@@ -121,21 +121,27 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     }
   }
 
-  async function renameAlbum(event: React.FormEvent) {
+  async function saveAlbumName(event: React.FormEvent) {
     event.preventDefault();
-    if (!openAlbum || !albumNameDraft?.trim()) return;
-    setRenaming(true);
-    setRenameError("");
+    if (!openAlbum || !nameDraft?.value.trim()) return;
+    setSavingName(true);
+    setNameError("");
+    const name = nameDraft.value.trim();
     try {
-      const updated = await api.renameAlbum(openAlbum.id, albumNameDraft.trim());
+      if (nameDraft.action === "copy") {
+        const copy = await api.duplicateAlbum(openAlbum.id, name);
+        location.assign("/photos/?album=" + encodeURIComponent(copy.id));
+        return;
+      }
+      const updated = await api.renameAlbum(openAlbum.id, name);
       setOpenAlbum(current => current?.id === updated.id ? updated : current);
-      setAlbumNameDraft(null);
+      setNameDraft(null);
       refresh();
     } catch (failure) {
-      setRenameError(failure instanceof ApiError && failure.code === "invalid_argument"
+      setNameError(failure instanceof ApiError && failure.code === "invalid_argument"
         ? t.album_name_taken : errorText(failure));
     } finally {
-      setRenaming(false);
+      setSavingName(false);
     }
   }
 
@@ -216,8 +222,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           <button className="btn" onClick={() => {
             setOpenAlbum(null);
             setOrdering(false);
-            setAlbumNameDraft(null);
-            setRenameError("");
+            setNameDraft(null);
+            setNameError("");
           }}>
             <ArrowLeft size={14} /> {t.nav_albums}
           </button>
@@ -225,7 +231,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           <span className="muted">{t.photos_count(photos.length)}</span>
           {selecting && selected.size > 0 && <span className="muted">· {t.selected} {selected.size}</span>}
           <span className="spacer" />
-          {ordering || albumNameDraft !== null ? null : confirmRemove ? (
+          {ordering || nameDraft !== null ? null : confirmRemove ? (
             <span className="confirm-inline">
               {t.confirm_remove_from_album(selected.size)}
               <button onClick={removeSelected}>{t.yes_remove}</button>
@@ -247,9 +253,13 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           ) : (
             <>
               {!selecting && <button className="btn" type="button" onClick={() => {
-                setAlbumNameDraft(openAlbum.name);
-                setRenameError("");
+                setNameDraft({ action: "rename", value: openAlbum.name });
+                setNameError("");
               }}>{t.album_rename}</button>}
+              {!selecting && <button className="btn" type="button" onClick={() => {
+                setNameDraft({ action: "copy", value: t.album_copy_suggestion(openAlbum.name) });
+                setNameError("");
+              }}>{t.album_copy}</button>}
               {!selecting && photos.length > 1 && <button className="btn" type="button" onClick={() => setOrdering(true)}>
                 {t.album_order}
               </button>}
@@ -279,19 +289,19 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             </>
           )}
         </div>
-        {albumNameDraft !== null && <form className="toolbar" onSubmit={renameAlbum}>
+        {nameDraft && <form className="toolbar" onSubmit={saveAlbumName}>
           <input className="input" style={{ maxWidth: 280 }} autoFocus aria-label={t.album_name_placeholder}
-            value={albumNameDraft} disabled={renaming} onChange={event => {
-              setAlbumNameDraft(event.target.value);
-              setRenameError("");
+            value={nameDraft.value} disabled={savingName} onChange={event => {
+              setNameDraft({ ...nameDraft, value: event.target.value });
+              setNameError("");
             }} />
           <button className="btn btn-primary" type="submit"
-            disabled={renaming || !albumNameDraft.trim() || albumNameDraft.trim() === openAlbum.name}>
-            {renaming ? t.loading : t.album_save_name}
+            disabled={savingName || !nameDraft.value.trim() || nameDraft.value.trim() === openAlbum.name}>
+            {savingName ? t.loading : nameDraft.action === "copy" ? t.album_create_copy : t.album_save_name}
           </button>
-          <button className="btn" type="button" disabled={renaming} onClick={() => setAlbumNameDraft(null)}>{t.cancel}</button>
+          <button className="btn" type="button" disabled={savingName} onClick={() => setNameDraft(null)}>{t.cancel}</button>
         </form>}
-        {albumNameDraft !== null && renameError && <p className="error-text small" role="alert">{renameError}</p>}
+        {nameDraft && nameError && <p className="error-text small" role="alert">{nameError}</p>}
         {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
           {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
         </span>}

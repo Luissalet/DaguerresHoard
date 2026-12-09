@@ -515,3 +515,25 @@ def test_rename_album_keeps_address_cover_and_photos(client, tmp_path):
     assert [row["id"] for row in result["photos"]] == [photo_id]
     assert library.album_reference(album_id)["uri"] == before["uri"]
     assert client.get("/api/albums", params={"q": "excursion"}).json()[0]["id"] == album_id
+
+
+def test_duplicate_album_retains_order_and_has_independent_membership(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-copy"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    source_id = library.album("Sample folio", ids)["id"]
+    library.set_album_cover(source_id, ids[1])
+    library.set_album_order(source_id, ids)
+
+    copy = client.post(f"/api/albums/{source_id}/copy", json={"name": "Sample variant"}).raise_for_status().json()
+
+    assert copy["id"] != source_id
+    assert copy["cover_photo_id"] == ids[1]
+    assert [row["id"] for row in copy["photos"]] == ids
+    library.remove_from_album(copy["id"], [ids[0]])
+    assert [row["id"] for row in library.get_album(source_id)["photos"]] == ids

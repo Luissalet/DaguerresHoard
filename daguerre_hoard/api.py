@@ -44,11 +44,11 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
-class AlbumRenameBody(BaseModel):
+class AlbumNameBody(BaseModel):
     name: str
 
 
-class AgentAlbumRenameBody(AlbumRenameBody):
+class AgentAlbumNameBody(AlbumNameBody):
     album_id: str
 
 
@@ -596,8 +596,12 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def list_albums(q: str = ""):
         return lib.list_albums(q)
 
+    @app.post("/api/albums/{album_id}/copy")
+    def duplicate_album(album_id: str, body: AlbumNameBody):
+        return run(lambda: lib.duplicate_album(album_id, body.name))
+
     @app.patch("/api/albums/{album_id}")
-    def rename_album(album_id: str, body: AlbumRenameBody):
+    def rename_album(album_id: str, body: AlbumNameBody):
         return run(lambda: lib.rename_album(album_id, body.name))
 
     @app.get("/api/albums/{album_id}")
@@ -908,8 +912,13 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_publish_photo(body: PhotoIdBody):
         return run(lambda: lib.publish_photo(body.photo_id), tool="photos_publish", args=body.model_dump())
 
+    @app.post("/api/agent/photos_album_copy", dependencies=agent_auth)
+    def agent_duplicate_album(body: AgentAlbumNameBody):
+        return _strip_agent_urls(run(lambda: lib.duplicate_album(body.album_id, body.name, created_by="agent"),
+                                    tool="photos_album_copy", args=body.model_dump()))
+
     @app.post("/api/agent/photos_album_rename", dependencies=agent_auth)
-    def agent_rename_album(body: AgentAlbumRenameBody):
+    def agent_rename_album(body: AgentAlbumNameBody):
         return _strip_agent_urls(run(lambda: lib.rename_album(body.album_id, body.name),
                                     tool="photos_album_rename", args=body.model_dump()))
 

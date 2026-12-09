@@ -132,6 +132,9 @@ export interface Dict {
   new_album: string;
   album_name_placeholder: string;
   album_rename: string;
+  album_copy: string;
+  album_create_copy: string;
+  album_copy_suggestion: (name: string) => string;
   album_save_name: string;
   album_name_taken: string;
   album_order: string;
@@ -436,6 +439,9 @@ export const dict: Record<Lang, Dict> = {
     albums_count: (n) => String(n) + (n === 1 ? " album" : " albums"),
     album_name_placeholder: "Album name",
     album_rename: "Rename album",
+    album_copy: "Duplicate album",
+    album_create_copy: "Create copy",
+    album_copy_suggestion: name => "Copy of " + name,
     album_save_name: "Save name",
     album_name_taken: "Another album already has this name.",
     album_order: "Reorder photos",
@@ -755,6 +761,9 @@ export const dict: Record<Lang, Dict> = {
     albums_count: (n) => String(n) + (n === 1 ? " álbum" : " álbumes"),
     album_name_placeholder: "Nombre del álbum",
     album_rename: "Renombrar álbum",
+    album_copy: "Duplicar álbum",
+    album_create_copy: "Crear copia",
+    album_copy_suggestion: name => "Copia de " + name,
     album_save_name: "Guardar nombre",
     album_name_taken: "Ya hay otro álbum con ese nombre.",
     album_order: "Ordenar fotos",
