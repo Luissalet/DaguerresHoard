@@ -1916,6 +1916,53 @@
       }
     },
     {
+      "name": "photos_production_copy",
+      "description": "Copy a production board from its current or saved revision. Reuses retained originals, captions and durations.\nKeywords: duplicate storyboard, duplicar tablero, copiar revisión.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          }
+        },
+        "required": [
+          "board_id"
+        ],
+        "title": "photos_production_copyArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_reorder",
       "description": "Save a board revision with these shot keys first, in the requested order.\nUnlisted shots follow in their existing order. Pass remove_keys to omit shots from the new revision.\nKeywords: reorder board shots, remove shots, ordenar tomas, quitar tomas.\n",
       "inputSchema": {

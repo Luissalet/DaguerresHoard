@@ -889,3 +889,32 @@ def test_production_remove_shots_keeps_their_history_and_new_additions(client, t
     assert [shot["key"] for shot in result.raise_for_status().json()["shots"]] == [first, new]
     assert client.get(route, params={"revision": original["revision"]}).json() == original
     assert client.get(original["shots"][1]["preview_url"].removeprefix("/photos")).status_code == 200
+
+
+def test_copy_production_from_retained_revision_is_independent(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-copy"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    board = library.create_production_board("Original board", ids)
+    key = board["shots"][0]["key"]
+    saved = library.update_production_shot(board["id"], key, caption="Saved caption", duration_ms=1500)
+    current = library.reorder_production_shots(board["id"], [], [key])
+    for image in folder.glob("*.jpg"):
+        image.unlink()
+
+    copy = client.post(f"/api/production/{board['id']}/copy", json={
+        "title": "Editable copy", "revision": saved["revision"],
+    }).raise_for_status().json()
+    assert copy["id"] != board["id"] and copy["title"] == "Editable copy"
+    assert copy["revision"] == saved["revision"]
+    assert [(shot["source"], shot["caption"], shot["duration_ms"]) for shot in copy["shots"]] == [
+        (shot["source"], shot["caption"], shot["duration_ms"]) for shot in saved["shots"]
+    ]
+    assert client.get(copy["shots"][0]["preview_url"].removeprefix("/photos")).status_code == 200
+    library.update_production_shot(copy["id"], key, caption="New copy caption")
+    assert library.get_production_board(board["id"]) == current

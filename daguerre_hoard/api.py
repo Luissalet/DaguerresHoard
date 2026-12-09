@@ -136,9 +136,18 @@ class ProductionBoardBody(ProductionPhotosBody):
     title: str
 
 
+class ProductionCopyBody(BaseModel):
+    revision: str | None = None
+    title: str | None = None
+
+
 class ProductionBoardRef(BaseModel):
     board_id: str
     revision: str | None = None
+
+
+class AgentProductionCopyBody(ProductionBoardRef):
+    title: str | None = None
 
 
 class ProductionShotBody(BaseModel):
@@ -746,6 +755,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def get_production_board(board_id: str, revision: str | None = None):
         return run(lambda: lib.get_production_board(board_id, revision))
 
+    @app.post("/api/production/{board_id}/copy")
+    def copy_production_board(board_id: str, body: ProductionCopyBody):
+        return run(lambda: lib.copy_production_board(board_id, **body.model_dump()))
+
     @app.post("/api/production/{board_id}/shots")
     def append_production_photos(board_id: str, body: ProductionPhotosBody):
         return run(lambda: lib.append_production_photos(board_id, body.photo_ids, body.album_id))
@@ -1124,6 +1137,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_create_production(body: ProductionBoardBody):
         return run(lambda: lib.create_production_board(body.title, body.photo_ids, body.album_id),
                    tool="photos_production_create", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_copy", dependencies=agent_auth)
+    def agent_copy_production(body: AgentProductionCopyBody):
+        return run(lambda: lib.copy_production_board(**body.model_dump()),
+                   tool="photos_production_copy", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_reorder", dependencies=agent_auth)
     def agent_reorder_production(body: AgentProductionOrderBody):

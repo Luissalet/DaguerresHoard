@@ -117,6 +117,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [board, setBoard] = useState<ProductionBoard | null>(null);
   const [boards, setBoards] = useState<ProductionBoardSummary[] | null>(null);
   const [error, setError] = useState("");
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -147,6 +149,20 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       .catch(failure => { if (active) setHistoryError(errorText(failure)); });
     return () => { active = false; };
   }, [boardId, revision, historyOpen]);
+
+  async function copyBoard(source: ProductionBoard) {
+    setCopying(true);
+    setCopyError("");
+    try {
+      const copy = await api.copyProduction(source.id, {
+        revision: source.revision, title: source.title + (es ? " (copia)" : " (copy)"),
+      });
+      window.location.assign(productionBoardPath(copy.id));
+    } catch (failure) {
+      setCopying(false);
+      setCopyError(errorText(failure));
+    }
+  }
 
   if (error) return <div>
     <p className="error-text" role="alert">{error}</p>
@@ -190,7 +206,12 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         onClick={() => setPreviewing(open => !open)}>
         {es ? "Previsualizar montaje" : "Preview storyboard"}
       </button>}
+      <button className="btn" type="button" disabled={copying} onClick={() => void copyBoard(board)}>
+        {copying ? t.loading : initialRevision
+          ? (es ? "Duplicar revisión" : "Duplicate revision") : (es ? "Duplicar tablero" : "Duplicate board")}
+      </button>
     </div>}
+    {copyError && <p className="error-text" role="alert">{copyError}</p>}
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
