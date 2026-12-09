@@ -1863,6 +1863,20 @@ class Library(VideoMixin, EditsMixin):
             "uri": "hoard://kafka/document/" + quote(document_id, safe=""),
         }
 
+    def related_photo(self, photo_id: str) -> dict:
+        from pathlib import PureWindowsPath
+
+        from .hoard_link import fam_related
+
+        row = self._resolve_photo(photo_id, None)
+        uri = f"hoard://daguerre/photo/{row['id']}"
+        title = PureWindowsPath(row["path"]).stem.replace("_", " ").replace("-", " ")
+        keywords = self._load_edits(row["id"])["keywords"] or []
+        text = " ".join([row["caption"] or "", *keywords])
+        return fam_related.related(
+            uri=uri, title=title, text=text, scope={"sphere": "personal"}, exclude_app="daguerre", timeout_s=4,
+        )
+
     def related_album(self, album_id: str) -> dict:
         from .hoard_link import fam_related
 

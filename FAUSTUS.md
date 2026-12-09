@@ -12,3 +12,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `visual_place_photos` recibe la clave de un lugar de la familia y devuelve sus fotos exactas. Sigue `next_offset` para recuperar las páginas restantes.
 - `photos_search(text=...)` encuentra fragmentos literales en nombres de archivo, descripciones y palabras clave. Si se omite `query`, devuelve una lista cronológica sin recurrir al modelo visual.
 - `visual_photo_set_caption` guarda una descripción manual en la fototeca. Envía una cadena vacía para borrarla.
+- `visual_photo_related` consulta la memoria central mediante el nombre, la descripción y las palabras clave de una foto. Devuelve los resultados con sus direcciones de familia.

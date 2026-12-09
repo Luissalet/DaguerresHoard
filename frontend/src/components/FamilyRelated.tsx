@@ -8,7 +8,7 @@ interface FamilyLinksHandle {
   disconnect(): void;
 }
 
-export default function AlbumRelated({ id, title, t }: { id: string; title: string; t: Dict }) {
+export default function FamilyRelated({ uri, title, t }: { uri: string; title: string; t: Dict }) {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +31,17 @@ export default function AlbumRelated({ id, title, t }: { id: string; title: stri
       event.preventDefault();
       event.stopPropagation();
       handle ??= links.enhance(root, { endpoint: `${FAMILY}/open`, describe: false, observe: false });
-      link.dataset.hoardUri = link.dataset.uri;
+      const [address, fragment] = (link.dataset.uri ?? "").split("#", 2);
+      link.dataset.hoardUri = address;
+      if (fragment) {
+        try {
+          link.dataset.hoardLocator = decodeURIComponent(fragment);
+        } catch {
+          link.dataset.hoardLocator = fragment;
+        }
+      } else {
+        delete link.dataset.hoardLocator;
+      }
       void handle.open(link, { tab: event.button === 1 || event.ctrlKey || event.metaKey });
     }
 
@@ -42,11 +52,11 @@ export default function AlbumRelated({ id, title, t }: { id: string; title: stri
       element.removeEventListener("auxclick", open, true);
       handle?.disconnect();
     };
-  }, [id]);
+  }, [uri]);
 
-  return <div ref={panel} className="album-related">
+  return <div ref={panel} className="family-related">
     {createElement("hoard-related", {
-      uri: `hoard://daguerre/album/${encodeURIComponent(id)}`,
+      uri,
       "item-title": title,
       endpoint: `${FAMILY}/related`,
       limit: "6",

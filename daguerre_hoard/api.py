@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -903,11 +903,20 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return run(lambda: lib.file_album_reference(album_id))
 
     @app.get("/api/family/related")
-    def album_related(uri: str):
+    def related_item(uri: str):
         target = fam_open.parse(uri)
-        if not target or target["app"] != "daguerre" or target["kind"] != "album":
-            raise ApiError(400, "invalid_argument", "Pass a Daguerre album address.")
-        return run(lambda: lib.related_album(target["id"]))
+        if not target or target["app"] != "daguerre" or target["kind"] not in ("album", "photo"):
+            raise ApiError(400, "invalid_argument", "Pass a Daguerre album or photo address.")
+        operation = lib.related_album if target["kind"] == "album" else lib.related_photo
+        result = run(lambda: operation(target["id"]))
+        return {
+            **result,
+            "items": [
+                {**item, "uri": item["uri"] + "#" + quote(item["locator"], safe="")}
+                if item.get("locator") and "#" not in item["uri"] else item
+                for item in result.get("items", [])
+            ],
+        }
 
     @app.get("/api/family/related.js")
     def related_script():

@@ -3712,6 +3712,26 @@
       }
     },
     {
+      "name": "visual_photo_related",
+      "description": "Find items in other family apps related to a photo by its indexed text metadata. Returns titles and addresses. Keywords: related photo, family links, fotos relacionadas\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_set_caption",
       "description": "Write or replace the caption of an indexed photo or frame. Send an empty caption to clear it. Keywords: edit caption, description, editar descripción\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

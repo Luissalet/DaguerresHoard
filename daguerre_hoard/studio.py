@@ -47,6 +47,8 @@ TOOLS = [
         {'project':{'type':'string'},'action':{'type':'string','enum':['import','get','vector','layers'],'default':'get'},
          'figure':{'type':'object','description':'Complete vitruvius.figure/1 JSON including content, origin and base64 PNG preview.'},
          'object_id':{'type':'string','description':'Retained figure object ID returned by import.'}},['project']),
+    tool('visual_photo_related', 'Find items in other family apps related to a photo by its indexed text metadata. Returns titles and addresses. Keywords: related photo, family links, fotos relacionadas',
+        {'photo_id': {'type': 'string'}}, ['photo_id'], read=True),
     tool('visual_photo_set_caption', 'Write or replace the caption of an indexed photo or frame. Send an empty caption to clear it. Keywords: edit caption, description, editar descripción',
         {'photo_id': {'type': 'string'}, 'caption': {'type': 'string'}}, ['photo_id', 'caption']),
     tool('visual_photo_ocr', 'Read visible text from an indexed photo or video frame through the document OCR service. Keywords: OCR, read photo text, extraer texto, leer foto',
@@ -149,6 +151,14 @@ class Studio:
             if action=='vector': return await self.modules['vector'].work(self.figure_vector,args)
             if action=='layers': return await self.modules['photos'].work(self.figure_layers,args)
             raise ValueError('Figure action must be import, get, vector or layers.')
+        if name == 'visual_photo_related':
+            from .library import NotFoundError
+
+            module = self.modules['photos']
+            try:
+                return await module.work(lambda: module.app.state.library.related_photo(args['photo_id']))
+            except NotFoundError as error:
+                raise ValueError(str(error)) from None
         if name == 'visual_photo_set_caption':
             from .library import NotFoundError
 

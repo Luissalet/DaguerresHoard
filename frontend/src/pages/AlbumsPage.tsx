@@ -5,7 +5,8 @@ import Lightbox from "../components/Lightbox";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
 import PhotoGrid from "../components/PhotoGrid";
 import AlbumShare from "../components/AlbumShare";
-import AlbumRelated from "../components/AlbumRelated";
+import FamilyRelated from "../components/FamilyRelated";
+import { familyAddress } from "../components/family-links";
 import SelectionExport from "../components/SelectionExport";
 import { dict, type Dict } from "../i18n";
 import { useArrival } from "../components/use-arrival";
@@ -204,7 +205,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           />
         )}
         <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />
-        <AlbumRelated key={`related-${openAlbum.id}`} id={openAlbum.id} title={openAlbum.name} t={t} />
+        <FamilyRelated key={`related-${openAlbum.id}`} uri={familyAddress("album", openAlbum.id)} title={openAlbum.name} t={t} />
         {openIndex !== null && photos.length > 0 && (
           <Lightbox
             photos={photos}

@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `visual_photo_related(photo_id)` busca referencias en otras apps a partir de los metadatos de texto de la foto.
+
 - `visual_photo_set_caption(photo_id, caption)` edita la descripción guardada. La cadena vacía la borra.
 
 - `visual_place_photos(place_key, limit, offset)` lista las fotos del lugar exacto de una dirección de familia.

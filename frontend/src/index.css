@@ -1617,7 +1617,7 @@ body { font-family: var(--hoard-font-sans); }
 }
 
 [data-hoard-arrived] { outline: 2px solid var(--accent); outline-offset: 4px; }
-.album-related { margin-block: 18px 72px; min-width: 0; }
+.family-related { margin-block: 18px 72px; min-width: 0; }
 .search-filters summary { cursor: pointer; min-height: 36px; align-content: center; }
 @media (min-width: 641px) {
   .search-filters summary { display: none; }

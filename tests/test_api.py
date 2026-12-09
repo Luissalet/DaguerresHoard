@@ -422,3 +422,25 @@ def test_album_related_resolves_the_title_from_the_album(client, monkeypatch):
     assert captured == [{"uri": uri, "title": "Lunar Harbor", "scope": {"sphere": "personal"},
                          "exclude_app": "daguerre", "timeout_s": 4}]
     assert client.get("/api/family/uri-links.js").status_code == 200
+
+
+def test_photo_related_uses_indexed_metadata_and_preserves_a_result_fragment(client, tmp_path, monkeypatch):
+    from daguerre_hoard.hoard_link import fam_related
+    from tests.test_library import _index_sync
+
+    source = make_image(tmp_path / "synthetic" / "lunar_harbor.jpg")
+    library = client.app.state.library
+    _index_sync(library, source.parent)
+    photo_id = library.list_photos()["results"][0]["id"]
+    library.set_photo_caption(photo_id, "Harbor crane")
+    library.set_edits(photo_id, {"keywords": ["Moon survey"]})
+
+    def related(**request):
+        assert request["title"] == "lunar harbor"
+        assert request["text"] == "Harbor crane Moon survey"
+        assert request["uri"] == f"hoard://daguerre/photo/{photo_id}"
+        return {"ok": True, "items": [{"uri": "hoard://fixture/document/sample", "locator": "page:3"}]}
+
+    monkeypatch.setattr(fam_related, "related", related)
+    result = client.get("/api/family/related", params={"uri": f"hoard://daguerre/photo/{photo_id}"})
+    assert result.json()["items"][0]["uri"] == "hoard://fixture/document/sample#page%3A3"

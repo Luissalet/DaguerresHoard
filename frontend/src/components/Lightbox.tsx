@@ -13,6 +13,9 @@ import { frameAsPhoto, type Album, type Photo, type PhotoDetail, type VideoDetai
 import { useArrival } from "./use-arrival";
 import PhotoText from "./PhotoText";
 import CaptionEditor from "./CaptionEditor";
+import CopyFamilyAddress from "./CopyFamilyAddress";
+import FamilyRelated from "./FamilyRelated";
+import { familyAddress } from "./family-links";
 
 interface Props {
   arrived?: boolean;
@@ -222,6 +225,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   }
 
   const d = detail?.id === photo.id ? detail : null;
+  const photoUri = photo.video_id ? null : familyAddress("photo", photo.id);
   const exposure = [
     d?.f_number ? `f/${d.f_number}` : null,
     d?.exposure_time ?? null,
@@ -292,6 +296,9 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         <h3 className="lightbox-title" title={photo.path} ref={titleRef} tabIndex={arrived ? -1 : undefined}>
           {photo.video_id ? `${photo.video_name ?? fileName(photo.path)} · ${photo.timestamp}` : fileName(photo.path)}
         </h3>
+        {photoUri && <div className="toolbar">
+          <CopyFamilyAddress key={photoUri} uri={photoUri} t={t} />
+        </div>}
         <PhotoText key={photo.id} id={photo.id} t={t} />
         {fullFailed && <p className="error-text">{t.missing_file}</p>}
         {photo.video_id && (
@@ -488,6 +495,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           if (i >= 0) { setDetached(null); onIndexChange(i); }
           else setDetached(s);
         }} />
+        {photoUri && <FamilyRelated key={photoUri} uri={photoUri} title={d?.caption || fileName(photo.path)} t={t} />}
       </aside>
     </div>
   );
