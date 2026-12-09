@@ -72,3 +72,29 @@ test("editing pending criteria discards old results and errors keep the new draf
   assert.ok(JSON.stringify(rendered.toJSON()).includes(dict.en.filtered_count(0, 0)));
   assert.equal(field(dict.en.filter_folder).props.value, "SDK");
 }));
+
+test("a saved search runs its stored filters and can be removed", async () => {
+  const values = new Map();
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) },
+  });
+  try {
+    await setup(async ({ root, pending, change, submit }) => {
+      const button = name => root.findAllByType("button").find(node => node.children.includes(name));
+      await change("Camera", "Lunar camera");
+      await submit();
+      await act(async () => pending[0].resolve(response([])));
+      await act(async () => button("Save search").props.onClick());
+      await change("Camera", "Other camera");
+      await act(async () => button("Lunar camera").props.onClick());
+      assert.deepEqual(pending[1].filters, { camera: "Lunar camera" });
+      await act(async () => button("Remove").props.onClick());
+      assert.deepEqual(JSON.parse(values.get("daguerre-saved-searches")), []);
+    });
+  } finally {
+    if (previousStorage) Object.defineProperty(globalThis, "localStorage", previousStorage);
+    else delete globalThis.localStorage;
+  }
+});

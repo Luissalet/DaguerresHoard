@@ -18,7 +18,7 @@ La misma app aloja además un estudio visual (Fotos, Capas, Revelado y un editor
 
 ## Qué hace
 
-En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selección** permite puntuar, rechazar o quitar la valoración de varias fotos. Los originales se conservan y se respeta el ajuste de escritura XMP.
+En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selección** permite puntuar, rechazar o quitar la valoración de varias fotos. Los originales se conservan y se respeta el ajuste de escritura XMP. Las búsquedas se pueden guardar con sus filtros y repetir en el mismo navegador.
 
 **Biblioteca e indexado**
 - Los escaneos incrementales en segundo plano omiten las imágenes sin cambios y avisan de las que no se pueden leer. Si una foto se mueve o renombra sin cambiar su contenido, puede conservar el identificador, el vector, la descripción y los álbumes. Admite JPEG, PNG, WebP, GIF, BMP y TIFF, además de HEIC/HEIF cuando el decodificador está disponible.

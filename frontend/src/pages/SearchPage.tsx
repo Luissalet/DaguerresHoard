@@ -4,7 +4,8 @@ import { api, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
 import PhotoSelection from "../components/PhotoSelection";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
-import type { Dict } from "../i18n";
+import { dict, type Dict } from "../i18n";
+import "./saved-searches.css";
 import type { Photo, SearchResult } from "../types";
 
 interface Props {
@@ -13,7 +14,22 @@ interface Props {
   onOpenSettings: () => void;
 }
 
+type SavedSearch = { query: string; filters: Record<string, string> };
+const SEARCH_STORAGE = "daguerre-saved-searches";
+
+function readSavedSearches(): SavedSearch[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(SEARCH_STORAGE) ?? "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Props) {
+  const es = t === dict.es;
+  const [saved, setSaved] = useState(readSavedSearches);
+  const [storageError, setStorageError] = useState(false);
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -29,7 +45,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
   useEffect(() => () => { requestRevision.current += 1; }, []);
 
   // The search as it was last submitted (not what is being typed): what the assistant panel sees and what a reload repeats.
-  const [submitted, setSubmitted] = useState<{ query: string; filters: Record<string, unknown> } | null>(null);
+  const [submitted, setSubmitted] = useState<SavedSearch | null>(null);
   const submittedRef = useRef(submitted);
   submittedRef.current = submitted;
   useCopilotOpen("search", submitted ? { query: submitted.query, ...submitted.filters } : null, JSON.stringify(submitted));
@@ -63,9 +79,37 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
   }
   const canSearch = !!(query.trim() || from || to || place.trim() || folder.trim() || camera.trim() || orientation);
 
-  async function runSearch(e?: React.FormEvent) {
-    e?.preventDefault();
-    if (!canSearch) return;
+  function criteria(): SavedSearch {
+    const filters = Object.fromEntries(Object.entries({
+      taken_after: from, taken_before: to, place: place.trim(), folder: folder.trim(),
+      camera: camera.trim(), orientation,
+    }).filter(([, value]) => value !== ""));
+    return { query: query.trim(), filters };
+  }
+
+  function storeSearches(next: SavedSearch[]) {
+    try {
+      localStorage.setItem(SEARCH_STORAGE, JSON.stringify(next));
+      setSaved(next);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  function repeatSearch(search: SavedSearch) {
+    const f = search.filters;
+    setQuery(search.query);
+    setFrom(f.taken_after ?? "");
+    setTo(f.taken_before ?? "");
+    setPlace(f.place ?? "");
+    setFolder(f.folder ?? "");
+    setCamera(f.camera ?? "");
+    setOrientation(f.orientation ?? "");
+    void runSearch(search);
+  }
+
+  async function runSearch(search: SavedSearch) {
     const revision = ++requestRevision.current;
     loadingRef.current = true;
     setLoading(true);
@@ -73,15 +117,8 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
     setResult(null);
     setOpenIndex(null);
     try {
-      const filters: Record<string, unknown> = {};
-      if (from) filters.taken_after = from;
-      if (to) filters.taken_before = to;
-      if (place.trim()) filters.place = place.trim();
-      if (folder.trim()) filters.folder = folder.trim();
-      if (camera.trim()) filters.camera = camera.trim();
-      if (orientation) filters.orientation = orientation;
-      setSubmitted({ query: query.trim(), filters });
-      const next = await api.search(query.trim(), filters, 50);
+      setSubmitted(search);
+      const next = await api.search(search.query, search.filters, 50);
       if (requestRevision.current === revision) setResult(next);
     } catch (err) {
       if (requestRevision.current === revision) {
@@ -96,11 +133,12 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
     }
   }
 
+  const isSaved = submitted !== null && saved.some(item => JSON.stringify(item) === JSON.stringify(submitted));
   const results: Photo[] = result?.results ?? [];
 
   return (
     <div>
-      <form className="search-bar" onSubmit={runSearch}>
+      <form className="search-bar" onSubmit={event => { event.preventDefault(); if (canSearch) void runSearch(criteria()); }}>
         <div className="search-input-wrap">
           <SearchIcon size={17} className="search-input-icon" />
           <input
@@ -146,6 +184,25 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
           </select>
         </label>
       </div>
+
+      {((result && submitted) || saved.length > 0) && <div className="saved-searches">
+        {result && submitted && !isSaved && <button className="btn" type="button" onClick={() => storeSearches([...saved, submitted])}>
+          {es ? "Guardar búsqueda" : "Save search"}
+        </button>}
+        {result && isSaved && <span className="muted small" role="status">{es ? "Búsqueda guardada" : "Search saved"}</span>}
+        {saved.length > 0 && <details>
+          <summary>{es ? "Búsquedas guardadas" : "Saved searches"} ({saved.length})</summary>
+          <ul>{saved.map((item, index) => {
+            const label = [item.query, ...Object.values(item.filters)].filter(Boolean).join(" · ");
+            return <li key={JSON.stringify(item)}>
+              <button type="button" className="btn" onClick={() => repeatSearch(item)}>{label}</button>
+              <button type="button" className="btn" aria-label={(es ? "Quitar búsqueda " : "Remove search ") + label}
+                onClick={() => storeSearches(saved.filter((_, n) => n !== index))}>{es ? "Quitar" : "Remove"}</button>
+            </li>;
+          })}</ul>
+        </details>}
+      </div>}
+      {storageError && <p className="error-text" role="alert">{es ? "El navegador no ha podido guardar el cambio." : "The browser could not save the change."}</p>}
 
       {result?.translated_query && (
         <p className="muted small search-translated-note">{t.searched_for(result.translated_query)}</p>

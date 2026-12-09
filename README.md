@@ -18,7 +18,7 @@ The same app also hosts a visual studio (Photos, Layers, Develop and a vector ed
 
 ## What it does
 
-In the photo grid and search results, **Rate selection** applies a star rating, rejection or rating removal to the selected photos. Originals are preserved and the existing XMP preference still applies.
+In the photo grid and search results, **Rate selection** applies a star rating, rejection or rating removal to the selected photos. Originals are preserved and the existing XMP preference still applies. Searches can be saved with their filters and repeated from the same browser.
 
 **Library and indexing**
 - Background, incremental scans skip unchanged image files and report unreadable ones. A move or rename with identical bytes can retain the photo's ID, embedding, caption and albums. JPEG, PNG, WebP, GIF, BMP and TIFF are supported, plus HEIC/HEIF when its decoder is available.
