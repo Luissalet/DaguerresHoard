@@ -43,7 +43,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 
 **Álbumes, valoraciones y ediciones**
 - **Elegir portada** cambia la miniatura del álbum. Puedes restaurar la primera foto como portada.
-- **Importar PDF de Kafka** crea un álbum con las páginas del PDF y un enlace al documento de origen. Una dirección con página importa solo esa página. Daguerre y Kafka comparten el almacenamiento de intercambio.
+- **Importar PDF de Kafka** crea un álbum con las páginas del PDF y un enlace al documento de origen. Una dirección con página importa solo esa página. Daguerre y Kafka comparten el almacenamiento de intercambio. Daguerre recoge las imágenes que Kafka genera en Taller.
 - Álbumes creados por ti o por el asistente (el asistente solo puede añadir); añadir una selección a un álbum en un paso.
 - Por foto: de 0 a 5 estrellas o rechazada, etiqueta, palabras clave y receta de retoque no destructiva. En el visor puedes marcar la foto como rechazada y quitar el rechazo (vuelve a cero estrellas), o guardar y quitar la exposición, la temperatura y el matiz de la receta. La [sección de archivos auxiliares](#valoraciones-recetas-de-retoque-y-archivos-xmp) enumera los campos admitidos y cómo se guardan y leen.
 - Genera descripciones bajo demanda para una foto o en un lote en segundo plano con el modelo global de Faustus con visión. Las descripciones guardadas se indexan para la búsqueda de texto completo.

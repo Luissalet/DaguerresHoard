@@ -1866,8 +1866,6 @@ class Library(VideoMixin, EditsMixin):
         return self.jobs.start("document_import", lambda handle: self._import_document_pages(target, pages, handle))
 
     def _import_document_pages(self, target: dict, pages: str, handle: JobHandle) -> None:
-        from tempfile import TemporaryDirectory
-
         from .hoard_link import fam_docs
         from .hoard_link.atomic import write_bytes_atomic
 
@@ -1877,23 +1875,24 @@ class Library(VideoMixin, EditsMixin):
         destination = root / album_id
         images: list[Path] = []
         handle.progress(0.0, "rendering document pages")
-        with TemporaryDirectory(prefix="document-render-", dir=self.settings.data_dir) as temporary:
-            result = fam_docs.pdf_to_images(target["id"], pages=pages, out_dir=temporary)
-            if not result.get("ok"):
-                raise RuntimeError("The document service could not render these pages.")
-            rendered = sorted(Path(temporary).glob("*.png"))
-            if not rendered:
-                raise RuntimeError("No rendered pages were received from the document service.")
-            title = re.sub(r"_p[0-9]+$", "", rendered[0].stem).replace("_", " ")
-            destination.mkdir(parents=True, exist_ok=True)
-            for image in rendered:
-                page = re.search(r"_p([0-9]+)$", image.stem)
-                name = f"page-{int(page[1]):08d}.png" if page else image.name
-                stored = destination / name
-                content = image.read_bytes()
-                if not stored.is_file() or stored.read_bytes() != content:
-                    write_bytes_atomic(stored, content)
-                images.append(stored)
+        result = fam_docs.pdf_to_images(target["id"], pages=pages)
+        if not result.get("ok"):
+            raise RuntimeError("The document service could not render these pages.")
+        rendered = [Path(file) for file in result.get("paths", [])]
+        if result.get("out_dir") and len(rendered) < result.get("pages", 0):
+            rendered = sorted(Path(result["out_dir"]).glob("*.png"))
+        if not rendered:
+            raise RuntimeError("No rendered pages were received from the document service.")
+        title = re.sub(r"_p[0-9]+$", "", rendered[0].stem).replace("_", " ")
+        destination.mkdir(parents=True, exist_ok=True)
+        for image in rendered:
+            page = re.search(r"_p([0-9]+)$", image.stem)
+            name = f"page-{int(page[1]):08d}.png" if page else image.name
+            stored = destination / name
+            content = image.read_bytes()
+            if not stored.is_file() or stored.read_bytes() != content:
+                write_bytes_atomic(stored, content)
+            images.append(stored)
 
         root_id = self.add_root(str(root))["id"]
         self._run_index(root_id, handle)

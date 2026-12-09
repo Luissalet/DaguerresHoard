@@ -34,6 +34,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   // A6 (live report): the album view had only "Delete album" -- a single
   // photo could not be removed, though the endpoint and the skill both
   // say the owner can.
+  const [importReceipt, setImportReceipt] = useState<{ id: string; indexed: number; pages: number } | null>(null);
   const [choosingCover, setChoosingCover] = useState(false);
   const [savingCover, setSavingCover] = useState(false);
   const [coverNotice, setCoverNotice] = useState<"saved" | "error" | null>(null);
@@ -229,6 +230,11 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
           {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
         </span>}
+        {importReceipt?.id === openAlbum.id && importReceipt.indexed < importReceipt.pages && (
+          <p className="muted small" role="status">{es
+            ? `Se han importado ${importReceipt.indexed} de ${importReceipt.pages} páginas.`
+            : `Imported ${importReceipt.indexed} of ${importReceipt.pages} pages.`}</p>
+        )}
         {openAlbum.source_uri && createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
           <a href={openAlbum.source_uri}>{es ? "Abrir PDF de origen en Kafka" : "Open source PDF in Kafka"}</a>)}
         {selecting && selected.size > 0 && <SelectionExport
@@ -284,7 +290,10 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
       </form>
       {error && <p className="error-text">{error}</p>}
 
-      <DocumentImport t={t} onImported={(id) => void openDetail({ id })} />
+      <DocumentImport t={t} onImported={(id, indexed, pages) => {
+        setImportReceipt({ id, indexed, pages });
+        void openDetail({ id });
+      }} />
 
       {albums.length === 0 ? (
         <div className="empty-state">

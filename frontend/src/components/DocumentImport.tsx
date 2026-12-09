@@ -3,7 +3,7 @@ import { api } from "../api";
 import { dict, type Dict } from "../i18n";
 import "./selection-album.css";
 
-export default function DocumentImport({ t, onImported }: { t: Dict; onImported: (id: string) => void }) {
+export default function DocumentImport({ t, onImported }: { t: Dict; onImported: (id: string, indexed: number, pages: number) => void }) {
   const es = t === dict.es;
   const [uri, setUri] = useState("");
   const [jobId, setJobId] = useState("");
@@ -25,8 +25,10 @@ export default function DocumentImport({ t, onImported }: { t: Dict; onImported:
         } else {
           setJobId("");
           const album = job.stats?.album_id;
-          if (job.status === "done" && album) onImportedRef.current(album);
-          else setError(true);
+          if (job.status === "done" && album) {
+            const indexed = job.stats?.indexed ?? 0;
+            onImportedRef.current(album, indexed, job.stats?.pages ?? indexed);
+          } else setError(true);
         }
       } catch {
         if (active) {

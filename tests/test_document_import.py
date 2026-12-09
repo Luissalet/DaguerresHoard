@@ -6,14 +6,17 @@ from PIL import Image
 from daguerre_hoard.hoard_link import fam_docs
 
 
-def test_import_document_pages_reuses_album_and_keeps_page_order(library, monkeypatch):
+def test_import_document_pages_reuses_album_and_keeps_page_order(library, monkeypatch, tmp_path):
     address = "hoard://kafka/document/d_fixture"
 
-    def render(document_id, *, pages, out_dir):
+    def render(document_id, *, pages):
         assert document_id == "d_fixture"
-        for page in [int(pages)] if pages else [1, 2]:
-            Image.new("RGB", (72, 72), color=(page * 50, 80, 120)).save(Path(out_dir) / f"Sample Notes_p{page}.png")
-        return {"ok": True}
+        workshop = tmp_path / "workshop" / (pages or "all")
+        workshop.mkdir(parents=True)
+        images = [workshop / f"Sample Notes_p{page}.png" for page in ([int(pages)] if pages else [1, 2])]
+        for number, image in enumerate(images):
+            Image.new("RGB", (72, 72), color=(number * 50, 80, 120)).save(image)
+        return {"ok": True, "paths": [str(image) for image in images], "pages": len(images)}
 
     def completed(job_id):
         deadline = time.monotonic() + 8
