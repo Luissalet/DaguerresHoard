@@ -11,17 +11,15 @@ interface Props {
   t: Dict;
   platformIsWindows: boolean;
   onOpenSettings: () => void;
-  /** A city to open at once (the page was reached through ?place=<key>). */
-  initialCity?: string | null;
 }
 
 type Countries = Record<string, { city: string; count: number; sample_thumbnail_url: string }[]>;
 
-export default function PlacesPage({ t, platformIsWindows, onOpenSettings, initialCity }: Props) {
+export default function PlacesPage({ t, platformIsWindows, onOpenSettings }: Props) {
   const [countries, setCountries] = useState<Countries | null>(null);
   const [approximateCount, setApproximateCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [city, setCity] = useState<string | null>(initialCity ?? null);
+  const [city, setCity] = useState<string | null>(null);
   const [cityPhotos, setCityPhotos] = useState<Photo[]>([]);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 

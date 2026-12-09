@@ -9,3 +9,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `visual_album_file_reference` crea una ficha de texto en Kafka con las direcciones del álbum y de sus fotos, y devuelve la dirección del documento.
 - `visual_photo_ocr` lee el texto visible de una foto o un fotograma mediante Kafka. Usa una vista previa orientada en almacenamiento compartido y devuelve el texto, el vacío o un fallo del servicio.
 - `photos_search` admite `rating` para filtrar por valoración mínima, fotos sin estrellas y rechazadas.
+- `visual_place_photos` recibe la clave de un lugar de la familia y devuelve sus fotos exactas. Sigue `next_offset` para recuperar las páginas restantes.

@@ -12,6 +12,7 @@ import LibraryPage from "./pages/LibraryPage";
 import Lightbox from "./components/Lightbox";
 import type { PhotoDetail } from "./types";
 import PlacesPage from "./pages/PlacesPage";
+import ExactPlace from "./pages/ExactPlace";
 import SearchPage from "./pages/SearchPage";
 import SettingsPage from "./pages/SettingsPage";
 import TimelinePage from "./pages/TimelinePage";
@@ -48,7 +49,11 @@ function initialLang(): Lang {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>("library");
+  const [page, setPage] = useState<Page>(() => {
+    const address = new URLSearchParams(location.search);
+    if (address.get("place")) return "places";
+    return address.get("album") ? "albums" : "library";
+  });
   const [lang, setLang] = useState<Lang>(initialLang);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [status, setStatus] = useState<LibraryStatus | null>(null);
@@ -69,19 +74,7 @@ export default function App() {
   }, []);
   // ?album=<id> and ?place=<key> open that album or place (where the family's hoard://daguerre/album|place links land).
   const [linkedAlbum] = useState<string | null>(() => new URLSearchParams(location.search).get("album"));
-  const [linkedCity, setLinkedCity] = useState<string | null>(null);
-  useEffect(() => {
-    if (linkedAlbum) setPage("albums");
-    const key = new URLSearchParams(location.search).get("place");
-    if (!key) return;
-    api
-      .placeByKey(key)
-      .then((place) => {
-        setLinkedCity(place.open);
-        setPage("places");
-      })
-      .catch(() => setPage("places"));
-  }, [linkedAlbum]);
+  const [linkedPlace, setLinkedPlace] = useState(() => new URLSearchParams(location.search).get("place"));
   const [platformIsWindows] = useState(() => navigator.userAgent.toLowerCase().includes("windows"));
 
   const t = dict[lang];
@@ -141,7 +134,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar page={page} onNavigate={setPage} t={t} status={status} />
+      <Sidebar page={page} onNavigate={next => { setLinkedPlace(null); setPage(next); }} t={t} status={status} />
       <div className="main">
         <header className="topbar">
           <div className="topbar-title">
@@ -192,15 +185,10 @@ export default function App() {
           )}
           {page === "duplicates" && <DuplicatesPage t={t} platformIsWindows={platformIsWindows} />}
           {page === "timeline" && <TimelinePage t={t} platformIsWindows={platformIsWindows} />}
-          {page === "places" && (
-            <PlacesPage
-              key={linkedCity ?? ""}
-              t={t}
-              platformIsWindows={platformIsWindows}
-              onOpenSettings={() => setPage("settings")}
-              initialCity={linkedCity}
-            />
-          )}
+          {page === "places" && (linkedPlace
+            ? <ExactPlace key={linkedPlace} placeKey={linkedPlace} t={t} platformIsWindows={platformIsWindows}
+                onBack={() => setLinkedPlace(null)} />
+            : <PlacesPage t={t} platformIsWindows={platformIsWindows} onOpenSettings={() => setPage("settings")} />)}
           {page === "albums" && <AlbumsPage t={t} platformIsWindows={platformIsWindows} initialAlbumId={linkedAlbum} />}
           {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}

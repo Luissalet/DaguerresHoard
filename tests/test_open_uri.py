@@ -85,9 +85,9 @@ def test_the_interface_reads_the_three_addresses():
     assert 'new URLSearchParams(location.search).get("photo")' in app
     assert 'new URLSearchParams(location.search).get("album")' in app
     assert 'new URLSearchParams(location.search).get("place")' in app
-    assert "initialAlbumId={linkedAlbum}" in app and "initialCity={linkedCity}" in app
+    assert "initialAlbumId={linkedAlbum}" in app and "placeKey={linkedPlace}" in app
     assert "api.getAlbum(initialAlbumId)" in (src / "pages" / "AlbumsPage.tsx").read_text(encoding="utf-8")
-    assert "useState<string | null>(initialCity ?? null)" in (src / "pages" / "PlacesPage.tsx").read_text(encoding="utf-8")
+    assert "api.photosAtPlace(placeKey, offset)" in (src / "pages" / "ExactPlace.tsx").read_text(encoding="utf-8")
     assert "/photos/api/places/by-key/${encodeURIComponent(key)}" in (src / "api.ts").read_text(encoding="utf-8")
     # The Photos interface is served under /photos/ (vite base), which is where the patterns point.
     assert "base: '/photos/'" in (ROOT / "frontend" / "vite.config.ts").read_text(encoding="utf-8")
@@ -143,3 +143,26 @@ def test_a_place_key_and_an_album_id_resolve_to_what_the_pages_open(tmp_path, mo
         assert made.status_code == 200, made.text
         album_id = made.json()["id"]
         assert client.get(f"/api/albums/{album_id}").json()["name"] == "Invented album"
+
+
+def test_place_page_matches_the_exact_triple_and_paginates(library, tmp_path):
+    from tests.test_library import _index_sync
+
+    folder = tmp_path / "synthetic"
+    for name in ("a", "b", "c", "d"):
+        make_image(folder / f"{name}.jpg")
+    _index_sync(library, folder)
+    first, second, sibling, country_only = [item["id"] for item in library.list_photos()["results"]]
+    for photo_id, city in ((first, "Harbor"), (second, " Harbor "), (sibling, "Canal"), (country_only, None)):
+        library.conn.execute("UPDATE photos SET city = ?, region = ?, country = ? WHERE id = ?",
+                             (city, "Fictional City", "Testland", photo_id))
+    library.conn.commit()
+
+    key = _place_key("Harbor", "Fictional City", "Testland")
+    page = library.photos_at_place(key, limit=1)
+    more = library.photos_at_place(key, limit=1, offset=page["next_offset"])
+    assert page["count"] == 2 and more["next_offset"] is None
+    assert {item["id"] for item in page["results"] + more["results"]} == {first, second}
+
+    exact_country = library.photos_at_place(_place_key(None, None, "Testland"))
+    assert [item["id"] for item in exact_country["results"]] == [country_only]

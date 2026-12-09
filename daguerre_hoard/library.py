@@ -59,6 +59,10 @@ FILTER_NAMES = (
     "taken_after", "taken_before", "year", "month", "place", "folder",
     "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating",
 )
+PLACE_CITY = "NULLIF(trim(city), '')"
+PLACE_REGION = f"CASE WHEN {PLACE_CITY} IS NOT NULL THEN NULLIF(trim(region), '') END"
+PLACE_COUNTRY = "NULLIF(trim(country), '')"
+
 FRAME_MODES = ("include", "exclude", "only")
 # CLIP ViT-B/32 (Qdrant ONNX, vision + text) as the Hugging Face cache
 # stores it, measured on a real download.
@@ -737,6 +741,9 @@ class Library(VideoMixin, EditsMixin):
     def list_photos(self, filters: dict | None = None, limit: int = 60, offset: int = 0) -> dict:
         """Chronological grid listing for the UI (no embedding search)."""
         where, params = self._where(filters or {})
+        return self._list_photo_page(where, params, limit, offset)
+
+    def _list_photo_page(self, where: str, params: list, limit: int, offset: int) -> dict:
         limit = _clamp_limit(limit, 60, maximum=500)
         offset = max(0, int(offset or 0))
         c = self.conn
@@ -1650,17 +1657,14 @@ class Library(VideoMixin, EditsMixin):
         SHA-256 of that triple written as a JSON list. The same triples are rebuilt here, so the id opens the group
         the Places page shows for it (`open`: the city a neighbourhood belongs to, else the city itself; None for a
         place known only by its country, which has no page of its own)."""
-        import hashlib
-
         key = str(key or "").strip().lower()
         if not re.fullmatch(r"[0-9a-f]{64}", key):
             raise NotFoundError(f"no such place: {key[:80]}")
         rows = self.conn.execute(
             "SELECT city, region, country, COUNT(*) c FROM ("
-            "SELECT NULLIF(trim(city), '') AS city,"
-            " CASE WHEN NULLIF(trim(city), '') IS NOT NULL THEN NULLIF(trim(region), '') END AS region,"
-            " NULLIF(trim(country), '') AS country FROM photos WHERE missing = 0 AND video_id IS NULL"
-            " AND (NULLIF(trim(city), '') IS NOT NULL OR NULLIF(trim(country), '') IS NOT NULL)"
+            f"SELECT {PLACE_CITY} AS city, {PLACE_REGION} AS region, {PLACE_COUNTRY} AS country"
+            " FROM photos WHERE missing = 0 AND video_id IS NULL"
+            f" AND ({PLACE_CITY} IS NOT NULL OR {PLACE_COUNTRY} IS NOT NULL)"
             ") GROUP BY city, region, country"
         ).fetchall()
         for r in rows:
@@ -1671,6 +1675,15 @@ class Library(VideoMixin, EditsMixin):
                         "label": ", ".join(dict.fromkeys(part for part in triple if part)),
                         "open": r["region"] or r["city"], "count": r["c"]}
         raise NotFoundError(f"no such place: {key}")
+
+    def photos_at_place(self, key: str, limit: int = 60, offset: int = 0) -> dict:
+        place = self.place_by_key(key)
+        where = (
+            "missing = 0 AND video_id IS NULL "
+            f"AND ({PLACE_CITY}) IS ? AND ({PLACE_REGION}) IS ? AND ({PLACE_COUNTRY}) IS ?"
+        )
+        params = [place["city"], place["region"], place["country"]]
+        return {"place": place, **self._list_photo_page(where, params, limit, offset)}
 
     def library_status(self, compact: bool = False) -> dict:
         c = self.conn

@@ -49,6 +49,8 @@ TOOLS = [
          'object_id':{'type':'string','description':'Retained figure object ID returned by import.'}},['project']),
     tool('visual_photo_ocr', 'Read visible text from an indexed photo or video frame through the document OCR service. Keywords: OCR, read photo text, extraer texto, leer foto',
         {'photo_id': {'type': 'string'}, 'lang': {'type': 'string', 'default': 'es'}}, ['photo_id'], read=True),
+    tool('visual_place_photos', 'Read photos for the exact place key in a family address, newest first. Use next_offset to continue. Keywords: place photos, exact location, fotos de un lugar, ubicación',
+        {'place_key': {'type': 'string'}, 'limit': {'type': 'integer', 'default': 60}, 'offset': {'type': 'integer', 'default': 0}}, ['place_key'], read=True),
     tool('visual_photo_rate', 'Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar',
         {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
          'rating': {'type': ['integer', 'null'], 'minimum': -1, 'maximum': 5}}, ['photo_ids', 'rating']),
@@ -151,6 +153,16 @@ class Studio:
             module = self.modules['photos']
             try:
                 return await module.work(lambda: module.app.state.library.read_photo_text(args['photo_id'], args.get('lang', 'es')))
+            except NotFoundError as error:
+                raise ValueError(str(error)) from None
+        if name == 'visual_place_photos':
+            from .library import NotFoundError
+
+            module = self.modules['photos']
+            try:
+                return await module.work(lambda: module.app.state.library.photos_at_place(
+                    args['place_key'], args.get('limit', 60), args.get('offset', 0),
+                ))
             except NotFoundError as error:
                 raise ValueError(str(error)) from None
         if name == 'visual_photo_rate':

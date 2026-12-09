@@ -3724,6 +3724,34 @@
       }
     },
     {
+      "name": "visual_place_photos",
+      "description": "Read photos for the exact place key in a family address, newest first. Use next_offset to continue. Keywords: place photos, exact location, fotos de un lugar, ubicación\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "place_key": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "default": 60
+          },
+          "offset": {
+            "type": "integer",
+            "default": 0
+          }
+        },
+        "required": [
+          "place_key"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_rate",
       "description": "Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

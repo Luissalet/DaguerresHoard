@@ -116,6 +116,10 @@ export const api = {
     request<{ key: string; city: string | null; region: string | null; country: string | null; label: string; open: string | null; count: number }>(
       `/photos/api/places/by-key/${encodeURIComponent(key)}`,
     ),
+  photosAtPlace: (key: string, offset = 0) =>
+    request<PhotoListResult & { place: { label: string } }>(
+      `/photos/api/places/by-key/${encodeURIComponent(key)}/photos?${qs({ offset })}`,
+    ),
   listPhotos: (params: Params) => request<PhotoListResult>(`/photos/api/photos?${qs(params)}`),
   getPhoto: (id: string) => request<PhotoDetail>(`/photos/api/photos/${id}`),
   caption: (id: string) => post<PhotoDetail>(`/photos/api/photos/${id}/caption`),

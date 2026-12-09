@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `visual_place_photos(place_key, limit, offset)` lista las fotos del lugar exacto de una dirección de familia.
+
 - `visual_photo_ocr(photo_id, lang)` devuelve el texto que reconoce el servicio documental en la foto o fotograma. `lang` usa `es` por defecto.
 
 - `visual_photo_rate(photo_ids, rating)` valora fotos en lote. Devuelve `updated` y `failed`. Usa `-1` para rechazar y `null` para quitar la valoración.
