@@ -57,7 +57,7 @@ ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 FILTER_NAMES = (
     "taken_after", "taken_before", "year", "month", "place", "folder",
-    "camera", "orientation", "min_megapixels", "has_gps", "frames",
+    "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating",
 )
 FRAME_MODES = ("include", "exclude", "only")
 # CLIP ViT-B/32 (Qdrant ONNX, vision + text) as the Hugging Face cache
@@ -649,6 +649,12 @@ class Library(VideoMixin, EditsMixin):
                 if value not in FRAME_MODES:
                     raise ValidationError(f"frames must be one of {', '.join(FRAME_MODES)}, got {value!r}")
                 out[key] = value
+            elif key == "rating":
+                rating = str(value).strip().lower()
+                try:
+                    out[key] = {"unrated": 0, "rejected": -1, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}[rating]
+                except KeyError:
+                    raise ValidationError("rating accepts 'unrated', 'rejected' or a minimum of 1 to 5 stars") from None
             elif key == "orientation":
                 if value not in ("landscape", "portrait"):
                     raise ValidationError(f"orientation must be 'landscape' or 'portrait', got {value!r}")
@@ -714,6 +720,14 @@ class Library(VideoMixin, EditsMixin):
             params.append(f["min_megapixels"] * 1_000_000)
         if "has_gps" in f:
             clauses.append("gps_lat IS NOT NULL" if f["has_gps"] else "gps_lat IS NULL")
+        if "rating" in f:
+            rating = f["rating"]
+            operator = ">=" if rating > 0 else "="
+            clauses.append(
+                "video_id IS NULL AND "
+                f"COALESCE((SELECT rating FROM photo_edits WHERE photo_id = photos.id), 0) {operator} ?"
+            )
+            params.append(rating)
         return " AND ".join(clauses), params
 
     def _filtered_rows(self, filters: dict) -> list[sqlite3.Row]:

@@ -167,6 +167,7 @@ def photos_search(
     offset: int = 0,
     min_score: float | None = None,
     contact_sheet: bool = False,
+    rating: Literal["unrated", "rejected", "1", "2", "3", "4", "5"] | None = None,
 ) -> list:
     """Find photos by what they show (query in English) or by date and place. Buscar fotos, fotos de.
 
@@ -186,7 +187,9 @@ def photos_search(
     month (1-12), place (city, parent city or country), folder and camera
     (substrings), orientation, min_megapixels, has_gps, frames (video key
     frames: text queries include them by default; "only" = just frames,
-    "exclude" = just photos; listings without a query exclude them). limit 1-50 (default
+    "exclude" = just photos; listings without a query exclude them).
+    rating selects unrated or rejected photos, or a minimum of 1 to 5 stars.
+    A rating filter only matches still photos. limit 1-50 (default
     12); page on with offset=next_offset. contact_sheet=true attaches one
     numbered JPEG: only if you can see images, never in a text-only turn.
     Keywords: search photos, find pictures, photo of, all photos from,
@@ -197,7 +200,7 @@ def photos_search(
         for k, v in dict(
             taken_after=taken_after, taken_before=taken_before, year=year, month=month,
             place=place, folder=folder, camera=camera, orientation=orientation,
-            min_megapixels=min_megapixels, has_gps=has_gps, frames=frames,
+            min_megapixels=min_megapixels, has_gps=has_gps, frames=frames, rating=rating,
         ).items()
         if v is not None
     }

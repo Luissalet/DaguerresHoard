@@ -375,13 +375,14 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         min_megapixels: float | None = None,
         has_gps: bool | None = None,
         frames: str | None = None,
+        rating: str | None = None,
     ):
         filters = {
             k: v
             for k, v in dict(
                 taken_after=taken_after, taken_before=taken_before, year=year, month=month,
                 place=place, folder=folder, camera=camera, orientation=orientation,
-                min_megapixels=min_megapixels, has_gps=has_gps, frames=frames,
+                min_megapixels=min_megapixels, has_gps=has_gps, frames=frames, rating=rating,
             ).items()
             if v is not None
         }

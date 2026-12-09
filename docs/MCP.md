@@ -119,6 +119,8 @@ own database (the photo file is never touched). All annotations set
 
 ## photos_search
 
+`rating` acepta `unrated`, `rejected` o las cadenas de `1` a `5` para pedir una valoración mínima.
+
 | param | type | default | notes |
 | --- | --- | --- | --- |
 | `query` | string | none | describe the photo **in English**; leave empty (with filters) for a plain chronological listing |

@@ -38,6 +38,16 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
   const [folder, setFolder] = useState("");
   const [camera, setCamera] = useState("");
   const [orientation, setOrientation] = useState("");
+  const [rating, setRating] = useState("");
+  const ratingLabels: Record<string, string> = {
+    unrated: es ? "Sin estrellas" : "No stars",
+    rejected: es ? "Rechazadas" : "Rejected",
+    "1": es ? "1 estrella o más" : "1 star or more",
+    "2": es ? "2 estrellas o más" : "2 stars or more",
+    "3": es ? "3 estrellas o más" : "3 stars or more",
+    "4": es ? "4 estrellas o más" : "4 stars or more",
+    "5": es ? "5 estrellas" : "5 stars",
+  };
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -59,7 +69,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
       .then((r) => requestRevision.current === revision && submittedRef.current === s && setResult(r))
       .catch(() => {});
   });
-  const typed = (): Record<string, unknown> => ({ query, from, to, place, folder, camera, orientation });
+  const typed = (): Record<string, unknown> => ({ query, from, to, place, folder, camera, orientation, rating });
   useCopilotForm(() => {
     const fields = Object.fromEntries(Object.entries(typed()).filter(([, v]) => String(v).trim() !== ""));
     return { kind: "search", object_id: null, dirty: Object.keys(fields).length > 0, fields };
@@ -78,12 +88,12 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
     setOpenIndex(null);
     setValue(value);
   }
-  const canSearch = !!(query.trim() || from || to || place.trim() || folder.trim() || camera.trim() || orientation);
+  const canSearch = !!(query.trim() || from || to || place.trim() || folder.trim() || camera.trim() || orientation || rating);
 
   function criteria(): SavedSearch {
     const filters = Object.fromEntries(Object.entries({
       taken_after: from, taken_before: to, place: place.trim(), folder: folder.trim(),
-      camera: camera.trim(), orientation,
+      camera: camera.trim(), orientation, rating,
     }).filter(([, value]) => value !== ""));
     return { query: query.trim(), filters };
   }
@@ -107,6 +117,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
     setFolder(f.folder ?? "");
     setCamera(f.camera ?? "");
     setOrientation(f.orientation ?? "");
+    setRating(f.rating ?? "");
     void runSearch(search);
   }
 
@@ -186,6 +197,15 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
             <option value="portrait">{t.orientation_portrait}</option>
           </select>
         </label>
+        <label className="field">
+          <span>{t.edits_rating}</span>
+          <select className="input" value={rating} onChange={(e) => edit(setRating, e.target.value)}>
+            <option value="">{es ? "Cualquier valoración" : "Any rating"}</option>
+            {["unrated", "rejected", "5", "4", "3", "2", "1"].map(value =>
+              <option key={value} value={value}>{ratingLabels[value]}</option>
+            )}
+          </select>
+        </label>
         </div>
       </details>
 
@@ -197,8 +217,11 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
         {saved.length > 0 && <details>
           <summary>{es ? "Búsquedas guardadas" : "Saved searches"} ({saved.length})</summary>
           <ul>{saved.map((item, index) => {
-            const terms = Object.entries(item.filters).map(([field, value]) => field !== "orientation"
-              ? value : value === "landscape" ? t.orientation_landscape : t.orientation_portrait);
+            const terms = Object.entries(item.filters).map(([field, value]) => {
+              if (field === "rating") return ratingLabels[value];
+              if (field === "orientation") return value === "landscape" ? t.orientation_landscape : t.orientation_portrait;
+              return value;
+            });
             const label = [item.query, ...terms].filter(Boolean).join(" · ");
             return <li key={JSON.stringify(item)}>
               <button type="button" className="btn" onClick={() => repeatSearch(item)}>{label}</button>

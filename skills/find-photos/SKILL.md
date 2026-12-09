@@ -75,6 +75,8 @@ Para leer texto impreso en una foto o un fotograma, usa `visual_photo_ocr(photo_
 
 ## Ratings, keywords and retouch recipes
 
+En `photos_search`, usa `rating="4"` para cuatro estrellas o más, `rating="unrated"` para fotos sin estrellas y `rating="rejected"` para descartes.
+
 11. "Rate / tag / label this photo", "give it 4 stars", "what did I rate this":
     `photos_set_edits(photo_id, rating=4, keywords=[...], label="Red")` and
     `photos_edits(photo_id)`. A retouch recipe is `recipe={"exposure": 0.5,
