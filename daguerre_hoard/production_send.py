@@ -1,0 +1,189 @@
+"""Send retained board versions through Atlas and keep downstream receipts."""
+
+from __future__ import annotations
+
+import base64
+import json
+from urllib.parse import quote
+
+from .hoard_link import fam_open
+from .production import fingerprint
+from .production_delivery import DeliveryError, failed, ref_id, relay
+
+DESTINATIONS = {
+    "prospero": "production_from_board",
+    "vitruvius": "design_from_references",
+    "seurat": "voxel_reference_set",
+}
+UPLOAD_CHUNK = 256 * 1024
+
+
+def _receipt(result: dict, request_id: str) -> dict:
+    if result.get("request_id") != request_id:
+        raise DeliveryError("unexpected_receipt")
+    match result.get("status"):
+        case "done":
+            ref = result.get("result")
+            if not isinstance(ref, dict) or not fam_open.parse(ref.get("uri")) or not ref.get("revision"):
+                raise DeliveryError("missing_result_reference")
+        case "pending":
+            if not result.get("job_id"):
+                raise DeliveryError("missing_job")
+        case "failed" | "missing":
+            pass
+        case _:
+            raise DeliveryError("unexpected_receipt")
+    return result
+
+
+class ProductionSendMixin:
+    def list_production_projects(self, app: str = "atlas") -> list[dict]:
+        if app == "vitruvius":
+            result = relay("vitruvius", "app_project_list", {"archived": False})
+            return [{
+                "name": item.get("title") or item.get("name") or item["id"],
+                "ref": {"uri": "hoard://vitruvius/project/" + quote(item["id"], safe=""),
+                        "revision": str(item["revision"])},
+            } for item in result["projects"] if item.get("revision") is not None]
+        result = relay("atlas", "atlas_projects", {"state": "active"})
+        return [{
+            "name": item["name"],
+            "ref": {
+                "uri": "hoard://atlas/project/" + quote(item["id"], safe=""),
+                "revision": str(item.get("revision") or fingerprint({
+                    key: item.get(key) for key in ("id", "name", "state", "sphere", "goal")
+                })),
+            },
+            "scope": {"sphere": item.get("sphere") or "personal", "project": item["id"]},
+        } for item in result["projects"]]
+
+    def _upload_shot(self, shot: dict, project_id: str) -> dict:
+        source_revision = shot["source"]["revision"]
+        arguments = {
+            "project_id": project_id,
+            "upload_id": fingerprint([project_id, source_revision, shot["name"]]),
+            "name": shot["name"],
+            "size": shot["size_bytes"],
+        }
+        original = self.settings.data_dir / "production-originals" / shot["original"]
+        offset = 0
+        with original.open("rb") as stream:
+            while chunk := stream.read(UPLOAD_CHUNK):
+                result = relay("atlas", "atlas_file_upload", {
+                    **arguments, "offset": offset, "data": base64.b64encode(chunk).decode("ascii"),
+                })
+                file = result.get("file")
+                if file:
+                    return {
+                        "file": {"uri": file["uri"], "revision": str(file["revision"])},
+                        "mime": shot["mime"], "size_bytes": shot["size_bytes"], "sha256": source_revision,
+                    }
+                offset += len(chunk)
+        raise DeliveryError("atlas_upload_incomplete")
+
+    def production_deliveries(self, board_id: str) -> list[dict]:
+        return [{
+            "target": row["target"], "revision": row["revision"],
+            "shots": json.loads(row["shots"]), "receipt": json.loads(row["receipt"]),
+        } for row in self.conn.execute(
+            "SELECT target, revision, shots, receipt FROM production_sends WHERE board_id = ? ORDER BY rowid DESC", (board_id,),
+        )]
+
+    def _save_production_receipt(self, request_id: str, receipt: dict) -> dict:
+        with self.conn as conn:
+            conn.execute("UPDATE production_sends SET receipt = ? WHERE request_id = ?", (json.dumps(receipt), request_id))
+        return receipt
+
+    def _remote_production_receipt(self, target: str, request_id: str) -> dict:
+        return _receipt(relay(target, "family_delivery_get", {"request_id": request_id}), request_id)
+
+    def refresh_production_delivery(self, board_id: str, request_id: str) -> dict:
+        with self._production_send_lock:
+            row = self.conn.execute(
+                "SELECT target, receipt FROM production_sends WHERE board_id = ? AND request_id = ?", (board_id, request_id)
+            ).fetchone()
+            if row is None:
+                return {"status": "missing", "request_id": request_id}
+            receipt = json.loads(row["receipt"])
+            if receipt["status"] == "done":
+                return receipt
+            try:
+                reply = self._remote_production_receipt(row["target"], request_id)
+            except DeliveryError:
+                return receipt
+            if reply["status"] == "missing":
+                return receipt
+            return self._save_production_receipt(request_id, reply)
+
+    def send_production_board(self, board_id: str, settings: dict) -> dict:
+        target = settings["target"]
+        board = self._read_production_board(board_id, settings.get("revision"))
+        shots = board["shots"]
+        digest = fingerprint({
+            **{key: value for key, value in settings.items() if key not in {"request_id", "revision"}},
+            "board": board_id, "revision": board["revision"],
+        })
+        request_id = settings.get("request_id") or digest
+        with self._production_send_lock:
+            row = self.conn.execute("SELECT fingerprint, receipt FROM production_sends WHERE request_id = ?",
+                                    (request_id,)).fetchone()
+            if row:
+                if row["fingerprint"] != digest:
+                    return failed(request_id, "request_mismatch", retryable=False)
+                receipt = json.loads(row["receipt"])
+                if receipt["status"] == "done" or (receipt["status"] == "failed" and not receipt.get("retryable", True)):
+                    return receipt
+                try:
+                    remote = self._remote_production_receipt(target, request_id)
+                except DeliveryError:
+                    remote = {"status": "missing"}
+                if remote["status"] in {"done", "pending"} or (remote["status"] == "failed" and not remote.get("retryable", True)):
+                    return self._save_production_receipt(request_id, remote)
+            else:
+                poses = settings.get("poses") if target == "seurat" else None
+                usage = [{"key": shot["key"], "name": shot["name"], "source": shot["source"],
+                          "position": index + 1, "pose": poses[index] if poses and index < len(poses) else shot["name"]}
+                         for index, shot in enumerate(shots)]
+                with self.conn as conn:
+                    conn.execute(
+                        "INSERT INTO production_sends(board_id, request_id, fingerprint, target, revision, shots, receipt) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (board_id, request_id, digest, target, board["revision"], json.dumps(usage),
+                         json.dumps({"status": "pending", "request_id": request_id})),
+                    )
+            try:
+                payload = self._production_payload(target, shots, settings)
+                envelope = {
+                    "v": 1, "request_id": request_id, "flow_id": settings.get("flow_id") or board_id,
+                    "origin": {"uri": f"hoard://daguerre/board/{board_id}", "revision": board["revision"]},
+                    "scope": settings["scope"], "project": settings["project"], "payload": payload,
+                }
+                receipt = _receipt(relay(target, DESTINATIONS[target], envelope), request_id)
+            except DeliveryError as error:
+                receipt = failed(request_id, error.code, error.retryable)
+            except OSError:
+                receipt = failed(request_id, "original_unreachable")
+            return self._save_production_receipt(request_id, receipt)
+
+    def _production_payload(self, target: str, shots: list[dict], settings: dict) -> dict:
+        design = settings.get("design_project")
+        poses = settings.get("poses") or [shot["name"] for shot in shots]
+        if target == "vitruvius" and not design:
+            raise DeliveryError("missing_design_project", retryable=False)
+        if target == "seurat" and len(poses) != len(shots):
+            raise DeliveryError("pose_count_mismatch", retryable=False)
+        project_id = ref_id(settings["project"]["uri"], "atlas", "project")
+        images = [self._upload_shot(shot, project_id) for shot in shots]
+        if target == "vitruvius":
+            return {"project": design, "images": images, "origins": [shot["source"] for shot in shots]}
+        if target == "seurat":
+            return {"references": images, "poses": poses, "unit": settings["unit"]}
+        payload = {
+            "shots": [{"key": shot["key"], "source": shot["source"], "image": image,
+                       "duration_ms": shot["duration_ms"], **({"caption": shot["caption"]} if shot["caption"] else {})}
+                      for shot, image in zip(shots, images, strict=True)],
+            "frame_rate": settings["frame_rate"],
+        }
+        if settings.get("style"):
+            payload["style"] = settings["style"]
+        return payload

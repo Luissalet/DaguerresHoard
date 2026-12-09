@@ -126,6 +126,16 @@ CREATE TABLE IF NOT EXISTS production_board_versions (
     PRIMARY KEY (board_id, revision)
 );
 
+CREATE TABLE IF NOT EXISTS production_sends (
+    board_id TEXT NOT NULL REFERENCES production_boards(id),
+    request_id TEXT PRIMARY KEY,
+    fingerprint TEXT NOT NULL,
+    target TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    shots TEXT NOT NULL,
+    receipt TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,

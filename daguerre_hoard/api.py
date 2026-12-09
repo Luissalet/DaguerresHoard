@@ -88,6 +88,32 @@ class DeliveryReceiptBody(BaseModel):
     request_id: str
 
 
+class ProductionSendBody(BaseModel):
+    target: Literal["prospero", "vitruvius", "seurat"]
+    project: FamilyRefBody
+    scope: FamilyScopeBody
+    revision: str | None = None
+    request_id: str | None = None
+    flow_id: str | None = None
+    frame_rate: float = 24
+    style: FamilyRefBody | None = None
+    design_project: FamilyRefBody | None = None
+    poses: list[str] | None = None
+    unit: Literal["mm", "cm", "m"] = "m"
+
+
+class ProductionProjectsBody(BaseModel):
+    app: Literal["atlas", "vitruvius"] = "atlas"
+
+
+class AgentProductionSendBody(ProductionSendBody):
+    board_id: str
+
+
+class ProductionDeliveryBody(DeliveryReceiptBody):
+    board_id: str
+
+
 class ProductionBoardBody(BaseModel):
     title: str
     photo_ids: list[str]
@@ -675,6 +701,22 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def create_production_board(body: ProductionBoardBody):
         return run(lambda: lib.create_production_board(body.title, body.photo_ids))
 
+    @app.get("/api/production-projects")
+    def list_production_projects(app: Literal["atlas", "vitruvius"] = "atlas"):
+        return run(lambda: lib.list_production_projects(app))
+
+    @app.get("/api/production/{board_id}/deliveries")
+    def production_deliveries(board_id: str):
+        return run(lambda: lib.production_deliveries(board_id))
+
+    @app.post("/api/production/{board_id}/send")
+    def send_production(board_id: str, body: ProductionSendBody):
+        return run(lambda: lib.send_production_board(board_id, body.model_dump(exclude_none=True)))
+
+    @app.post("/api/production/{board_id}/deliveries/{request_id}")
+    def refresh_production_delivery(board_id: str, request_id: str):
+        return run(lambda: lib.refresh_production_delivery(board_id, request_id))
+
     @app.get("/api/production/{board_id}")
     def get_production_board(board_id: str, revision: str | None = None):
         return run(lambda: lib.get_production_board(board_id, revision))
@@ -1016,6 +1058,25 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/family_delivery_get", dependencies=agent_auth)
     def agent_stills_delivery(body: DeliveryReceiptBody):
         return run(lambda: lib.family_delivery_get(body.request_id), tool="family_delivery_get", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_send", dependencies=agent_auth)
+    def agent_send_production(body: AgentProductionSendBody):
+        return run(lambda: lib.send_production_board(body.board_id, body.model_dump(exclude={"board_id"}, exclude_none=True)),
+                   tool="photos_production_send", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_projects", dependencies=agent_auth)
+    def agent_list_production_projects(body: ProductionProjectsBody):
+        return run(lambda: lib.list_production_projects(body.app), tool="photos_production_projects", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_deliveries", dependencies=agent_auth)
+    def agent_list_production_deliveries(body: ProductionBoardRef):
+        return run(lambda: lib.production_deliveries(body.board_id), tool="photos_production_deliveries",
+                   args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_delivery", dependencies=agent_auth)
+    def agent_refresh_production_delivery(body: ProductionDeliveryBody):
+        return run(lambda: lib.refresh_production_delivery(body.board_id, body.request_id),
+                   tool="photos_production_delivery", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_list", dependencies=agent_auth)
     def agent_list_production():

@@ -1,5 +1,7 @@
 # Daguerre y Faustus
 
+photos_production_projects lista los destinos de proyecto. photos_production_send envía los originales de una revisión mediante Atlas. photos_production_delivery recupera el estado del destino y photos_production_deliveries lista el historial con las tomas y referencias confirmadas.
+
 album_from_stills recibe fotogramas de un montaje y crea un álbum nativo con su orden e instante. Consulta family_delivery_get con request_id para recuperar la dirección y revisión confirmadas.
 
 Los tableros de Producción se crean con photos_production_create, se abren por su dirección de familia y conservan sus originales. photos_production_edit guarda una revisión al actualizar una toma y photos_production_get permite leerla después.

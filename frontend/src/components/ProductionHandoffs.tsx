@@ -1,0 +1,163 @@
+import { createElement, useEffect, useState } from "react";
+import { api, errorText } from "../api";
+import { FAMILY, loadScript } from "./family-links";
+import { dict, type Dict } from "../i18n";
+import type { ProductionBoard, ProductionDelivery, ProductionProject, ProductionRef, ProductionTarget } from "../types";
+
+const APP_NAME = { prospero: "Prospero", vitruvius: "Vitruvius", seurat: "Seurat" };
+
+function destinationLink(ref: ProductionRef, label: string, es: boolean) {
+  return createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+    <a href={ref.uri + (ref.locator ? "#" + encodeURIComponent(ref.locator) : "")}>{label}</a>);
+}
+
+export default function ProductionHandoffs({ board, t }: { board: ProductionBoard; t: Dict }) {
+  const es = t === dict.es;
+  const [delivering, setDelivering] = useState(false);
+  const [target, setTarget] = useState<ProductionTarget>("prospero");
+  const [projects, setProjects] = useState<ProductionProject[] | null>(null);
+  const [designs, setDesigns] = useState<ProductionProject[] | null>(null);
+  const [projectUri, setProjectUri] = useState("");
+  const [designUri, setDesignUri] = useState("");
+  const [frameRate, setFrameRate] = useState("24");
+  const [unit, setUnit] = useState("m");
+  const [poses, setPoses] = useState<Record<string, string>>({});
+  const [deliveries, setDeliveries] = useState<ProductionDelivery[]>([]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [projectError, setProjectError] = useState("");
+
+  useEffect(() => {
+    loadScript("uri-links");
+    api.listProductionDeliveries(board.id).then(setDeliveries).catch(failure => setError(errorText(failure)));
+  }, [board.id]);
+
+  async function loadProjects(app: "atlas" | "vitruvius") {
+    setProjectError("");
+    try {
+      const result = await api.listProductionProjects(app);
+      if (app === "atlas") setProjects(result);
+      else setDesigns(result);
+    } catch {
+      setProjectError(es ? "No se han podido cargar los proyectos." : "Could not load projects.");
+    }
+  }
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    const project = projects?.find(entry => entry.ref.uri === projectUri);
+    const design = designs?.find(entry => entry.ref.uri === designUri);
+    if (!project?.scope || (target === "vitruvius" && !design)) return;
+    setPending(true);
+    setError("");
+    try {
+      await api.sendProduction(board.id, {
+        target, project: project.ref, scope: project.scope, revision: board.revision,
+        ...(target === "prospero" && { frame_rate: Number(frameRate) }),
+        ...(target === "vitruvius" && { design_project: design?.ref }),
+        ...(target === "seurat" && { unit, poses: board.shots.map(shot => poses[shot.key]?.trim() || shot.name) }),
+      });
+      setDeliveries(await api.listProductionDeliveries(board.id));
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function refresh(requestId: string) {
+    setError("");
+    try {
+      const receipt = await api.refreshProductionDelivery(board.id, requestId);
+      setDeliveries(current => current.map(item => item.receipt.request_id === requestId ? { ...item, receipt } : item));
+    } catch (failure) {
+      setError(errorText(failure));
+    }
+  }
+
+  return <section className="production-handoffs">
+    <button className="btn" type="button" onClick={() => {
+      setDelivering(!delivering);
+      if (!delivering && !projects) void loadProjects("atlas");
+    }} aria-expanded={delivering}>
+      {es ? "Enviar a la familia" : "Send to family"}
+    </button>
+    {delivering && <form className="production-send__form" onSubmit={send}>
+      <label>{es ? "Destino" : "Destination"}
+        <select className="input" value={target} onChange={event => {
+          const value = event.target.value as ProductionTarget;
+          setTarget(value);
+          if (value === "vitruvius" && !designs) void loadProjects("vitruvius");
+        }}>
+          {Object.entries(APP_NAME).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
+      <label>{es ? "Proyecto de Atlas" : "Atlas project"}
+        <select className="input" value={projectUri} onChange={event => setProjectUri(event.target.value)} required>
+          <option value="">{projects ? (es ? "Seleccionar proyecto" : "Select project") : t.loading}</option>
+          {projects?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
+        </select>
+      </label>
+      {target === "prospero" && <label>{es ? "Fotogramas por segundo" : "Frames per second"}
+        <input className="input" type="number" step="any" min="1" required
+          value={frameRate} onChange={event => setFrameRate(event.target.value)} />
+      </label>}
+      {target === "vitruvius" && <label>{es ? "Proyecto de Vitruvius" : "Vitruvius project"}
+        <select className="input" value={designUri} onChange={event => setDesignUri(event.target.value)} required>
+          <option value="">{designs ? (es ? "Seleccionar proyecto" : "Select project") : t.loading}</option>
+          {designs?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
+        </select>
+      </label>}
+      {target === "seurat" && <>
+        <label>{es ? "Unidad" : "Unit"}
+          <select className="input" value={unit} onChange={event => setUnit(event.target.value)}>
+            <option>mm</option><option>cm</option><option>m</option>
+          </select>
+        </label>
+        {board.shots.map((shot, index) => <label key={shot.key}>Pose {index + 1}
+          <input className="input" value={poses[shot.key] ?? shot.name}
+            onChange={event => setPoses(current => ({ ...current, [shot.key]: event.target.value }))} />
+        </label>)}
+      </>}
+      {projectError && <p className="error-text" role="alert">{projectError} <button type="button" className="btn"
+        onClick={() => void loadProjects(!projects ? "atlas" : "vitruvius")}>{t.albums_search_retry}</button></p>}
+      <button className="btn btn-primary" type="submit"
+        disabled={pending || !projectUri || (target === "vitruvius" && !designUri)}>
+        {pending ? t.loading : (es ? "Enviar tablero" : "Send board")}
+      </button>
+    </form>}
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {deliveries.length > 0 && <section>
+      <h3>{es ? "Entregas" : "Deliveries"}</h3>
+      <ul className="production-receipts">
+        {deliveries.map(({ target: destination, receipt, shots }) => {
+          const replaced = shots.filter(used => board.shots.some(current => current.key === used.key
+            && (current.source.uri !== used.source.uri || current.source.revision !== used.source.revision)));
+          return <li key={receipt.request_id}>
+            <strong>{APP_NAME[destination]}</strong>
+            {receipt.status === "done" && receipt.result && <div>
+              {destinationLink(receipt.result, es ? "Abrir entrega" : "Open delivery", es)}
+              {replaced.length > 0 && <p>{es ? "Usos de fotos sustituidas" : "Uses of replaced photos"}</p>}
+              {replaced.map(used => {
+                const uses = receipt.details?.uses;
+                const actual = Array.isArray(uses) ? uses.find(use => use.key === used.key) : undefined;
+                const label = actual?.label ?? (destination === "vitruvius" ? (es ? "Lámina" : "Sheet")
+                  : destination === "seurat" ? "Pose" : (es ? "Plano" : "Shot")) + " " + used.position;
+                return <div key={used.key}>
+                  {actual?.ref ? destinationLink(actual.ref, label, es) : label} · {used.name}
+                </div>;
+              })}
+            </div>}
+            {receipt.status === "failed" && <p className="error-text" role="alert">
+              {es ? "No se ha podido completar la entrega." : "Could not complete the delivery."} {receipt.code}
+            </p>}
+            {receipt.status === "pending" && <p role="status">{es ? "Entrega pendiente" : "Delivery pending"}</p>}
+            {receipt.status !== "done" && <button className="btn" type="button" onClick={() => void refresh(receipt.request_id)}>
+              {es ? "Consultar entrega" : "Check delivery"}
+            </button>}
+          </li>;
+        })}
+      </ul>
+    </section>}
+  </section>;
+}

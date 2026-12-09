@@ -41,6 +41,7 @@ from .hoard_link import BackendError, Unavailable
 from .jobs import JobHandle, JobManager
 from .production import ProductionMixin
 from .production_delivery import StillDeliveryMixin
+from .production_send import ProductionSendMixin
 from .lang import detect_non_english
 from .metadata import extract_metadata
 from .phash import compute_phash
@@ -197,7 +198,7 @@ class _Prepared:
     error: str | None = None
 
 
-class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin):
+class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, ProductionSendMixin):
     def __init__(self, settings: Settings, conn: sqlite3.Connection | None = None, embedder: Embedder | None = None,
                  *, automatic: bool = True):
         settings.ensure_dirs()
@@ -214,6 +215,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin):
         self._index_lock = threading.Lock()
         self._edits_lock = threading.RLock()
         self._still_delivery_lock = threading.Lock()
+        self._production_send_lock = threading.Lock()
         self._init_videos()
         self._model_lock = threading.Lock()
         self._closed = False

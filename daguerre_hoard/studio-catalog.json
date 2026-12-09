@@ -1595,6 +1595,219 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "photos_production_projects",
+      "description": "List Atlas project references and scopes, or available Vitruvius projects.\nKeywords: production projects, proyectos de producción, proyectos de Atlas.\n",
+      "inputSchema": {
+        "properties": {
+          "app": {
+            "default": "atlas",
+            "enum": [
+              "atlas",
+              "vitruvius"
+            ],
+            "title": "App",
+            "type": "string"
+          }
+        },
+        "title": "photos_production_projectsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_send",
+      "description": "Send a board's original images and references to a family destination.\nUse design_project for Vitruvius, poses and unit for Seurat, frame_rate and optional style for Prospero.\nReturns the receiver's status and reference. Identical submissions reuse their receipt.\nKeywords: send production board, handoff photos, enviar tablero de producción, enviar fotos.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "prospero",
+              "vitruvius",
+              "seurat"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "project": {
+            "additionalProperties": true,
+            "title": "Project",
+            "type": "object"
+          },
+          "scope": {
+            "additionalProperties": true,
+            "title": "Scope",
+            "type": "object"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Request Id"
+          },
+          "flow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Flow Id"
+          },
+          "frame_rate": {
+            "default": 24,
+            "title": "Frame Rate",
+            "type": "number"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Style"
+          },
+          "design_project": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Design Project"
+          },
+          "poses": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Poses"
+          },
+          "unit": {
+            "default": "m",
+            "enum": [
+              "mm",
+              "cm",
+              "m"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "target",
+          "project",
+          "scope"
+        ],
+        "title": "photos_production_sendArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_deliveries",
+      "description": "Read retained delivery receipts and the version of each shot that was sent.\nKeywords: shot uses, delivery history, usos de foto, historial de envíos.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id"
+        ],
+        "title": "photos_production_deliveriesArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_delivery",
+      "description": "Refresh the receipt of a sent board. Keywords: check delivery, consultar envío.",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "request_id"
+        ],
+        "title": "photos_production_deliveryArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "vector": [

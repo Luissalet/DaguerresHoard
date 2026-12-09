@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+photos_production_send envía un tablero a Prospero, Vitruvius o Seurat. Usa photos_production_projects para elegir el proyecto de Atlas o de Vitruvius. photos_production_deliveries conserva las referencias y la revisión de cada toma enviada.
+
 album_from_stills recibe un sobre de familia v1 con fotogramas de Atlas y devuelve el estado. family_delivery_get recupera el recibo de esa petición.
 
 photos_production_create guarda una selección ordenada. photos_production_list lista sus tableros. photos_production_get obtiene una revisión y photos_production_edit actualiza el plano indicado por su clave.

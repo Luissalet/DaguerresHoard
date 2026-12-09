@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
+import ProductionHandoffs from "../components/ProductionHandoffs";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionShot } from "../types";
@@ -113,6 +114,7 @@ export default function ProductionPage({ t, initialId }: { t: Dict; initialId: s
       {board.shots.map((shot, index) => <ShotEditor key={shot.key + shot.source.revision + shot.caption + shot.duration_ms}
         boardId={board.id} shot={shot} index={index} t={t} onSaved={setBoard} />)}
     </ol>
+    <ProductionHandoffs board={board} t={t} />
   </section>;
   if (!boards) return <p className="muted" role="status">{t.loading}</p>;
   return <section>

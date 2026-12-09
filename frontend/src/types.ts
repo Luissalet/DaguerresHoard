@@ -177,6 +177,46 @@ export interface ProductionRef {
   revision: string;
 }
 
+export type ProductionTarget = "prospero" | "vitruvius" | "seurat";
+
+export interface ProductionScope {
+  sphere: string;
+  project?: string;
+  world?: string;
+}
+
+export interface ProductionProject {
+  name: string;
+  ref: ProductionRef;
+  scope?: ProductionScope;
+}
+
+export interface ProductionSendInput {
+  target: ProductionTarget;
+  project: ProductionRef;
+  scope: ProductionScope;
+  revision: string;
+  frame_rate?: number;
+  design_project?: ProductionRef;
+  poses?: string[];
+  unit?: string;
+}
+
+export interface ProductionReceipt {
+  status: "done" | "pending" | "failed" | "missing";
+  request_id: string;
+  result?: ProductionRef;
+  code?: string;
+  details?: { uses?: { key: string; label?: string; ref?: ProductionRef }[] };
+}
+
+export interface ProductionDelivery {
+  target: ProductionTarget;
+  revision: string;
+  receipt: ProductionReceipt;
+  shots: { key: string; name: string; position: number; source: ProductionRef; pose: string }[];
+}
+
 export interface ProductionShot {
   key: string;
   source: ProductionRef;

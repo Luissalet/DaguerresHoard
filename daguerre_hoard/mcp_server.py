@@ -455,6 +455,45 @@ def family_delivery_get(request_id: str) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_production_projects(app: Literal["atlas", "vitruvius"] = "atlas") -> list:
+    """List Atlas project references and scopes, or available Vitruvius projects.
+    Keywords: production projects, proyectos de producción, proyectos de Atlas.
+    """
+    return [_text(_call("photos_production_projects", {"app": app}))]
+
+
+@mcp.tool(annotations=ADDITIVE)
+def photos_production_send(board_id: str, target: Literal["prospero", "vitruvius", "seurat"], project: dict, scope: dict,
+                           revision: str | None = None, request_id: str | None = None, flow_id: str | None = None,
+                           frame_rate: float = 24, style: dict | None = None, design_project: dict | None = None,
+                           poses: list[str] | None = None, unit: Literal["mm", "cm", "m"] = "m") -> list:
+    """Send a board's original images and references to a family destination.
+    Use design_project for Vitruvius, poses and unit for Seurat, frame_rate and optional style for Prospero.
+    Returns the receiver's status and reference. Identical submissions reuse their receipt.
+    Keywords: send production board, handoff photos, enviar tablero de producción, enviar fotos.
+    """
+    return [_text(_call("photos_production_send", {
+        "board_id": board_id, "target": target, "project": project, "scope": scope, "revision": revision,
+        "request_id": request_id, "flow_id": flow_id, "frame_rate": frame_rate, "style": style,
+        "design_project": design_project, "poses": poses, "unit": unit,
+    }))]
+
+
+@mcp.tool(annotations=READ_ONLY)
+def photos_production_deliveries(board_id: str) -> list:
+    """Read retained delivery receipts and the version of each shot that was sent.
+    Keywords: shot uses, delivery history, usos de foto, historial de envíos.
+    """
+    return [_text(_call("photos_production_deliveries", {"board_id": board_id}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
+def photos_production_delivery(board_id: str, request_id: str) -> list:
+    """Refresh the receipt of a sent board. Keywords: check delivery, consultar envío."""
+    return [_text(_call("photos_production_delivery", {"board_id": board_id, "request_id": request_id}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_list() -> list:
     """List saved production boards. Keywords: production boards, tableros de producción."""
     return [_text(_call("photos_production_list", {}))]

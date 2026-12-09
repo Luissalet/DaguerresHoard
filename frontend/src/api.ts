@@ -13,6 +13,10 @@ import type {
   PhotoListResult,
   ProductionBoard,
   ProductionBoardSummary,
+  ProductionDelivery,
+  ProductionProject,
+  ProductionReceipt,
+  ProductionSendInput,
   Root,
   SearchResult,
   TimelineResult,
@@ -167,6 +171,14 @@ export const api = {
   timeline: () => request<TimelineResult>("/photos/api/timeline?samples=4"),
   duplicateAlbum: (id: string, name: string) =>
     post<Album>("/photos/api/albums/" + encodeURIComponent(id) + "/copy", { name }),
+  listProductionProjects: (app: "atlas" | "vitruvius") =>
+    request<ProductionProject[]>("/photos/api/production-projects?" + qs({ app })),
+  listProductionDeliveries: (id: string) =>
+    request<ProductionDelivery[]>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries"),
+  sendProduction: (id: string, input: ProductionSendInput) =>
+    post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/send", input),
+  refreshProductionDelivery: (id: string, requestId: string) =>
+    post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId)),
   listProduction: () => request<ProductionBoardSummary[]>("/photos/api/production"),
   getProduction: (id: string) => request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id)),
   createProduction: (title: string, photo_ids: string[]) =>

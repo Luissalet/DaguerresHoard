@@ -663,3 +663,54 @@ def test_stills_delivery_preserves_order_and_replays_its_album_receipt(client, t
     assert [frame["at_ms"] for frame in album["frames"]] == [200, 100]
     assert [frame["source"]["locator"] for frame in album["frames"]] == ["time:2", "time:1"]
     assert len(client.get("/api/albums").json()) == 1
+
+
+def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tmp_path, monkeypatch):
+    from base64 import b64decode
+    from hashlib import sha256
+
+    from daguerre_hoard.production_delivery import family
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-send"
+    for index in range(4):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    board = library.create_production_board("Sample delivery", [ids[2], ids[1], ids[0]])
+    calls = []
+
+    def fixture(app, tool, args):
+        if tool == "atlas_file_upload":
+            assert app == "atlas" and len(b64decode(args["data"])) == args["size"]
+            digest = sha256(b64decode(args["data"])).hexdigest()
+            return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/" + digest, "revision": digest}}}
+        calls.append((app, tool, args))
+        return {"ok": True, "result": {"status": "done", "request_id": args["request_id"],
+                                       "result": {"uri": f"hoard://{app}/sample/result", "locator": "slice:2", "revision": "r3"},
+                                       "outputs": [], "details": {}}}
+
+    monkeypatch.setattr(family, "call", fixture)
+    shared = {"project": {"uri": "hoard://atlas/project/sample", "revision": "p1"}, "scope": {"sphere": "personal"}}
+    path = f"/api/production/{board['id']}"
+    old_shot = board["shots"][1]
+    result = client.post(path + "/send", json={**shared, "target": "prospero"}).raise_for_status().json()
+    assert client.post(path + "/send", json={**shared, "target": "prospero"}).json() == result
+    assert len(calls) == 1
+    assert [shot["source"] for shot in calls[0][2]["payload"]["shots"]] == [shot["source"] for shot in board["shots"]]
+    assert calls[0][2]["origin"] == board["ref"]
+
+    replacement = library.update_production_shot(board["id"], old_shot["key"], photo_id=ids[3])
+    design = {"uri": "hoard://vitruvius/project/sample", "revision": "d1"}
+    client.post(path + "/send", json={**shared, "target": "vitruvius", "design_project": design}).raise_for_status()
+    client.post(path + "/send", json={**shared, "target": "seurat", "poses": ["A", "B", "C"]}).raise_for_status()
+    assert [tool for _, tool, _ in calls] == ["production_from_board", "design_from_references", "voxel_reference_set"]
+    assert calls[1][2]["payload"]["origins"][1] == replacement["shots"][1]["source"]
+    assert calls[2][2]["payload"]["poses"] == ["A", "B", "C"]
+
+    original_use = client.get(path + "/deliveries").raise_for_status().json()[-1]
+    assert original_use["receipt"]["result"] == result["result"]
+    assert original_use["revision"] == board["revision"]
+    assert original_use["shots"][1]["source"] == old_shot["source"]
+    assert original_use["shots"][1]["key"] == replacement["shots"][1]["key"]

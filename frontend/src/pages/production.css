@@ -20,3 +20,12 @@
   .production-shot { grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
   .production-shot .btn { min-height: 40px; }
 }
+
+.production-handoffs { margin: 20px 0; }
+.production-send__form { display: grid; gap: 10px; max-width: 420px; margin: 12px 0; }
+.production-send__form label { display: grid; gap: 4px; min-width: 0; }
+.production-send__form .input { min-width: 0; width: 100%; }
+.production-send__form .btn { justify-self: start; }
+.production-receipts { list-style: none; padding: 0; }
+.production-receipts li { padding: 10px 0; border-top: 1px solid var(--hoard-border); overflow-wrap: anywhere; }
+.production-receipts p { margin: 5px 0; }
