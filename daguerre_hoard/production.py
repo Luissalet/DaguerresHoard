@@ -113,18 +113,25 @@ class ProductionMixin:
         )
         conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (revision, board_id))
 
-    def _capture_production_shots(self, photo_ids: list[str]) -> list[dict]:
+    def _capture_production_shots(self, photo_ids: list[str], album_id: str | None = None) -> list[dict]:
         from .library import ValidationError
 
         if not photo_ids:
             raise ValidationError("Select at least one photo.")
-        return [
-            {"key": uuid.uuid4().hex, "duration_ms": 2000, **self._production_original(photo_id)}
-            for photo_id in photo_ids
-        ]
+        frames = {row["photo_id"]: json.loads(row["frame"]) for row in self.conn.execute(
+            "SELECT photo_id, frame FROM album_frames WHERE album_id = ?", (album_id,),
+        )} if album_id else {}
+        shots = []
+        for photo_id in photo_ids:
+            shot = {"key": uuid.uuid4().hex, "duration_ms": 2000, **self._production_original(photo_id)}
+            frame = frames.get(photo_id)
+            if frame:
+                shot["frame_origin"] = {"source": frame["source"], "at_ms": frame["at_ms"]}
+            shots.append(shot)
+        return shots
 
-    def create_production_board(self, title: str, photo_ids: list[str]) -> dict:
-        shots = self._capture_production_shots(photo_ids)
+    def create_production_board(self, title: str, photo_ids: list[str], album_id: str | None = None) -> dict:
+        shots = self._capture_production_shots(photo_ids, album_id)
         board_id = uuid.uuid4().hex
         with self.conn as conn:
             conn.execute("INSERT INTO production_boards(id, title, revision) VALUES (?, ?, '')",
@@ -132,9 +139,9 @@ class ProductionMixin:
             self._save_production_version(conn, board_id, shots)
         return self.get_production_board(board_id)
 
-    def append_production_photos(self, board_id: str, photo_ids: list[str]) -> dict:
+    def append_production_photos(self, board_id: str, photo_ids: list[str], album_id: str | None = None) -> dict:
         self._read_production_board(board_id)
-        additions = self._capture_production_shots(photo_ids)
+        additions = self._capture_production_shots(photo_ids, album_id)
         with self.conn as conn:
             conn.execute("BEGIN IMMEDIATE")
             board = self._read_production_board(board_id)
@@ -161,6 +168,8 @@ class ProductionMixin:
             shot = next((entry for entry in board["shots"] if entry["key"] == key), None)
             if shot is None:
                 raise NotFoundError("Shot not found.")
+            if replacement and replacement["source"] != shot["source"]:
+                shot.pop("frame_origin", None)
             shot.update(replacement)
             if caption is not None:
                 shot["caption"] = caption.strip()

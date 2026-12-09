@@ -224,6 +224,7 @@ export interface ProductionShot {
   key: string;
   ref: ProductionRef;
   source: ProductionRef;
+  frame_origin?: { source: ProductionRef; at_ms: number };
   name: string;
   caption: string;
   duration_ms: number;

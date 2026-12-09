@@ -202,14 +202,15 @@ class ProductionSendMixin:
             raise DeliveryError("pose_count_mismatch", retryable=False)
         project_id = ref_id(settings["project"]["uri"], "atlas", "project")
         images = [self._upload_shot(shot, project_id) for shot in shots]
-        if target == "vitruvius":
-            return {"project": design, "images": images, "origins": [shot["source"] for shot in shots]}
         if target == "seurat":
             return {"references": images, "poses": poses, "unit": settings["unit"]}
+        origins = [shot.get("frame_origin", shot)["source"] for shot in shots]
+        if target == "vitruvius":
+            return {"project": design, "images": images, "origins": origins}
         payload = {
-            "shots": [{"key": shot["key"], "source": shot["source"], "image": image,
+            "shots": [{"key": shot["key"], "source": origin, "image": image,
                        "duration_ms": shot["duration_ms"], **({"caption": shot["caption"]} if shot["caption"] else {})}
-                      for shot, image in zip(shots, images, strict=True)],
+                      for shot, image, origin in zip(shots, images, origins, strict=True)],
             "frame_rate": settings["frame_rate"],
         }
         if settings.get("style"):

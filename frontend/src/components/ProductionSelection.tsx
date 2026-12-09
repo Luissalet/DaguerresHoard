@@ -4,10 +4,11 @@ import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoardSummary } from "../types";
 import "./selection-album.css";
 
-export default function ProductionSelection({ photos, t, initialTitle = "" }: {
+export default function ProductionSelection({ photos, t, initialTitle = "", albumId }: {
   photos: Photo[];
   t: Dict;
   initialTitle?: string;
+  albumId?: string;
 }) {
   const es = t === dict.es;
   const [title, setTitle] = useState(initialTitle);
@@ -30,8 +31,8 @@ export default function ProductionSelection({ photos, t, initialTitle = "" }: {
     try {
       const ids = photos.map(photo => photo.id);
       const board = boardId
-        ? await api.appendProductionPhotos(boardId, ids)
-        : await api.createProduction(title.trim() || (es ? "Selección de fotos" : "Photo selection"), ids);
+        ? await api.appendProductionPhotos(boardId, ids, albumId)
+        : await api.createProduction(title.trim() || (es ? "Selección de fotos" : "Photo selection"), ids, albumId);
       location.assign("/photos/?board=" + encodeURIComponent(board.id));
     } catch (failure) {
       setError(errorText(failure));

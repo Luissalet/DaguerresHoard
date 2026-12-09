@@ -116,6 +116,7 @@ class ProductionDeliveryBody(DeliveryReceiptBody):
 
 class ProductionPhotosBody(BaseModel):
     photo_ids: list[str]
+    album_id: str | None = None
 
 
 class AgentProductionAppendBody(ProductionPhotosBody):
@@ -714,7 +715,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.post("/api/production")
     def create_production_board(body: ProductionBoardBody):
-        return run(lambda: lib.create_production_board(body.title, body.photo_ids))
+        return run(lambda: lib.create_production_board(body.title, body.photo_ids, body.album_id))
 
     @app.get("/api/production-projects")
     def list_production_projects(app: Literal["atlas", "vitruvius"] = "atlas"):
@@ -746,7 +747,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.post("/api/production/{board_id}/shots")
     def append_production_photos(board_id: str, body: ProductionPhotosBody):
-        return run(lambda: lib.append_production_photos(board_id, body.photo_ids))
+        return run(lambda: lib.append_production_photos(board_id, body.photo_ids, body.album_id))
 
     @app.put("/api/production/{board_id}/order")
     def reorder_production_shots(board_id: str, body: ProductionOrderBody):
@@ -1120,7 +1121,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.post("/api/agent/photos_production_create", dependencies=agent_auth)
     def agent_create_production(body: ProductionBoardBody):
-        return run(lambda: lib.create_production_board(body.title, body.photo_ids),
+        return run(lambda: lib.create_production_board(body.title, body.photo_ids, body.album_id),
                    tool="photos_production_create", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_reorder", dependencies=agent_auth)
@@ -1130,7 +1131,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.post("/api/agent/photos_production_append", dependencies=agent_auth)
     def agent_append_production(body: AgentProductionAppendBody):
-        return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids),
+        return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids, body.album_id),
                    tool="photos_production_append", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_revisions", dependencies=agent_auth)

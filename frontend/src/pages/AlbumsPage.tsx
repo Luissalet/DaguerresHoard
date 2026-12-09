@@ -339,7 +339,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {!ordering && !choosingCover && productionPhotos.length > 0 && <details className="selection-album"
           key={"production-" + openAlbum.id} onToggle={event => setProductionAlbum(event.currentTarget.open ? openAlbum.id : null)}>
           <summary>{es ? "Preparar para producción" : "Prepare for production"}</summary>
-          {productionAlbum === openAlbum.id && <ProductionSelection photos={productionPhotos} t={t} initialTitle={openAlbum.name} />}
+          {productionAlbum === openAlbum.id && <ProductionSelection photos={productionPhotos} t={t} initialTitle={openAlbum.name} albumId={openAlbum.id} />}
         </details>}
         {choosingCover && <p className="muted small" role="status">{es ? "Pulsa una foto para usarla de portada." : "Select a photo to use it as the cover."}</p>}
         {coverNotice === "saved" && <p className="muted small" role="status">{es ? "Portada actualizada." : "Cover updated."}</p>}

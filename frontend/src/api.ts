@@ -187,10 +187,10 @@ export const api = {
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + (revision ? "?" + qs({ revision }) : "")),
   listProductionRevisions: (id: string) =>
     request<ProductionRevision[]>("/photos/api/production/" + encodeURIComponent(id) + "/revisions"),
-  createProduction: (title: string, photo_ids: string[]) =>
-    post<ProductionBoard>("/photos/api/production", { title, photo_ids }),
-  appendProductionPhotos: (id: string, photo_ids: string[]) =>
-    post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots", { photo_ids }),
+  createProduction: (title: string, photo_ids: string[], album_id?: string) =>
+    post<ProductionBoard>("/photos/api/production", { title, photo_ids, album_id }),
+  appendProductionPhotos: (id: string, photo_ids: string[], album_id?: string) =>
+    post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots", { photo_ids, album_id }),
   reorderProduction: (id: string, keys: string[]) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/order",
       { method: "PUT", body: JSON.stringify({ keys }) }),

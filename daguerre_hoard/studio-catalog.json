@@ -1387,7 +1387,7 @@
     },
     {
       "name": "photos_production_create",
-      "description": "Retain ordered photos and their originals as a production board. Returns its address and revision.\nKeywords: production board, storyboard from photos, tablero, fotos para producción\n",
+      "description": "Retain ordered photos and their originals as a production board. Returns its address and revision.\nPass album_id for stills to retain their source location and timestamp.\nKeywords: production board, storyboard from photos, tablero, fotos para producción\n",
       "inputSchema": {
         "properties": {
           "title": {
@@ -1400,6 +1400,18 @@
             },
             "title": "Photo Ids",
             "type": "array"
+          },
+          "album_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Album Id"
           }
         },
         "required": [
@@ -1811,7 +1823,7 @@
     },
     {
       "name": "photos_production_append",
-      "description": "Append indexed photos to a board in the supplied order and return its new revision.\nExisting shots keep their keys and positions. Keywords: append production photos, añadir fotos al tablero.\n",
+      "description": "Append indexed photos to a board in the supplied order and return its new revision.\nPass album_id for stills to retain their source location and timestamp.\nExisting shots keep their keys and positions. Keywords: append production photos, añadir fotos al tablero.\n",
       "inputSchema": {
         "properties": {
           "board_id": {
@@ -1824,6 +1836,18 @@
             },
             "title": "Photo Ids",
             "type": "array"
+          },
+          "album_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Album Id"
           }
         },
         "required": [

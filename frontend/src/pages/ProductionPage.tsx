@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
 import OrderList from "../components/OrderList";
 import ProductionHandoffs from "../components/ProductionHandoffs";
-import { familyReferenceAddress, productionBoardPath } from "../components/family-links";
+import { FAMILY, familyReferenceAddress, productionBoardPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionRevision, ProductionShot } from "../types";
@@ -60,6 +60,10 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
     <img className="production-shot__preview" src={shot.preview_url} alt="" loading="lazy" />
     <div>
       <h3 ref={heading} tabIndex={arrived ? -1 : undefined}>{index + 1}. {shot.name}</h3>
+      {shot.frame_origin && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+        <a href={familyReferenceAddress(shot.frame_origin.source)}>
+          {es ? "Abrir origen de la toma" : "Open shot source"} · {new Intl.NumberFormat(es ? "es" : "en").format(shot.frame_origin.at_ms / 1000)} s
+        </a>)}
       {archived ? <>
         {shot.caption && <p>{shot.caption}</p>}
         <p className="muted">{new Intl.NumberFormat(es ? "es" : "en").format(shot.duration_ms / 1000)} s</p>

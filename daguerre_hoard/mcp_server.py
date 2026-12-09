@@ -508,11 +508,12 @@ def photos_production_list() -> list:
 
 
 @mcp.tool(annotations=CRAFT_WRITE)
-def photos_production_create(title: str, photo_ids: list[str]) -> list:
+def photos_production_create(title: str, photo_ids: list[str], album_id: str | None = None) -> list:
     """Retain ordered photos and their originals as a production board. Returns its address and revision.
+    Pass album_id for stills to retain their source location and timestamp.
     Keywords: production board, storyboard from photos, tablero, fotos para producción
     """
-    return [_text(_call("photos_production_create", {"title": title, "photo_ids": photo_ids}))]
+    return [_text(_call("photos_production_create", {"title": title, "photo_ids": photo_ids, "album_id": album_id}))]
 
 
 @mcp.tool(annotations=ADDITIVE)
@@ -524,11 +525,12 @@ def photos_production_reorder(board_id: str, keys: list[str]) -> list:
 
 
 @mcp.tool(annotations=CRAFT_WRITE)
-def photos_production_append(board_id: str, photo_ids: list[str]) -> list:
+def photos_production_append(board_id: str, photo_ids: list[str], album_id: str | None = None) -> list:
     """Append indexed photos to a board in the supplied order and return its new revision.
+    Pass album_id for stills to retain their source location and timestamp.
     Existing shots keep their keys and positions. Keywords: append production photos, añadir fotos al tablero.
     """
-    return [_text(_call("photos_production_append", {"board_id": board_id, "photo_ids": photo_ids}))]
+    return [_text(_call("photos_production_append", {"board_id": board_id, "photo_ids": photo_ids, "album_id": album_id}))]
 
 
 @mcp.tool(annotations=READ_ONLY)

@@ -834,3 +834,37 @@ def test_production_reorder_keeps_shot_details_and_prior_revision(client, tmp_pa
     assert result["shots"][0]["caption"] == "Sample caption"
     assert result["shots"][0]["source"] == original["shots"][2]["source"]
     assert client.get(route, params={"revision": original["revision"]}).json() == original
+
+
+def test_production_from_stills_keeps_the_media_reference_separate_from_photo_bytes(client, tmp_path, monkeypatch):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-board-source"
+    make_image(folder / "frame.jpg")
+    make_image(folder / "other.jpg")
+    _index_sync(library, folder)
+    ids = {row["path"]: row["id"] for row in library.list_photos()["results"]}
+    frame_id, other_id = ids[str(folder / "frame.jpg")], ids[str(folder / "other.jpg")]
+    album_id = library.album("Frame sample", [frame_id])["id"]
+    source_ref = {"uri": "hoard://prospero/production/sample", "locator": "time:2", "revision": "video-revision"}
+    with library.conn as conn:
+        conn.execute("INSERT INTO album_frames(album_id, photo_id, frame) VALUES (?, ?, ?)",
+                     (album_id, frame_id, json.dumps({"source": source_ref, "at_ms": 2000})))
+    created = client.post("/api/production", json={"title": "Sample", "photo_ids": [frame_id],
+                                                   "album_id": album_id}).raise_for_status().json()
+    shot = created["shots"][0]
+    assert shot["frame_origin"] == {"source": source_ref, "at_ms": 2000}
+
+    def atlas(shot, project_id):
+        return {"sha256": shot["source"]["revision"]}
+
+    monkeypatch.setattr(library, "_upload_shot", atlas)
+    settings = {"project": {"uri": "hoard://atlas/project/sample"}, "frame_rate": 24}
+    review = library._read_production_board(created["id"])["shots"]
+    sent = library._production_payload("prospero", review, settings)["shots"][0]
+    assert sent["source"] == source_ref
+    assert sent["image"]["sha256"] == shot["source"]["revision"]
+    assert library._production_payload("vitruvius", review, {**settings, "design_project": source_ref})["origins"] == [source_ref]
+    changed = library.update_production_shot(created["id"], shot["key"], photo_id=other_id)
+    assert "frame_origin" not in changed["shots"][0]
