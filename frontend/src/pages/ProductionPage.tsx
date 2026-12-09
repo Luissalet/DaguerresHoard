@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
+import OrderList from "../components/OrderList";
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import { familyReferenceAddress, productionBoardPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
@@ -112,6 +113,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [boards, setBoards] = useState<ProductionBoardSummary[] | null>(null);
   const [error, setError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
   const [historyError, setHistoryError] = useState("");
   const arrivedShot = board?.shots.some(shot => shot.key === initialShot);
@@ -173,11 +175,21 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         </li>)}
       </ul>}
     </details>
-    <ol className="production-shots">
+    {!initialRevision && board.shots.length > 1 && !ordering &&
+      <button className="btn" type="button" onClick={() => setOrdering(true)}>
+        {es ? "Ordenar tomas" : "Order shots"}
+      </button>}
+    {ordering ? <OrderList
+      items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
+      t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
+      onSave={async keys => {
+        setBoard(await api.reorderProduction(board.id, keys));
+        setOrdering(false);
+      }} /> : <ol className="production-shots">
       {board.shots.map((shot, index) => <ShotEditor key={shot.key + shot.source.revision + shot.caption + shot.duration_ms}
         boardId={board.id} shot={shot} index={index} t={t} onSaved={setBoard}
         archived={!!initialRevision} arrived={shot.key === initialShot} />)}
-    </ol>
+    </ol>}
     <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} />
   </section>;
   if (!boards) return <p className="muted" role="status">{t.loading}</p>;

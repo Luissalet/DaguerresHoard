@@ -515,6 +515,14 @@ def photos_production_create(title: str, photo_ids: list[str]) -> list:
     return [_text(_call("photos_production_create", {"title": title, "photo_ids": photo_ids}))]
 
 
+@mcp.tool(annotations=ADDITIVE)
+def photos_production_reorder(board_id: str, keys: list[str]) -> list:
+    """Save a board revision with these shot keys first, in the requested order.
+    Unlisted shots follow in their existing order. Keywords: reorder board shots, ordenar tomas.
+    """
+    return [_text(_call("photos_production_reorder", {"board_id": board_id, "keys": keys}))]
+
+
 @mcp.tool(annotations=CRAFT_WRITE)
 def photos_production_append(board_id: str, photo_ids: list[str]) -> list:
     """Append indexed photos to a board in the supplied order and return its new revision.

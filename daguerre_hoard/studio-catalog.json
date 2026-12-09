@@ -1890,6 +1890,37 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "photos_production_reorder",
+      "description": "Save a board revision with these shot keys first, in the requested order.\nUnlisted shots follow in their existing order. Keywords: reorder board shots, ordenar tomas.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "board_id",
+          "keys"
+        ],
+        "title": "photos_production_reorderArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ],
   "vector": [

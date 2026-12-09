@@ -141,6 +141,15 @@ class ProductionMixin:
             self._save_production_version(conn, board_id, [*board["shots"], *additions])
         return self.get_production_board(board_id)
 
+    def reorder_production_shots(self, board_id: str, keys: list[str]) -> dict:
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            board = self._read_production_board(board_id)
+            shots = {shot["key"]: shot for shot in board["shots"]}
+            ordered = [shots.pop(key) for key in dict.fromkeys(keys) if key in shots]
+            self._save_production_version(conn, board_id, [*ordered, *shots.values()])
+        return self.get_production_board(board_id)
+
     def update_production_shot(self, board_id: str, key: str, *, photo_id: str | None = None,
                                caption: str | None = None, duration_ms: int | None = None) -> dict:
         from .library import NotFoundError

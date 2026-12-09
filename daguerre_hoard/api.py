@@ -122,6 +122,14 @@ class AgentProductionAppendBody(ProductionPhotosBody):
     board_id: str
 
 
+class ProductionOrderBody(BaseModel):
+    keys: list[str]
+
+
+class AgentProductionOrderBody(ProductionOrderBody):
+    board_id: str
+
+
 class ProductionBoardBody(ProductionPhotosBody):
     title: str
 
@@ -740,6 +748,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def append_production_photos(board_id: str, body: ProductionPhotosBody):
         return run(lambda: lib.append_production_photos(board_id, body.photo_ids))
 
+    @app.put("/api/production/{board_id}/order")
+    def reorder_production_shots(board_id: str, body: ProductionOrderBody):
+        return run(lambda: lib.reorder_production_shots(board_id, body.keys))
+
     @app.patch("/api/production/{board_id}/shots/{key}")
     def update_production_shot(board_id: str, key: str, body: ProductionShotBody):
         return run(lambda: lib.update_production_shot(board_id, key, **body.model_dump()))
@@ -1110,6 +1122,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_create_production(body: ProductionBoardBody):
         return run(lambda: lib.create_production_board(body.title, body.photo_ids),
                    tool="photos_production_create", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_reorder", dependencies=agent_auth)
+    def agent_reorder_production(body: AgentProductionOrderBody):
+        return run(lambda: lib.reorder_production_shots(body.board_id, body.keys),
+                   tool="photos_production_reorder", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_append", dependencies=agent_auth)
     def agent_append_production(body: AgentProductionAppendBody):

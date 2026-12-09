@@ -812,3 +812,25 @@ def test_production_revision_links_pin_the_shot_and_its_original(client, tmp_pat
     assert stored["ref"]["locator"] == f"revision:{before['revision']}/shot:{first['key']}"
     expected_uri = urlsplit(first["ref"]["uri"])
     assert expected_uri.path == f"/board/{before['id']}"
+
+
+def test_production_reorder_keeps_shot_details_and_prior_revision(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-order"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    library.set_photo_caption(ids[2], "Sample caption")
+    original = library.create_production_board("Order board", ids)
+    route = f"/api/production/{original['id']}"
+    keys = [shot["key"] for shot in original["shots"]]
+    result = client.put(route + "/order", json={"keys": [keys[2], keys[2], keys[0]]}).raise_for_status().json()
+
+    assert result["revision"] != original["revision"]
+    assert [shot["key"] for shot in result["shots"]] == [keys[2], keys[0], keys[1]]
+    assert result["shots"][0]["caption"] == "Sample caption"
+    assert result["shots"][0]["source"] == original["shots"][2]["source"]
+    assert client.get(route, params={"revision": original["revision"]}).json() == original
