@@ -44,6 +44,10 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class DocumentImportBody(BaseModel):
+    uri: str
+
+
 class CaptionTextBody(BaseModel):
     caption: str
 
@@ -551,6 +555,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return run(lambda: lib.write_sidecar(photo_id))
 
     # -- albums ---------------------------------------------------------- #
+    @app.post("/api/albums/document-import")
+    def import_document(body: DocumentImportBody):
+        return {"job_id": run(lambda: lib.start_document_import(body.uri))}
+
     @app.get("/api/albums")
     def list_albums():
         return lib.list_albums()

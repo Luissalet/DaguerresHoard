@@ -42,6 +42,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Offline reverse geocoding with a bundled city table or the optional GeoNames `cities1000` download, countries and cities with photo counts, and a timeline by year and month with “on this day”.
 
 **Albums, ratings and edits**
+- **Import PDF from Kafka** creates an album with rendered pages and a link to the source document. A page fragment imports that page alone. Daguerre and Kafka need shared storage for the handoff.
 - Albums created by you or the assistant (the assistant can only add); add a selection to an album in one step.
 - Per photo: 0–5 stars or rejected, label, keywords and a non-destructive retouch recipe. In the viewer you can mark a photo as rejected and clear the rejection (back to zero stars), or save and clear recipe exposure, temperature and tint. The [sidecar section](#ratings-retouch-recipes-and-xmp-sidecars) lists all supported fields and how they are stored and read.
 - Generate captions on request for one photo or as a background batch using Faustus's global model with vision. Saved captions are indexed for full-text search.

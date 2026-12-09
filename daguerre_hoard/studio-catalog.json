@@ -3840,6 +3840,46 @@
       }
     },
     {
+      "name": "visual_document_import",
+      "description": "Render a Kafka PDF from its family address and index the pages into an album. A page fragment imports only that page. Returns a job ID. Keywords: import PDF, document pages, importar PDF, páginas\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uri"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "visual_document_import_status",
+      "description": "Read an import job receipt. A completed receipt contains the album ID and page counts. Keywords: import status, album, estado importación\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_album_file_reference",
       "description": "File an album title and stable addresses as a text document and return its address. Keywords: document, file album reference, ficha, archivar álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

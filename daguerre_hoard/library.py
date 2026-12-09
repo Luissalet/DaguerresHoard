@@ -356,7 +356,12 @@ class Library(VideoMixin, EditsMixin):
             if not root_path.is_dir():
                 record_error(root_path, "folder is not reachable (unplugged drive or renamed?)")
                 continue
-            own_results = root_path.resolve().is_relative_to(self.settings.data_dir.resolve()/'studio-artifacts') and root_path.name=='photo-results'
+            managed_root = self.settings.data_dir.resolve()
+            resolved_root = root_path.resolve()
+            own_results = (
+                resolved_root == managed_root / "document-pages"
+                or (resolved_root.is_relative_to(managed_root / "studio-artifacts") and root_path.name == "photo-results")
+            )
             for path in walk_images(root_path, json.loads(root["excluded_globs"]), skip_dirs=self._skip_dirs,
                                     min_size_bytes=0 if own_results else MIN_FILE_SIZE_BYTES):
                 plan.append((root, path))
@@ -1835,6 +1840,62 @@ class Library(VideoMixin, EditsMixin):
         uri = "hoard://daguerre/album/" + quote(row["id"], safe="")
         return {"uri": uri, "title": row["name"]}
 
+    def start_document_import(self, uri: str) -> str:
+        from .hoard_link import fam_open
+
+        target = fam_open.parse(uri)
+        if not target or target["app"] != "kafka" or target["kind"] != "document" or not target["id"]:
+            raise ValidationError("Use a Kafka document address.")
+        locator = target["locator"] or ""
+        pages = locator.removeprefix("page:") if locator.startswith("page:") else ""
+        return self.jobs.start("document_import", lambda handle: self._import_document_pages(target, pages, handle))
+
+    def _import_document_pages(self, target: dict, pages: str, handle: JobHandle) -> None:
+        from tempfile import TemporaryDirectory
+
+        from .hoard_link import fam_docs
+        from .hoard_link.atomic import write_bytes_atomic
+
+        uri = target["uri"]
+        album_id = hashlib.sha256(f"document-import:{uri}".encode()).hexdigest()[:32]
+        root = self.settings.data_dir / "document-pages"
+        destination = root / album_id
+        images: list[Path] = []
+        handle.progress(0.0, "rendering document pages")
+        with TemporaryDirectory(prefix="document-render-", dir=self.settings.data_dir) as temporary:
+            result = fam_docs.pdf_to_images(target["id"], pages=pages, out_dir=temporary)
+            if not result.get("ok"):
+                raise RuntimeError("The document service could not render these pages.")
+            rendered = sorted(Path(temporary).glob("*.png"))
+            if not rendered:
+                raise RuntimeError("No rendered pages were received from the document service.")
+            title = re.sub(r"_p[0-9]+$", "", rendered[0].stem).replace("_", " ")
+            destination.mkdir(parents=True, exist_ok=True)
+            for image in rendered:
+                page = re.search(r"_p([0-9]+)$", image.stem)
+                name = f"page-{int(page[1]):08d}.png" if page else image.name
+                stored = destination / name
+                content = image.read_bytes()
+                if not stored.is_file() or stored.read_bytes() != content:
+                    write_bytes_atomic(stored, content)
+                images.append(stored)
+
+        root_id = self.add_root(str(root))["id"]
+        self._run_index(root_id, handle)
+        c = self.conn
+        indexed = [c.execute("SELECT id FROM photos WHERE path = ? AND missing = 0", (str(path),)).fetchone() for path in images]
+        photo_ids = [row["id"] for row in indexed if row]
+        if not photo_ids:
+            raise RuntimeError("The rendered pages could not be indexed.")
+        with c:
+            c.execute(
+                "INSERT OR IGNORE INTO albums(id, name, created_at, created_by, source_uri) VALUES (?, ?, ?, 'user', ?)",
+                (album_id, " ".join(title.split())[:100] or "PDF", _now(), uri),
+            )
+            c.executemany("INSERT OR IGNORE INTO album_photos(album_id, photo_id, added_at) VALUES (?, ?, ?)",
+                          [(album_id, photo_id, _now()) for photo_id in photo_ids])
+        handle.set_stats({"album_id": album_id, "pages": len(images), "indexed": len(photo_ids)})
+
     def file_album_reference(self, album_id: str) -> dict:
         from urllib.parse import quote
 
@@ -1906,9 +1967,10 @@ class Library(VideoMixin, EditsMixin):
         row = c.execute("SELECT * FROM albums WHERE id = ?", (album_id,)).fetchone()
         if not row:
             raise NotFoundError(f"album not found: {album_id}")
+        order = "p.path" if row["source_uri"] else "ap.added_at DESC"
         photos = c.execute(
             "SELECT p.* FROM photos p JOIN album_photos ap ON ap.photo_id = p.id "
-            "WHERE ap.album_id = ? ORDER BY ap.added_at DESC",
+            f"WHERE ap.album_id = ? ORDER BY {order}, p.id",
             (album_id,),
         ).fetchall()
         shown = photos if limit is None else photos[:limit]
@@ -1920,6 +1982,8 @@ class Library(VideoMixin, EditsMixin):
             "photo_count": len(photos),
             "photos": [self._public(p) for p in shown],
         }
+        if row["source_uri"]:
+            out["source_uri"] = row["source_uri"]
         if limit is not None:
             out["has_more"] = len(photos) > limit
         return out

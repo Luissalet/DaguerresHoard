@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { ArrowLeft, Bot, FolderOpen, Plus, Trash2, X } from "lucide-react";
 import { api, ApiError, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
@@ -6,7 +6,8 @@ import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-ho
 import PhotoGrid from "../components/PhotoGrid";
 import AlbumShare from "../components/AlbumShare";
 import FamilyRelated from "../components/FamilyRelated";
-import { familyAddress } from "../components/family-links";
+import { FAMILY, familyAddress, loadScript } from "../components/family-links";
+import DocumentImport from "../components/DocumentImport";
 import SelectionExport from "../components/SelectionExport";
 import { dict, type Dict } from "../i18n";
 import { useArrival } from "../components/use-arrival";
@@ -80,7 +81,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     openAlbum ? null : { kind: "album-new", object_id: null, dirty: newName.trim() !== "", fields: newName.trim() ? { name: newName.trim() } : {} },
   );
 
-  async function openDetail(album: Album) {
+  async function openDetail(album: Pick<Album, "id">) {
     try {
       setOpenAlbum(await api.getAlbum(album.id));
       setConfirmDelete(false);
@@ -137,6 +138,10 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     }
   }
 
+  useEffect(() => {
+    if (openAlbum?.source_uri) loadScript("uri-links");
+  }, [openAlbum?.source_uri]);
+
   if (arrivalPending) return <p className="muted" role="status">{t.loading}</p>;
 
   if (openAlbum) {
@@ -190,6 +195,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
           {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
         </span>}
+        {openAlbum.source_uri && createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
+          <a href={openAlbum.source_uri}>{es ? "Abrir PDF de origen en Kafka" : "Open source PDF in Kafka"}</a>)}
         {selecting && selected.size > 0 && <SelectionExport
           photos={[...selected].flatMap(id => { const photo = photos.find(item => item.id === id); return photo ? [photo] : []; })}
           t={t} initialTitle={openAlbum.name} />}
@@ -239,6 +246,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         </button>
       </form>
       {error && <p className="error-text">{error}</p>}
+
+      <DocumentImport t={t} onImported={(id) => void openDetail({ id })} />
 
       {albums.length === 0 ? (
         <div className="empty-state">

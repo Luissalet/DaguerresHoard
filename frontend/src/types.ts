@@ -100,6 +100,9 @@ export interface Root {
 }
 
 export interface JobStats {
+  album_id?: string;
+  pages?: number;
+  indexed?: number;
   files_seen?: number;
   new?: number;
   updated?: number;
@@ -169,6 +172,7 @@ export interface TimelineResult {
 }
 
 export interface Album {
+  source_uri?: string;
   id: string;
   name: string;
   created_at: string;

@@ -58,6 +58,10 @@ TOOLS = [
     tool('visual_photo_rate', 'Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar',
         {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
          'rating': {'type': ['integer', 'null'], 'minimum': -1, 'maximum': 5}}, ['photo_ids', 'rating']),
+    tool('visual_document_import', 'Render a Kafka PDF from its family address and index the pages into an album. A page fragment imports only that page. Returns a job ID. Keywords: import PDF, document pages, importar PDF, páginas',
+        {'uri': {'type': 'string'}}, ['uri']),
+    tool('visual_document_import_status', 'Read an import job receipt. A completed receipt contains the album ID and page counts. Keywords: import status, album, estado importación',
+        {'job_id': {'type': 'string'}}, ['job_id'], read=True),
     tool('visual_album_file_reference', 'File an album title and stable addresses as a text document and return its address. Keywords: document, file album reference, ficha, archivar álbum',
         {'album_id': {'type': 'string'}}, ['album_id']),
     tool('visual_album_related', 'Read related items from other apps for an indexed album, with title and address. Keywords: related, central memory, relacionado, álbum',
@@ -188,6 +192,19 @@ class Studio:
         if name == 'visual_photo_rate':
             module = self.modules['photos']
             return await module.work(lambda: module.app.state.library.rate_photos(args['photo_ids'], args['rating']))
+        if name in ('visual_document_import', 'visual_document_import_status'):
+            from .library import ValidationError
+
+            module = self.modules['photos']
+            def document_import():
+                library = module.app.state.library
+                if name == 'visual_document_import':
+                    return {'job_id': library.start_document_import(args['uri'])}
+                return library.jobs.get(args['job_id']) or {'status': 'not_found'}
+            try:
+                return await module.work(document_import)
+            except ValidationError as error:
+                raise ValueError(str(error)) from None
         if name in ('visual_album_publish', 'visual_album_related', 'visual_album_file_reference'):
             from .library import NotFoundError
             module = self.modules['photos']

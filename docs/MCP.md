@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `visual_document_import(uri)` importa páginas de un PDF de Kafka. Consulta `visual_document_import_status(job_id)` para recuperar el álbum y los recuentos de páginas.
+
 - `visual_photo_related(photo_id)` busca referencias en otras apps a partir de los metadatos de texto de la foto.
 
 - `visual_photo_set_caption(photo_id, caption)` edita la descripción guardada. La cadena vacía la borra.

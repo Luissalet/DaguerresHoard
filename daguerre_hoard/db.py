@@ -147,6 +147,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE photos ADD COLUMN video_id TEXT")
         conn.execute("ALTER TABLE photos ADD COLUMN frame_ts REAL")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_photos_video ON photos(video_id)")
+    album_cols = {r["name"] for r in conn.execute("PRAGMA table_info(albums)").fetchall()}
+    if "source_uri" not in album_cols:
+        conn.execute("ALTER TABLE albums ADD COLUMN source_uri TEXT")
     edit_cols = {r["name"] for r in conn.execute("PRAGMA table_info(photo_edits)").fetchall()}
     if edit_cols and "sidecar_sha" not in edit_cols:
         conn.execute("ALTER TABLE photo_edits ADD COLUMN sidecar_sha TEXT")

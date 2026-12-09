@@ -13,3 +13,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `photos_search(text=...)` encuentra fragmentos literales en nombres de archivo, descripciones y palabras clave. Si se omite `query`, devuelve una lista cronológica sin recurrir al modelo visual.
 - `visual_photo_set_caption` guarda una descripción manual en la fototeca. Envía una cadena vacía para borrarla.
 - `visual_photo_related` consulta la memoria central mediante el nombre, la descripción y las palabras clave de una foto. Devuelve los resultados con sus direcciones de familia.
+- `visual_document_import` recibe una dirección PDF de Kafka y devuelve un trabajo de importación. `visual_document_import_status` devuelve el álbum y el recuento al terminar. Una dirección con página selecciona solo esa página.
