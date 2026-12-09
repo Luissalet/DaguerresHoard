@@ -12,6 +12,7 @@ import { frameAsPhoto, type Album, type Photo, type PhotoDetail, type VideoDetai
 
 import { useArrival } from "./use-arrival";
 import PhotoText from "./PhotoText";
+import CaptionEditor from "./CaptionEditor";
 
 interface Props {
   arrived?: boolean;
@@ -71,7 +72,9 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     setCraftResult(null);
     setCraftError(null);
     if (!photo) return;
-    api.getPhoto(photo.id).then(setDetail).catch(() => {});
+    api.getPhoto(photo.id).then(fresh => {
+      if (openId.current === fresh.id) setDetail(fresh);
+    }).catch(() => {});
   }, [photo?.id]);
 
   // A key frame of a video: load the video's other frames, and keep an open player on this frame's time.
@@ -173,14 +176,16 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   }
 
   async function generateCaption() {
+    const id = photo.id;
     setCaptioning(true);
     setCaptionError(null);
     try {
-      const updated = await api.caption(photo.id);
+      const updated = await api.caption(id);
+      if (openId.current !== id) return;
       setDetail(updated);
       if (updated.caption_error) setCaptionError(updated.caption_error);
     } catch (e) {
-      setCaptionError(errorText(e));
+      if (openId.current === id) setCaptionError(errorText(e));
     } finally {
       setCaptioning(false);
     }
@@ -216,7 +221,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     }
   }
 
-  const d = detail;
+  const d = detail?.id === photo.id ? detail : null;
   const exposure = [
     d?.f_number ? `f/${d.f_number}` : null,
     d?.exposure_time ?? null,
@@ -443,6 +448,12 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
               {noVision && <p className="muted small">{t.no_vision_model}</p>}
             </>
           )}
+          {d && <CaptionEditor key={photo.id} id={photo.id} caption={d.caption ?? ""} t={t} onSaved={updated => {
+            if (openId.current === updated.id) {
+              setDetail(updated);
+              setCaptionError(null);
+            }
+          }} />}
           {captionError && <p className="error-text small">{captionError}</p>}
         </section>
 

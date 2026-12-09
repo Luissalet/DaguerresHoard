@@ -3712,6 +3712,30 @@
       }
     },
     {
+      "name": "visual_photo_set_caption",
+      "description": "Write or replace the caption of an indexed photo or frame. Send an empty caption to clear it. Keywords: edit caption, description, editar descripción\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_id": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo_id",
+          "caption"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_ocr",
       "description": "Read visible text from an indexed photo or video frame through the document OCR service. Keywords: OCR, read photo text, extraer texto, leer foto\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

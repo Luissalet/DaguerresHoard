@@ -44,6 +44,10 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class CaptionTextBody(BaseModel):
+    caption: str
+
+
 class SearchBody(BaseModel):
     query: str | None = None
     filters: dict = Field(default_factory=dict)
@@ -514,6 +518,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.get("/api/timeline")
     def ui_timeline(year: int | None = None, samples: int = 4):
         return run(lambda: lib.timeline(year, samples=max(0, min(samples, 8))))
+
+    @app.put("/api/photos/{photo_id}/caption")
+    def ui_set_caption(photo_id: str, body: CaptionTextBody):
+        return run(lambda: lib.set_photo_caption(photo_id, body.caption))
 
     @app.post("/api/photos/{photo_id}/caption")
     def ui_caption(photo_id: str):

@@ -75,6 +75,8 @@ Para leer texto impreso en una foto o un fotograma, usa `visual_photo_ocr(photo_
 
 Para nombres de archivo, descripciones o palabras clave, usa `photos_search(text=...)` sin consulta visual. Conserva los filtros que haya pedido el usuario.
 
+Cuando el usuario dicta o corrige una descripción, usa `visual_photo_set_caption(photo_id, caption)`. La búsqueda usa la descripción guardada.
+
 ## Ratings, keywords and retouch recipes
 
 En `photos_search`, usa `rating="4"` para cuatro estrellas o más, `rating="unrated"` para fotos sin estrellas y `rating="rejected"` para descartes.

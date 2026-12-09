@@ -1293,8 +1293,8 @@ class Library(VideoMixin, EditsMixin):
         if caption and not row["caption"]:
             result = self._captioner().caption(Path(row["path"]))
             if result.ok:
-                self._store_caption(photo_id, result.caption)
-                d["caption"] = result.caption
+                saved = self._store_caption(photo_id, result.caption, generated=True, previous=row["caption"])
+                d["caption"] = result.caption if saved else self._resolve_photo(photo_id, None)["caption"]
             else:
                 caption_error = result.error
         out = self._public(row)
@@ -1315,13 +1315,24 @@ class Library(VideoMixin, EditsMixin):
                 out["edits"] = edits
         return out
 
-    def _store_caption(self, photo_id: str, text: str) -> None:
-        c = self.conn
-        c.execute("UPDATE photos SET caption = ? WHERE id = ?", (text, photo_id))
-        rowid = c.execute("SELECT rowid FROM photos WHERE id = ?", (photo_id,)).fetchone()["rowid"]
-        c.execute("DELETE FROM photos_fts WHERE photo_id = ?", (photo_id,))
-        c.execute("INSERT INTO photos_fts(rowid, photo_id, caption) VALUES (?, ?, ?)", (rowid, photo_id, text))
-        c.commit()
+    def set_photo_caption(self, photo_id: str, text: str) -> dict:
+        row = self._resolve_photo(photo_id, None)
+        self._store_caption(row["id"], text.strip())
+        return self.describe(row["id"])
+
+    def _store_caption(self, photo_id: str, text: str, *, generated: bool = False, previous: str | None = None) -> bool:
+        with self.conn as c:
+            if generated:
+                updated = c.execute("UPDATE photos SET caption = ? WHERE id = ? AND caption IS ?", (text, photo_id, previous))
+            else:
+                updated = c.execute("UPDATE photos SET caption = ? WHERE id = ?", (text, photo_id))
+            if not updated.rowcount:
+                return False
+            rowid = c.execute("SELECT rowid FROM photos WHERE id = ?", (photo_id,)).fetchone()["rowid"]
+            c.execute("DELETE FROM photos_fts WHERE rowid = ?", (rowid,))
+            if text:
+                c.execute("INSERT INTO photos_fts(rowid, photo_id, caption) VALUES (?, ?, ?)", (rowid, photo_id, text))
+        return True
 
     def _captioner(self) -> LinkCaptioner:
         """The seam tests monkeypatch. Captions through Hoard Link's `vision`
@@ -1371,8 +1382,8 @@ class Library(VideoMixin, EditsMixin):
                     return
                 result = captioner.caption(Path(r["path"]))
                 if result.ok:
-                    self._store_caption(r["id"], result.caption)
-                    done += 1
+                    if self._store_caption(r["id"], result.caption, generated=True):
+                        done += 1
                 else:
                     failed += 1
                 handle.progress(i / max(1, len(rows)), f"captioned {done}/{len(rows)}, {failed} failed")
