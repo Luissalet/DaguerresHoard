@@ -14,6 +14,7 @@ import type {
   ProductionBoard,
   ProductionBoardSummary,
   ProductionDelivery,
+  ProductionPhotoUses,
   ProductionProject,
   ProductionRevision,
   ProductionReceipt,
@@ -138,6 +139,8 @@ export const api = {
     request<PhotoDetail>(`/photos/api/photos/${encodeURIComponent(id)}/caption`, {
       method: "PUT", body: JSON.stringify({ caption }),
     }),
+  photoProductionUses: (id: string) =>
+    request<ProductionPhotoUses>(`/photos/api/photos/${encodeURIComponent(id)}/production-uses`),
   publishPhoto: (id: string) =>
     post<{ uri: string; ok: boolean; queued: boolean }>("/photos/api/photos/" + encodeURIComponent(id) + "/publication"),
   filePhotoOriginal: (id: string) =>

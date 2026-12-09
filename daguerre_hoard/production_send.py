@@ -95,6 +95,48 @@ class ProductionSendMixin:
             (board_id,),
         )]
 
+    def production_photo_uses(self, photo_id: str) -> dict:
+        photo = self._resolve_photo(photo_id, None)
+        uri = "hoard://daguerre/photo/" + quote(photo["id"], safe="")
+        rows = self.conn.execute(
+            "SELECT b.id, b.title, v.revision, (b.revision = v.revision) AS current, "
+            "entry.key + 1 AS position, entry.value AS shot "
+            "FROM production_board_versions v JOIN production_boards b ON b.id = v.board_id "
+            "CROSS JOIN json_each(v.shots) entry WHERE json_extract(entry.value, '$.source.uri') = ? "
+            "ORDER BY current DESC, v.rowid DESC, entry.key", (uri,),
+        )
+        boards = []
+        seen = set()
+        for row in rows:
+            shot = json.loads(row["shot"])
+            identity = (row["id"], shot["key"], shot["source"]["revision"])
+            if identity in seen:
+                continue
+            seen.add(identity)
+            boards.append({"board_id": row["id"], "title": row["title"], "key": shot["key"],
+                           "position": row["position"], "current": bool(row["current"]),
+                           "shot": self._production_ref(row["id"], row["revision"], shot["key"])})
+
+        deliveries = []
+        for row in self.conn.execute(
+            "SELECT b.id, b.title, d.revision, d.target, d.receipt, entry.value AS shot "
+            "FROM production_sends d JOIN production_boards b ON b.id = d.board_id "
+            "CROSS JOIN json_each(d.shots) entry WHERE json_extract(d.receipt, '$.status') = 'done' "
+            "AND json_extract(entry.value, '$.source.uri') = ? ORDER BY d.rowid DESC, entry.key", (uri,),
+        ):
+            shot = json.loads(row["shot"])
+            receipt = json.loads(row["receipt"])
+            uses = (receipt.get("details") or {}).get("uses") or []
+            recorded = next((use for use in uses if use.get("key") == shot["key"]), None)
+            if recorded is None:
+                recorded = next((use for use in uses if use.get("position") == shot["position"]), {})
+            deliveries.append({"board_id": row["id"], "title": row["title"], "key": shot["key"],
+                               "position": shot["position"], "target": row["target"],
+                               "request_id": receipt["request_id"], "label": recorded.get("label"),
+                               "destination": recorded.get("ref") or receipt["result"],
+                               "shot": self._production_ref(row["id"], row["revision"], shot["key"])})
+        return {"boards": boards, "deliveries": deliveries}
+
     def _save_production_receipt(self, request_id: str, receipt: dict) -> dict:
         with self.conn as conn:
             conn.execute("UPDATE production_sends SET receipt = ? WHERE request_id = ?", (json.dumps(receipt), request_id))

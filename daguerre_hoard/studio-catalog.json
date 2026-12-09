@@ -1827,6 +1827,29 @@
       }
     },
     {
+      "name": "photos_production_uses",
+      "description": "Find a photo in current or retained board shots and confirmed family deliveries.\nKeywords: production uses, shots from a photo, usos en producción, dónde se usó una foto.\n",
+      "inputSchema": {
+        "properties": {
+          "photo_id": {
+            "title": "Photo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo_id"
+        ],
+        "title": "photos_production_usesArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_deliveries",
       "description": "Read retained delivery receipts and the version of each shot that was sent.\nKeywords: shot uses, delivery history, usos de foto, historial de envíos.\n",
       "inputSchema": {

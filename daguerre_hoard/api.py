@@ -555,6 +555,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         _check_id(photo_id)
         return run(lambda: lib.describe(photo_id, caption=False))
 
+    @app.get("/api/photos/{photo_id}/production-uses")
+    def photo_production_uses(photo_id: str):
+        return run(lambda: lib.production_photo_uses(photo_id))
+
     @app.get("/api/photos/{photo_id}/thumbnail")
     def get_thumbnail(photo_id: str):
         from .thumbnails import thumb_path
@@ -1122,6 +1126,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/photos_production_projects", dependencies=agent_auth)
     def agent_list_production_projects(body: ProductionProjectsBody):
         return run(lambda: lib.list_production_projects(body.app), tool="photos_production_projects", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_uses", dependencies=agent_auth)
+    def agent_photo_production_uses(body: PhotoIdBody):
+        return run(lambda: lib.production_photo_uses(body.photo_id), tool="photos_production_uses", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_deliveries", dependencies=agent_auth)
     def agent_list_production_deliveries(body: ProductionBoardRef):

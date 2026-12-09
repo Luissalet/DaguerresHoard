@@ -716,6 +716,11 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     assert original_use["shots"][1]["source"] == old_shot["source"]
     assert original_use["shots"][1]["key"] == replacement["shots"][1]["key"]
     assert [shot["ref"] for shot in original_use["shots"]] == [shot["ref"] for shot in board["shots"]]
+    uses = client.get(f"/api/photos/{ids[1]}/production-uses").raise_for_status().json()
+    assert len(uses["boards"]) == len(uses["deliveries"]) == 1
+    assert uses["boards"][0]["current"] is False and uses["boards"][0]["shot"] == old_shot["ref"]
+    assert uses["deliveries"][0]["destination"] == result["result"]
+    assert uses["deliveries"][0]["shot"] == old_shot["ref"]
 
 
 def test_append_production_photos_preserves_prior_revision_and_shot_order(client, tmp_path):

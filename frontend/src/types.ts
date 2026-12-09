@@ -246,6 +246,24 @@ export interface ProductionBoard extends Pick<ProductionBoardSummary, "id" | "ti
   shots: ProductionShot[];
 }
 
+interface ProductionPhotoUse {
+  board_id: string;
+  title: string;
+  key: string;
+  position: number;
+  shot: ProductionRef;
+}
+
+export interface ProductionPhotoUses {
+  boards: (ProductionPhotoUse & { current: boolean })[];
+  deliveries: (ProductionPhotoUse & {
+    target: ProductionTarget;
+    request_id: string;
+    label: string | null;
+    destination: ProductionRef;
+  })[];
+}
+
 export interface ProductionRevision {
   ref: ProductionRef;
   current: boolean;

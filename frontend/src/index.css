@@ -1636,3 +1636,9 @@ body { font-family: var(--hoard-font-sans); }
   .topbar { padding-inline: 12px; }
   .content { padding-inline: 9px; }
 }
+
+.photo-production-uses summary { cursor: pointer; min-height: 44px; align-content: center; }
+.photo-production-uses h4 { margin: 12px 0 4px; }
+.photo-production-uses ul { list-style: none; margin: 0; padding: 0; }
+.photo-production-uses li { padding: 8px 0; border-top: 1px solid var(--hoard-border); overflow-wrap: anywhere; }
+.photo-production-uses li > a { display: inline-block; padding-block: 4px; }

@@ -16,6 +16,7 @@ import PhotoArchive from "./PhotoArchive";
 import PhotoPublication from "./PhotoPublication";
 import CaptionEditor from "./CaptionEditor";
 import CopyFamilyAddress from "./CopyFamilyAddress";
+import PhotoProductionUses from "./PhotoProductionUses";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
 
@@ -306,6 +307,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
             relatedRef.current?.scrollIntoView({ block: "nearest" });
           }}>{t === dict.es ? "Relacionado" : "Related"}</button>
         </div>}
+        {photoUri && <PhotoProductionUses key={"production-" + photo.id} id={photo.id} t={t} />}
         {photoUri && <PhotoPublication key={photo.id} id={photo.id} t={t} />}
         <section className="side-section">
           <div className="side-label">{t.caption}</div>

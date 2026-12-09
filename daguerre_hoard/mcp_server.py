@@ -482,6 +482,14 @@ def photos_production_send(board_id: str, target: Literal["prospero", "vitruvius
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_production_uses(photo_id: str) -> list:
+    """Find a photo in current or retained board shots and confirmed family deliveries.
+    Keywords: production uses, shots from a photo, usos en producción, dónde se usó una foto.
+    """
+    return [_text(_call("photos_production_uses", {"photo_id": photo_id}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_deliveries(board_id: str) -> list:
     """Read retained delivery receipts and the version of each shot that was sent.
     Keywords: shot uses, delivery history, usos de foto, historial de envíos.
