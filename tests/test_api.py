@@ -594,3 +594,31 @@ def test_photo_list_pages_inside_the_selected_root(client, tmp_path):
 
     assert {Path(row["path"]).name for row in first["results"] + second["results"]} == {"first.jpg", "second.jpg"}
     assert second["next_offset"] is None
+
+
+def test_production_board_retains_order_originals_and_prior_shot_revision(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-board"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    library.set_photo_caption(ids[1], "Sample caption")
+    original = client.post("/api/production", json={"title": "Sample board", "photo_ids": [ids[2], ids[1], ids[0]]}).raise_for_status().json()
+    path = f"/api/production/{original['id']}"
+    shot = original["shots"][1]
+
+    assert shot["caption"] == "Sample caption"
+    photo = library.get_production_board(original["id"])["shots"][1]
+    assert photo["source"]["uri"].endswith(ids[1])
+    preview = client.get(shot["preview_url"].removeprefix("/photos")).raise_for_status().content
+    result = client.patch(path + "/shots/" + shot["key"], json={"photo_id": ids[0]}).raise_for_status().json()
+
+    assert result["revision"] != original["revision"]
+    assert result["shots"][0] == {**original["shots"][0], "preview_url": result["shots"][0]["preview_url"]}
+    assert result["shots"][1]["key"] == shot["key"]
+    assert result["shots"][1]["source"]["uri"].endswith(ids[0])
+    assert client.get(path, params={"revision": original["revision"]}).json() == original
+    assert client.get(shot["preview_url"].removeprefix("/photos")).content == preview

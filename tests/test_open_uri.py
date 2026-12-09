@@ -1,4 +1,4 @@
-"""x-family.open: the Hub's own resolver turns the URIs the family memory keeps for photos, albums and places into
+"""x-family.open: the Hub's own resolver turns the URIs the family memory keeps for photos, albums, production boards and places into
 the pages of the Photos module that show them."""
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ PLACE = "a" * 64
 CASES = [
     (f"hoard://daguerre/photo/{PHOTO}", f"/photos/?photo={PHOTO}"),
     ("hoard://daguerre/album/al_1", "/photos/?album=al_1"),
+    ("hoard://daguerre/board/b_1", "/photos/?board=b_1"),
     (f"hoard://daguerre/place/{PLACE}", f"/photos/?place={PLACE}"),
 ]
 NOT_LINKED = ["hoard://daguerre/video/v_1"]
@@ -64,9 +65,9 @@ def _hub_resolve(tmp_path: Path, cases: list) -> dict:
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     assert [entry["uri"] for entry in declared] == ["hoard://daguerre/photo/{id}", "hoard://daguerre/album/{id}",
-                                                   "hoard://daguerre/place/{id}"]
+                                                   "hoard://daguerre/board/{id}", "hoard://daguerre/place/{id}"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 3
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 4
 
 
 def test_each_uri_opens_the_page_that_shows_it(tmp_path):
@@ -79,11 +80,12 @@ def test_each_uri_opens_the_page_that_shows_it(tmp_path):
         assert res["exact"] is False and res["url"].rstrip("/") == "http://app.test", uri
 
 
-def test_the_interface_reads_the_three_addresses():
+def test_the_interface_reads_the_family_addresses():
     src = ROOT / "frontend" / "src"
     app = (src / "App.tsx").read_text(encoding="utf-8")
     assert 'new URLSearchParams(location.search).get("photo")' in app
     assert 'new URLSearchParams(location.search).get("album")' in app
+    assert 'new URLSearchParams(location.search).get("board")' in app
     assert 'new URLSearchParams(location.search).get("place")' in app
     assert "initialAlbumId={linkedAlbum}" in app and "placeKey={linkedPlace}" in app
     assert "api.getAlbum(initialAlbumId)" in (src / "pages" / "AlbumsPage.tsx").read_text(encoding="utf-8")

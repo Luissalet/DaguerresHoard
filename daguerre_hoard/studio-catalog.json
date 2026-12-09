@@ -1369,6 +1369,151 @@
         "idempotentHint": false,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "photos_production_list",
+      "description": "List saved production boards. Keywords: production boards, tableros de producción.",
+      "inputSchema": {
+        "properties": {},
+        "title": "photos_production_listArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_create",
+      "description": "Retain ordered photos and their originals as a production board. Returns its address and revision.\nKeywords: production board, storyboard from photos, tablero, fotos para producción\n",
+      "inputSchema": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Photo Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "photo_ids"
+        ],
+        "title": "photos_production_createArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_get",
+      "description": "Read the current or a retained board revision, including stable shot keys.\nKeywords: read board revision, abrir tablero, revisión de producción\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "board_id"
+        ],
+        "title": "photos_production_getArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_edit",
+      "description": "Update a shot in place and retain the prior revision. Supply a photo ID to replace its original.\nKeywords: replace shot, change caption, sustituir toma, cambiar pie de foto\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "photo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Photo Id"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Caption"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duration Ms"
+          }
+        },
+        "required": [
+          "board_id",
+          "key"
+        ],
+        "title": "photos_production_editArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     }
   ],
   "vector": [

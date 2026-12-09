@@ -1,0 +1,22 @@
+.production-shots { list-style: none; padding: 0; display: grid; gap: 12px; }
+.production-shot {
+  display: grid;
+  grid-template-columns: minmax(72px, 118px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--hoard-border);
+  border-radius: var(--hoard-radius);
+}
+.production-shot h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.production-shot__preview { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.production-shot__fields label { display: grid; max-width: 100%; gap: 4px; }
+.production-shot__fields input { min-width: 0; width: 100%; }
+.production-shot__fields input[type=number] { width: 8rem; }
+.production-replace { margin-top: 8px; }
+.production-replace__list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.production-replace__list img { width: 36px; aspect-ratio: 1; object-fit: cover; }
+.production-replace__list button { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 520px) {
+  .production-shot { grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
+  .production-shot .btn { min-height: 40px; }
+}

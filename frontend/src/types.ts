@@ -171,6 +171,32 @@ export interface TimelineResult {
   samples?: Record<string, string[]>;
 }
 
+export interface ProductionRef {
+  uri: string;
+  locator?: string;
+  revision: string;
+}
+
+export interface ProductionShot {
+  key: string;
+  source: ProductionRef;
+  name: string;
+  caption: string;
+  duration_ms: number;
+  preview_url: string;
+}
+
+export interface ProductionBoardSummary {
+  id: string;
+  title: string;
+  revision: string;
+}
+
+export interface ProductionBoard extends ProductionBoardSummary {
+  ref: ProductionRef;
+  shots: ProductionShot[];
+}
+
 export interface Album {
   source_uri?: string;
   source_documents?: { uri: string; title: string }[];

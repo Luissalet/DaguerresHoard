@@ -39,6 +39,7 @@ from .geocode import GEOCODER_VERSION, ReverseGeocoder, download_geonames
 from .hashing import content_hash
 from .hoard_link import BackendError, Unavailable
 from .jobs import JobHandle, JobManager
+from .production import ProductionMixin
 from .lang import detect_non_english
 from .metadata import extract_metadata
 from .phash import compute_phash
@@ -195,7 +196,7 @@ class _Prepared:
     error: str | None = None
 
 
-class Library(VideoMixin, EditsMixin):
+class Library(VideoMixin, EditsMixin, ProductionMixin):
     def __init__(self, settings: Settings, conn: sqlite3.Connection | None = None, embedder: Embedder | None = None,
                  *, automatic: bool = True):
         settings.ensure_dirs()

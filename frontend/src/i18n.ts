@@ -33,6 +33,7 @@ export interface Dict {
   nav_timeline: string;
   nav_places: string;
   nav_albums: string;
+  nav_production: string;
   nav_settings: string;
   nav_activity: string;
   nav_videos: string;
@@ -339,6 +340,7 @@ export const dict: Record<Lang, Dict> = {
     nav_timeline: "Timeline",
     nav_places: "Places",
     nav_albums: "Albums",
+    nav_production: "Production",
     nav_settings: "Settings",
     nav_activity: "Assistant activity",
     nav_videos: "Videos",
@@ -665,6 +667,7 @@ export const dict: Record<Lang, Dict> = {
     nav_timeline: "Cronología",
     nav_places: "Lugares",
     nav_albums: "Álbumes",
+    nav_production: "Producción",
     nav_settings: "Ajustes",
     nav_activity: "Actividad del asistente",
     nav_videos: "Vídeos",

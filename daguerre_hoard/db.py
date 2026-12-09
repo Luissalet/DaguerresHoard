@@ -98,6 +98,19 @@ CREATE TABLE IF NOT EXISTS album_documents (
     PRIMARY KEY (album_id, uri)
 );
 
+CREATE TABLE IF NOT EXISTS production_boards (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    revision TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS production_board_versions (
+    board_id TEXT NOT NULL REFERENCES production_boards(id),
+    revision TEXT NOT NULL,
+    shots TEXT NOT NULL,
+    PRIMARY KEY (board_id, revision)
+);
+
 CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,

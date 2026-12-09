@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+photos_production_create guarda una selección ordenada. photos_production_list lista sus tableros. photos_production_get obtiene una revisión y photos_production_edit actualiza el plano indicado por su clave.
+
 - `photos_search(root_id=...)` filtra por el identificador de una carpeta indexada de `photos_library()`.
 
 - `photos_album_copy(album_id, name)` duplica un álbum bajo otro nombre y devuelve su identificador.

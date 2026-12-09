@@ -435,6 +435,39 @@ def photos_publish(photo_id: str) -> list:
     return [_text(_call("photos_publish", {"photo_id": photo_id}))]
 
 
+@mcp.tool(annotations=READ_ONLY)
+def photos_production_list() -> list:
+    """List saved production boards. Keywords: production boards, tableros de producción."""
+    return [_text(_call("photos_production_list", {}))]
+
+
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_create(title: str, photo_ids: list[str]) -> list:
+    """Retain ordered photos and their originals as a production board. Returns its address and revision.
+    Keywords: production board, storyboard from photos, tablero, fotos para producción
+    """
+    return [_text(_call("photos_production_create", {"title": title, "photo_ids": photo_ids}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
+def photos_production_get(board_id: str, revision: str | None = None) -> list:
+    """Read the current or a retained board revision, including stable shot keys.
+    Keywords: read board revision, abrir tablero, revisión de producción
+    """
+    return [_text(_call("photos_production_get", {"board_id": board_id, "revision": revision}))]
+
+
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_edit(board_id: str, key: str, photo_id: str | None = None,
+                           caption: str | None = None, duration_ms: int | None = None) -> list:
+    """Update a shot in place and retain the prior revision. Supply a photo ID to replace its original.
+    Keywords: replace shot, change caption, sustituir toma, cambiar pie de foto
+    """
+    return [_text(_call("photos_production_edit", {
+        "board_id": board_id, "key": key, "photo_id": photo_id, "caption": caption, "duration_ms": duration_ms,
+    }))]
+
+
 @mcp.tool(annotations=CRAFT_WRITE)
 def photos_album_copy(album_id: str, name: str) -> list:
     """Copy an album under a new name and return its independent album ID.

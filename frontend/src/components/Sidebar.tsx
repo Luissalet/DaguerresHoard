@@ -3,6 +3,7 @@ import {
   Copy,
   Eye,
   FolderOpen,
+  Film,
   Images,
   MapPin,
   Search,
@@ -19,6 +20,7 @@ export type Page =
   | "timeline"
   | "places"
   | "albums"
+  | "production"
   | "videos"
   | "settings"
   | "activity";
@@ -37,6 +39,7 @@ const ITEMS: { id: Page; icon: typeof Images; labelKey: keyof Dict }[] = [
   { id: "timeline", icon: Activity, labelKey: "nav_timeline" },
   { id: "places", icon: MapPin, labelKey: "nav_places" },
   { id: "albums", icon: FolderOpen, labelKey: "nav_albums" },
+  { id: "production", icon: Film, labelKey: "nav_production" },
   { id: "videos", icon: Video, labelKey: "nav_videos" },
   { id: "settings", icon: SettingsIcon, labelKey: "nav_settings" },
   { id: "activity", icon: Eye, labelKey: "nav_activity" },

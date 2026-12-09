@@ -1,0 +1,142 @@
+"""Ordered photo boards, retained originals and revisioned production references."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import mimetypes
+import uuid
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import quote
+
+from PIL import Image, ImageOps
+
+
+def fingerprint(data) -> str:
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def copy_with_digest(source: Path, destination: Path) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    size = 0
+    with source.open("rb") as original, destination.open("wb") as copy:
+        for chunk in iter(lambda: original.read(1024 * 1024), b""):
+            copy.write(chunk)
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size
+
+
+class ProductionMixin:
+    def _production_original(self, photo_id: str) -> dict:
+        from .library import NotFoundError
+
+        photo = self._resolve_photo(photo_id, None)
+        source = Path(photo["path"])
+        folder = self.settings.data_dir / "production-originals"
+        folder.mkdir(exist_ok=True)
+        try:
+            with TemporaryDirectory(dir=folder) as directory:
+                copied = Path(directory) / "original"
+                digest, size = copy_with_digest(source, copied)
+                filename = digest + source.suffix.lower()
+                original = folder / filename
+                if not original.is_file():
+                    copied.replace(original)
+        except OSError as error:
+            raise NotFoundError("The original photo is not reachable.") from error
+        return {
+            "source": {"uri": "hoard://daguerre/photo/" + quote(photo["id"], safe=""), "revision": digest},
+            "name": source.name,
+            "original": filename,
+            "mime": mimetypes.guess_type(source.name)[0] or "application/octet-stream",
+            "size_bytes": size,
+            "caption": photo["caption"] or "",
+        }
+
+    def list_production_boards(self) -> list[dict]:
+        return [dict(row) for row in self.conn.execute(
+            "SELECT id, title, revision FROM production_boards ORDER BY rowid DESC"
+        )]
+
+    def _read_production_board(self, board_id: str, revision: str | None = None) -> dict:
+        from .library import NotFoundError
+
+        row = self.conn.execute(
+            "SELECT b.title, v.revision, v.shots FROM production_boards b "
+            "JOIN production_board_versions v ON v.board_id = b.id "
+            "AND v.revision = COALESCE(?, b.revision) WHERE b.id = ?",
+            (revision, board_id),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError("Production board or revision not found.")
+        return {"id": board_id, "title": row["title"], "revision": row["revision"], "shots": json.loads(row["shots"])}
+
+    def get_production_board(self, board_id: str, revision: str | None = None) -> dict:
+        board = self._read_production_board(board_id, revision)
+        board["ref"] = {"uri": f"hoard://daguerre/board/{board_id}", "revision": board["revision"]}
+        board["shots"] = [
+            {key: value for key, value in shot.items() if key != "original"} |
+            {"preview_url": f"/photos/api/production/{board_id}/shots/{shot['key']}/preview?revision={board['revision']}"}
+            for shot in board["shots"]
+        ]
+        return board
+
+    def _save_production_version(self, conn, board_id: str, shots: list[dict]) -> None:
+        revision = fingerprint(shots)
+        conn.execute(
+            "INSERT OR IGNORE INTO production_board_versions(board_id, revision, shots) VALUES (?, ?, ?)",
+            (board_id, revision, json.dumps(shots, ensure_ascii=False)),
+        )
+        conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (revision, board_id))
+
+    def create_production_board(self, title: str, photo_ids: list[str]) -> dict:
+        from .library import ValidationError
+
+        if not photo_ids:
+            raise ValidationError("Select at least one photo.")
+        shots = [
+            {"key": uuid.uuid4().hex, "duration_ms": 2000, **self._production_original(photo_id)}
+            for photo_id in photo_ids
+        ]
+        board_id = uuid.uuid4().hex
+        with self.conn as conn:
+            conn.execute("INSERT INTO production_boards(id, title, revision) VALUES (?, ?, '')",
+                         (board_id, title.strip() or "Photo selection"))
+            self._save_production_version(conn, board_id, shots)
+        return self.get_production_board(board_id)
+
+    def update_production_shot(self, board_id: str, key: str, *, photo_id: str | None = None,
+                               caption: str | None = None, duration_ms: int | None = None) -> dict:
+        from .library import NotFoundError
+
+        replacement = self._production_original(photo_id) if photo_id is not None else {}
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            board = self._read_production_board(board_id)
+            shot = next((entry for entry in board["shots"] if entry["key"] == key), None)
+            if shot is None:
+                raise NotFoundError("Shot not found.")
+            shot.update(replacement)
+            if caption is not None:
+                shot["caption"] = caption.strip()
+            if duration_ms is not None:
+                shot["duration_ms"] = duration_ms
+            self._save_production_version(conn, board_id, board["shots"])
+        return self.get_production_board(board_id)
+
+    def production_preview(self, board_id: str, key: str, revision: str | None = None) -> bytes:
+        from .library import NotFoundError
+
+        board = self._read_production_board(board_id, revision)
+        shot = next((entry for entry in board["shots"] if entry["key"] == key), None)
+        if shot is None:
+            raise NotFoundError("Shot not found.")
+        with Image.open(self.settings.data_dir / "production-originals" / shot["original"]) as source:
+            image = ImageOps.exif_transpose(source)
+            image.thumbnail((360, 360))
+            result = io.BytesIO()
+            image.convert("RGB").save(result, format="JPEG", quality=83)
+        return result.getvalue()

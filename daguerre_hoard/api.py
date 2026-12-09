@@ -44,6 +44,27 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class ProductionBoardBody(BaseModel):
+    title: str
+    photo_ids: list[str]
+
+
+class ProductionBoardRef(BaseModel):
+    board_id: str
+    revision: str | None = None
+
+
+class ProductionShotBody(BaseModel):
+    photo_id: str | None = None
+    caption: str | None = None
+    duration_ms: int | None = Field(default=None, ge=0)
+
+
+class AgentProductionShotBody(ProductionShotBody):
+    board_id: str
+    key: str
+
+
 class AlbumNameBody(BaseModel):
     name: str
 
@@ -594,6 +615,27 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def set_album_cover(album_id: str, body: AlbumCoverBody):
         return run(lambda: lib.set_album_cover(album_id, body.photo_id))
 
+    @app.get("/api/production")
+    def list_production_boards():
+        return lib.list_production_boards()
+
+    @app.post("/api/production")
+    def create_production_board(body: ProductionBoardBody):
+        return run(lambda: lib.create_production_board(body.title, body.photo_ids))
+
+    @app.get("/api/production/{board_id}")
+    def get_production_board(board_id: str, revision: str | None = None):
+        return run(lambda: lib.get_production_board(board_id, revision))
+
+    @app.patch("/api/production/{board_id}/shots/{key}")
+    def update_production_shot(board_id: str, key: str, body: ProductionShotBody):
+        return run(lambda: lib.update_production_shot(board_id, key, **body.model_dump()))
+
+    @app.get("/api/production/{board_id}/shots/{key}/preview")
+    def production_preview(board_id: str, key: str, revision: str | None = None):
+        image = run(lambda: lib.production_preview(board_id, key, revision))
+        return Response(image, media_type="image/jpeg")
+
     @app.get("/api/albums")
     def list_albums(q: str = ""):
         return lib.list_albums(q)
@@ -913,6 +955,26 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/photos_publish", dependencies=agent_auth)
     def agent_publish_photo(body: PhotoIdBody):
         return run(lambda: lib.publish_photo(body.photo_id), tool="photos_publish", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_list", dependencies=agent_auth)
+    def agent_list_production():
+        return run(lib.list_production_boards, tool="photos_production_list")
+
+    @app.post("/api/agent/photos_production_create", dependencies=agent_auth)
+    def agent_create_production(body: ProductionBoardBody):
+        return run(lambda: lib.create_production_board(body.title, body.photo_ids),
+                   tool="photos_production_create", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_get", dependencies=agent_auth)
+    def agent_get_production(body: ProductionBoardRef):
+        return run(lambda: lib.get_production_board(body.board_id, body.revision),
+                   tool="photos_production_get", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_edit", dependencies=agent_auth)
+    def agent_edit_production(body: AgentProductionShotBody):
+        return run(lambda: lib.update_production_shot(body.board_id, body.key,
+                                                     **body.model_dump(exclude={"board_id", "key"})),
+                   tool="photos_production_edit", args=body.model_dump())
 
     @app.post("/api/agent/photos_album_copy", dependencies=agent_auth)
     def agent_duplicate_album(body: AgentAlbumNameBody):

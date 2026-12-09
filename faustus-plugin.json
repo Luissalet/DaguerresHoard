@@ -93,6 +93,10 @@
         "path": "/photos/?album={id}"
       },
       {
+        "uri": "hoard://daguerre/board/{id}",
+        "path": "/photos/?board={id}"
+      },
+      {
         "uri": "hoard://daguerre/place/{id}",
         "path": "/photos/?place={id}"
       }

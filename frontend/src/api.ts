@@ -11,6 +11,8 @@ import type {
   PhotoDetail,
   PhotoEdits,
   PhotoListResult,
+  ProductionBoard,
+  ProductionBoardSummary,
   Root,
   SearchResult,
   TimelineResult,
@@ -165,6 +167,13 @@ export const api = {
   timeline: () => request<TimelineResult>("/photos/api/timeline?samples=4"),
   duplicateAlbum: (id: string, name: string) =>
     post<Album>("/photos/api/albums/" + encodeURIComponent(id) + "/copy", { name }),
+  listProduction: () => request<ProductionBoardSummary[]>("/photos/api/production"),
+  getProduction: (id: string) => request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id)),
+  createProduction: (title: string, photo_ids: string[]) =>
+    post<ProductionBoard>("/photos/api/production", { title, photo_ids }),
+  updateShot: (id: string, key: string, patch: { photo_id?: string; caption?: string; duration_ms?: number }) =>
+    request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key),
+      { method: "PATCH", body: JSON.stringify(patch) }),
   renameAlbum: (id: string, name: string) =>
     request<Album>("/photos/api/albums/" + encodeURIComponent(id), {
       method: "PATCH", body: JSON.stringify({ name }),

@@ -54,6 +54,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Match global exposure and colour to a reference photo and export PNG copies with a manifest. From an indexed video, export an interval as a separate MP4 with a JSON receipt (FFmpeg required).
 
 **Visual studio**
+- **Prepare for production** retains an ordered selection, captions, shot durations and originals. Edit or replace a shot on its production board and retrieve earlier revisions.
 - The studio at `/` links to Photos, including Layers and Develop, at `/photos/` and the vector editor at `/vector/`. Transfer a photo into an editable vector document, retain revisions and export a PNG back into the library. Projects retain complete diagram figures (`.vfigure`) for inspection and download, and can create raster copies in Vector or Layers. A supported raster subset of a Compositor package can be imported as an editable layered document.
 - Photos and Vector start off. Activate either explicitly, then open it. Catalogues and project history are available while both are off. See the [studio manual](docs/STUDIO930.md), [layered-image engines](docs/CRAFT-ENGINES.md) and [native connections](docs/NATIVE-CONNECTIONS.md).
 

@@ -7,6 +7,7 @@ import { useCopilotRefresh } from "./copilot-hooks";
 import { detectLang, dict, type Lang } from "./i18n";
 import ActivityPage from "./pages/ActivityPage";
 import AlbumsPage from "./pages/AlbumsPage";
+import ProductionPage from "./pages/ProductionPage";
 import DuplicatesPage from "./pages/DuplicatesPage";
 import LibraryPage from "./pages/LibraryPage";
 import Lightbox from "./components/Lightbox";
@@ -51,6 +52,7 @@ function initialLang(): Lang {
 export default function App() {
   const [page, setPage] = useState<Page>(() => {
     const address = new URLSearchParams(location.search);
+    if (address.get("board") || address.get("view") === "production") return "production";
     if (address.get("place")) return "places";
     return address.get("album") ? "albums" : "library";
   });
@@ -73,6 +75,7 @@ export default function App() {
     return () => { current = false; };
   }, []);
   // ?album=<id> and ?place=<key> open that album or place (where the family's hoard://daguerre/album|place links land).
+  const [linkedBoard] = useState(() => new URLSearchParams(location.search).get("board"));
   const [linkedAlbum] = useState<string | null>(() => new URLSearchParams(location.search).get("album"));
   const [linkedPlace, setLinkedPlace] = useState(() => new URLSearchParams(location.search).get("place"));
   const [platformIsWindows] = useState(() => navigator.userAgent.toLowerCase().includes("windows"));
@@ -125,6 +128,7 @@ export default function App() {
     timeline: t.nav_timeline,
     places: t.nav_places,
     albums: t.nav_albums,
+    production: t.nav_production,
     videos: t.nav_videos,
     settings: t.nav_settings,
     activity: t.nav_activity,
@@ -190,6 +194,7 @@ export default function App() {
                 onBack={() => setLinkedPlace(null)} />
             : <PlacesPage t={t} platformIsWindows={platformIsWindows} onOpenSettings={() => setPage("settings")} />)}
           {page === "albums" && <AlbumsPage t={t} platformIsWindows={platformIsWindows} initialAlbumId={linkedAlbum} />}
+          {page === "production" && <ProductionPage t={t} initialId={linkedBoard} />}
           {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}
           {page === "activity" && <ActivityPage t={t} />}
