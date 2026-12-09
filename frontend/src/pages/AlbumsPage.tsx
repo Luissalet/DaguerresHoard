@@ -7,7 +7,8 @@ import PhotoGrid from "../components/PhotoGrid";
 import AlbumShare from "../components/AlbumShare";
 import AlbumRelated from "../components/AlbumRelated";
 import SelectionExport from "../components/SelectionExport";
-import type { Dict } from "../i18n";
+import { dict, type Dict } from "../i18n";
+import { useArrival } from "../components/use-arrival";
 import type { Album } from "../types";
 
 interface Props {
@@ -23,6 +24,10 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [arrivalPending, setArrivalPending] = useState(Boolean(initialAlbumId));
+  const [arrivalError, setArrivalError] = useState<"missing" | "error" | null>(null);
+  const titleRef = useArrival(Boolean(initialAlbumId && openAlbum?.id === initialAlbumId));
+  const es = t === dict.es;
   const [confirmDelete, setConfirmDelete] = useState(false);
   // A6 (live report): the album view had only "Delete album" -- a single
   // photo could not be removed, though the endpoint and the skill both
@@ -41,10 +46,14 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   useEffect(refresh, []);
   useEffect(() => {
     if (!initialAlbumId) return;
-    api
-      .getAlbum(initialAlbumId)
-      .then(setOpenAlbum)
-      .catch((e) => setError(errorText(e)));
+    let current = true;
+    setArrivalPending(true);
+    setArrivalError(null);
+    api.getAlbum(initialAlbumId)
+      .then(album => { if (current) setOpenAlbum(album); })
+      .catch(error => { if (current) setArrivalError(error instanceof ApiError && error.code === "not_found" ? "missing" : "error"); })
+      .finally(() => { if (current) setArrivalPending(false); });
+    return () => { current = false; };
   }, [initialAlbumId]);
 
   // The shared assistant panel: the open album, a reload in place when it finishes a turn, and the new-album form.
@@ -127,6 +136,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     }
   }
 
+  if (arrivalPending) return <p className="muted" role="status">{t.loading}</p>;
+
   if (openAlbum) {
     const photos = openAlbum.photos ?? [];
     return (
@@ -135,7 +146,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           <button className="btn" onClick={() => setOpenAlbum(null)}>
             <ArrowLeft size={14} /> {t.nav_albums}
           </button>
-          <h2 className="section-title">{openAlbum.name}</h2>
+          <h2 className="section-title" ref={titleRef} tabIndex={-1}>{openAlbum.name}</h2>
           <span className="muted">{t.photos_count(photos.length)}</span>
           {selecting && selected.size > 0 && <span className="muted">· {t.selected} {selected.size}</span>}
           <span className="spacer" />
@@ -175,6 +186,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             </>
           )}
         </div>
+        {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
+          {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
+        </span>}
         {selecting && selected.size > 0 && <SelectionExport
           photos={[...selected].flatMap(id => { const photo = photos.find(item => item.id === id); return photo ? [photo] : []; })}
           t={t} initialTitle={openAlbum.name} />}
@@ -207,6 +221,10 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
 
   return (
     <div>
+      {arrivalError && <p className="error-text" role="alert">
+        {arrivalError === "missing" ? (es ? "Este álbum ya no está." : "This album is no longer available.")
+          : (es ? "No se ha podido abrir este álbum." : "This album could not be opened.")}
+      </p>}
       <form className="toolbar" onSubmit={createAlbum}>
         <input
           className="input"

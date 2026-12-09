@@ -1615,3 +1615,16 @@ body { font-family: var(--hoard-font-sans); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+[data-hoard-arrived] { outline: 2px solid var(--accent); outline-offset: 4px; }
+.album-related { margin-block: 18px 72px; min-width: 0; }
+.search-filters summary { cursor: pointer; min-height: 36px; align-content: center; }
+@media (min-width: 641px) {
+  .search-filters summary { display: none; }
+}
+@media (max-width: 640px) {
+  .search-filters { margin-bottom: 12px; }
+  .search-filters .filters-panel .field { min-width: 0; flex: 1 1 140px; }
+  .search-filters .filters-panel .input { min-width: 0; width: 100%; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

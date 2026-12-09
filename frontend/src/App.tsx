@@ -53,7 +53,20 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [linkedPhoto,setLinkedPhoto] = useState<PhotoDetail | null>(null);
-  useEffect(()=>{const id=new URLSearchParams(location.search).get('photo');if(id)api.getPhoto(id).then(setLinkedPhoto).catch(()=>{});},[]);
+  const [linkedPhotoState, setLinkedPhotoState] = useState<"loading" | "error" | null>(
+    () => new URLSearchParams(location.search).get("photo") ? "loading" : null,
+  );
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("photo");
+    if (!id) return;
+    let current = true;
+    api.getPhoto(id).then(photo => {
+      if (!current) return;
+      setLinkedPhoto(photo);
+      setLinkedPhotoState(null);
+    }).catch(() => { if (current) setLinkedPhotoState("error"); });
+    return () => { current = false; };
+  }, []);
   // ?album=<id> and ?place=<key> open that album or place (where the family's hoard://daguerre/album|place links land).
   const [linkedAlbum] = useState<string | null>(() => new URLSearchParams(location.search).get("album"));
   const [linkedCity, setLinkedCity] = useState<string | null>(null);
@@ -161,6 +174,11 @@ export default function App() {
           </div>
         </header>
         <main className="content">
+          {linkedPhotoState === "loading" && <p className="muted" role="status">{t.loading}</p>}
+          {linkedPhotoState === "error" && <p role="alert" className="error-text">
+            {lang === "es" ? "No se ha podido abrir esta foto." : "This photo could not be opened."}
+            {" "}<button className="btn" type="button" onClick={() => setLinkedPhotoState(null)}>{t.nav_library}</button>
+          </p>}
           {page === "library" && (
             <LibraryPage
               t={t}
@@ -187,7 +205,7 @@ export default function App() {
           {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}
           {page === "activity" && <ActivityPage t={t} />}
-          {linkedPhoto && <Lightbox photos={[linkedPhoto]} index={0} onIndexChange={()=>{}} onClose={()=>setLinkedPhoto(null)} t={t} platformIsWindows={platformIsWindows} />}
+          {linkedPhoto && <Lightbox arrived photos={[linkedPhoto]} index={0} onIndexChange={()=>{}} onClose={()=>setLinkedPhoto(null)} t={t} platformIsWindows={platformIsWindows} />}
         </main>
       </div>
     </div>

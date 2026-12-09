@@ -28,6 +28,7 @@ function readSavedSearches(): SavedSearch[] {
 
 export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Props) {
   const es = t === dict.es;
+  const [expandedFilters] = useState(() => typeof matchMedia !== "function" || matchMedia("(min-width: 641px)").matches);
   const [saved, setSaved] = useState(readSavedSearches);
   const [storageError, setStorageError] = useState(false);
   const [query, setQuery] = useState("");
@@ -153,8 +154,10 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
           {t.search_button}
         </button>
       </form>
-      <p className="muted small">{t.search_filter_help}</p>
-      <div className="filters-panel">
+      <details className="search-filters" open={expandedFilters || undefined}>
+        <summary>{es ? "Filtros" : "Filters"} ({Object.keys(criteria().filters).length})</summary>
+        <p className="muted small">{t.search_filter_help}</p>
+        <div className="filters-panel">
         <label className="field">
           <span>{t.filter_from}</span>
           <input className="input" type="date" value={from} onChange={(e) => edit(setFrom, e.target.value)} />
@@ -183,7 +186,8 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
             <option value="portrait">{t.orientation_portrait}</option>
           </select>
         </label>
-      </div>
+        </div>
+      </details>
 
       {((result && submitted) || saved.length > 0) && <div className="saved-searches">
         {result && submitted && !isSaved && <button className="btn" type="button" onClick={() => storeSearches([...saved, submitted])}>
@@ -193,7 +197,9 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
         {saved.length > 0 && <details>
           <summary>{es ? "Búsquedas guardadas" : "Saved searches"} ({saved.length})</summary>
           <ul>{saved.map((item, index) => {
-            const label = [item.query, ...Object.values(item.filters)].filter(Boolean).join(" · ");
+            const terms = Object.entries(item.filters).map(([field, value]) => field !== "orientation"
+              ? value : value === "landscape" ? t.orientation_landscape : t.orientation_portrait);
+            const label = [item.query, ...terms].filter(Boolean).join(" · ");
             return <li key={JSON.stringify(item)}>
               <button type="button" className="btn" onClick={() => repeatSearch(item)}>{label}</button>
               <button type="button" className="btn" aria-label={(es ? "Quitar búsqueda " : "Remove search ") + label}
@@ -235,7 +241,10 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
             {line}
           </p>
         ))}
-      {error && <p className="error-text">{error}</p>}
+      {error && <div role="alert">
+        <p className="error-text">{error}</p>
+        {submitted && <button className="btn" type="button" onClick={() => void runSearch(submitted)}>{es ? "Reintentar" : "Retry"}</button>}
+      </div>}
       {result?.mode === "filtered_listing" && <p className="muted small">{t.filtered_listing_note}{result.has_more && ` ${t.filtered_listing_limit}`}</p>}
 
       {result === null && !loading && !error && (
@@ -245,7 +254,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
           <p>{t.empty_search_body}</p>
         </div>
       )}
-      {loading && <p className="muted">{t.loading}</p>}
+      {loading && <p className="muted" role="status">{t.loading}</p>}
       {result !== null && !loading && results.length === 0 && <p className="muted">{t.no_results}</p>}
       {result && !loading && (results.length > 0 || result.mode === "filtered_listing") && (
         <>

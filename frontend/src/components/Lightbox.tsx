@@ -10,7 +10,10 @@ import FrameStrip from "./FrameStrip";
 import SimilarPhotos from "./SimilarPhotos";
 import { frameAsPhoto, type Album, type Photo, type PhotoDetail, type VideoDetail } from "../types";
 
+import { useArrival } from "./use-arrival";
+
 interface Props {
+  arrived?: boolean;
   photos: Photo[];
   index: number;
   onClose: () => void;
@@ -21,11 +24,12 @@ interface Props {
 
 const MAX_ZOOM = 8;
 
-export default function Lightbox({ photos, index, onClose, onIndexChange, t, platformIsWindows }: Props) {
+export default function Lightbox({ photos, index, onClose, onIndexChange, t, platformIsWindows, arrived = false }: Props) {
   // A photo opened from the "Similar" strip may not be in `photos`; show it
   // on its own until the user navigates with the arrows again.
   const [detached, setDetached] = useState<Photo | null>(null);
   const photo = detached ?? photos[index];
+  const titleRef = useArrival(arrived);
   const [detail, setDetail] = useState<PhotoDetail | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -279,7 +283,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         </div>
       </div>
       <aside className="lightbox-side">
-        <h3 className="lightbox-title" title={photo.path}>
+        <h3 className="lightbox-title" title={photo.path} ref={titleRef} tabIndex={arrived ? -1 : undefined}>
           {photo.video_id ? `${photo.video_name ?? fileName(photo.path)} · ${photo.timestamp}` : fileName(photo.path)}
         </h3>
         {fullFailed && <p className="error-text">{t.missing_file}</p>}
