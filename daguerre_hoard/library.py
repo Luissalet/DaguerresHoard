@@ -1773,6 +1773,14 @@ class Library(VideoMixin, EditsMixin):
         uri = "hoard://daguerre/album/" + quote(row["id"], safe="")
         return {"uri": uri, "title": row["name"]}
 
+    def related_album(self, album_id: str) -> dict:
+        from .hoard_link import fam_related
+
+        reference = self.album_reference(album_id)
+        return fam_related.related(
+            **reference, scope={"sphere": "personal"}, exclude_app="daguerre", timeout_s=4,
+        )
+
     def publish_album(self, album_id: str) -> dict:
         from .hoard_link import fam_know
 

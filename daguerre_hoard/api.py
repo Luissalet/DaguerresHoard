@@ -864,6 +864,25 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     # The shared Faustus assistant panel: relay routes and the floating launcher. Mounted before the /api
     # catch-all and the SPA catch-all so its routes are not shadowed.
+    from .hoard_link import fam_open
+    from .hoard_link.related_element import RELATED_JS
+
+    @app.get("/api/family/related")
+    def album_related(uri: str):
+        target = fam_open.parse(uri)
+        if not target or target["app"] != "daguerre" or target["kind"] != "album":
+            raise ApiError(400, "invalid_argument", "Pass a Daguerre album address.")
+        return run(lambda: lib.related_album(target["id"]))
+
+    @app.get("/api/family/related.js")
+    def related_script():
+        return Response(RELATED_JS, media_type="application/javascript")
+
+    @app.get("/api/family/related/open")
+    def resolve_related(uri: str, locator: str | None = None):
+        return fam_open.open_target(uri, locator)
+
+    fam_open.install_fastapi(app)
     install_copilot(app, "daguerre", str(settings.data_dir), app_name="Daguerre's Hoard")
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])

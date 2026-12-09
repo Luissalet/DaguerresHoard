@@ -5,6 +5,7 @@ import Lightbox from "../components/Lightbox";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
 import PhotoGrid from "../components/PhotoGrid";
 import AlbumShare from "../components/AlbumShare";
+import AlbumRelated from "../components/AlbumRelated";
 import SelectionExport from "../components/SelectionExport";
 import type { Dict } from "../i18n";
 import type { Album } from "../types";
@@ -189,6 +190,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           />
         )}
         <AlbumShare key={openAlbum.id} id={openAlbum.id} t={t} />
+        <AlbumRelated key={openAlbum.id} id={openAlbum.id} title={openAlbum.name} t={t} />
         {openIndex !== null && photos.length > 0 && (
           <Lightbox
             photos={photos}

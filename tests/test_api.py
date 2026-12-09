@@ -404,3 +404,21 @@ def test_no_ui_page_when_frontend_not_built(tmp_path, monkeypatch):
         resp = c.get("/")
         assert resp.status_code == 200
         assert "npm run build" in resp.text
+
+
+def test_album_related_resolves_the_title_from_the_album(client, monkeypatch):
+    from daguerre_hoard.hoard_link import fam_related
+
+    album = client.post("/api/albums", json={"name": "Lunar Harbor"}).json()
+    uri = f"hoard://daguerre/album/{album['id']}"
+    captured = []
+    def related(**request):
+        captured.append(request)
+        return {"ok": True, "items": []}
+
+    monkeypatch.setattr(fam_related, "related", related)
+    result = client.get("/api/family/related", params={"uri": uri, "title": "Ignored title"})
+    assert result.json() == {"ok": True, "items": []}
+    assert captured == [{"uri": uri, "title": "Lunar Harbor", "scope": {"sphere": "personal"},
+                         "exclude_app": "daguerre", "timeout_s": 4}]
+    assert client.get("/api/family/uri-links.js").status_code == 200

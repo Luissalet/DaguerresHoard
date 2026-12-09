@@ -50,6 +50,8 @@ TOOLS = [
     tool('visual_photo_rate', 'Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar',
         {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
          'rating': {'type': ['integer', 'null'], 'minimum': -1, 'maximum': 5}}, ['photo_ids', 'rating']),
+    tool('visual_album_related', 'Read related items from other apps for an indexed album, with title and address. Keywords: related, central memory, relacionado, álbum',
+        {'album_id': {'type': 'string'}}, ['album_id'], read=True),
     tool('visual_album_publish', 'Publish an existing album title and address to central memory. Returns whether saved or queued. Keywords: share album, central memory, publicar álbum, memoria central',
         {'album_id': {'type': 'string'}}, ['album_id']),
     tool('visual_demo_prepare','Explicitly generate and scan synthetic demo photos only in a --demo instance.'),
@@ -142,11 +144,15 @@ class Studio:
         if name == 'visual_photo_rate':
             module = self.modules['photos']
             return await module.work(lambda: module.app.state.library.rate_photos(args['photo_ids'], args['rating']))
-        if name == 'visual_album_publish':
+        if name in ('visual_album_publish', 'visual_album_related'):
             from .library import NotFoundError
             module = self.modules['photos']
             try:
-                return await module.work(lambda: module.app.state.library.publish_album(args['album_id']))
+                def album_memory():
+                    library = module.app.state.library
+                    operation = library.publish_album if name == 'visual_album_publish' else library.related_album
+                    return operation(args['album_id'])
+                return await module.work(album_memory)
             except NotFoundError as error:
                 raise ValueError(str(error)) from None
         if name=='visual_demo_prepare':

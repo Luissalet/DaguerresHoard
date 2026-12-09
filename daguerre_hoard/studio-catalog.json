@@ -3711,6 +3711,26 @@
       }
     },
     {
+      "name": "visual_album_related",
+      "description": "Read related items from other apps for an indexed album, with title and address. Keywords: related, central memory, relacionado, álbum\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "album_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "album_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_album_publish",
       "description": "Publish an existing album title and address to central memory. Returns whether saved or queued. Keywords: share album, central memory, publicar álbum, memoria central\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {
