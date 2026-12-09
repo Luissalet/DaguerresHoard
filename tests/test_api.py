@@ -622,3 +622,44 @@ def test_production_board_retains_order_originals_and_prior_shot_revision(client
     assert result["shots"][1]["source"]["uri"].endswith(ids[0])
     assert client.get(path, params={"revision": original["revision"]}).json() == original
     assert client.get(shot["preview_url"].removeprefix("/photos")).content == preview
+
+
+def test_stills_delivery_preserves_order_and_replays_its_album_receipt(client, tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    from daguerre_hoard.production_delivery import family
+
+    files = [make_image(tmp_path / f"synthetic-still-{index}.jpg") for index in (1, 2)]
+    frames = [{
+        "source": {"uri": "hoard://prospero/production/sample", "locator": f"time:{index}", "revision": "r1"},
+        "at_ms": index * 100,
+        "image": {"file": {"uri": f"hoard://atlas/file/{index}", "revision": "a1"}, "mime": "image/jpeg",
+                  "sha256": sha256(path.read_bytes()).hexdigest(), "size_bytes": path.stat().st_size},
+    } for index, path in enumerate(files, 1)]
+    envelope = {"v": 1, "request_id": "sample-receive", "flow_id": "sample-flow",
+                "origin": frames[0]["source"], "scope": {"sphere": "personal"},
+                "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+                "payload": {"album_title": "Sample stills", "frames": frames[::-1]}}
+
+    def atlas(app, tool, args):
+        path = files[int(args["file_id"]) - 1]
+        assert app == "atlas"
+        result = {"filename": path.name} if tool == "atlas_file_download" else {"file": {"revision": "a1", "path": str(path)}}
+        return {"ok": True, "result": result}
+
+    monkeypatch.setattr(family, "call", atlas)
+    route = "/api/family/stills"
+    first = client.post(route, json=envelope).raise_for_status().json()
+    if first["status"] == "pending":
+        _wait_job(client, first["job_id"])
+    receipt = client.get("/api/stills-delivery", params={"request_id": envelope["request_id"]}).json()
+
+    assert receipt["status"] == "done"
+    assert client.post(route, json=envelope).json() == receipt
+    updated = {**envelope, "flow_id": "different"}
+    assert client.post(route, json=updated).json()["code"] == "request_mismatch"
+    album_id = receipt["result"]["uri"].rsplit("/", 1)[-1]
+    album = client.get(f"/api/albums/{album_id}").raise_for_status().json()
+    assert [frame["at_ms"] for frame in album["frames"]] == [200, 100]
+    assert [frame["source"]["locator"] for frame in album["frames"]] == ["time:2", "time:1"]
+    assert len(client.get("/api/albums").json()) == 1

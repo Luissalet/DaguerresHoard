@@ -98,6 +98,21 @@ CREATE TABLE IF NOT EXISTS album_documents (
     PRIMARY KEY (album_id, uri)
 );
 
+CREATE TABLE IF NOT EXISTS album_frames (
+    album_id TEXT NOT NULL,
+    photo_id TEXT NOT NULL,
+    frame TEXT NOT NULL,
+    PRIMARY KEY (album_id, photo_id),
+    FOREIGN KEY (album_id, photo_id) REFERENCES album_photos(album_id, photo_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS still_deliveries (
+    request_id TEXT PRIMARY KEY,
+    fingerprint TEXT NOT NULL,
+    job_id TEXT,
+    receipt TEXT
+);
+
 CREATE TABLE IF NOT EXISTS production_boards (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,

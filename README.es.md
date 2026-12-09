@@ -46,6 +46,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 **Álbumes, valoraciones y ediciones**
 - **Etiquetar selección** añade palabras clave a varias fotos y conserva las anteriores. Las palabras nuevas aparecen en **Texto exacto**.
 - **Elegir portada** cambia la miniatura del álbum. Puedes restaurar la primera foto como portada.
+- Los fotogramas recibidos de Prospero se abren en un álbum de revisión con el orden, la dirección y el instante de origen de cada fotograma.
 - **Importar PDF de Kafka** crea un álbum con las páginas del PDF o las incorpora al final de un álbum abierto. El álbum conserva un enlace a cada documento de origen. Una dirección con página importa solo esa página. Daguerre y Kafka comparten el almacenamiento de intercambio. Daguerre recoge las imágenes que Kafka genera en Taller.
 - Busca en la cuadrícula por un fragmento del nombre y añade una selección de fotos a un álbum en un paso. **Ordenar fotos** guarda la secuencia de la cuadrícula y del visor del álbum. **Renombrar álbum** conserva su dirección. **Duplicar álbum** abre una copia con nombre propio, las mismas referencias, orden y portada.
 - Por foto: de 0 a 5 estrellas o rechazada, etiqueta, palabras clave y receta de retoque no destructiva. En el visor puedes marcar la foto como rechazada y quitar el rechazo (vuelve a cero estrellas), o guardar y quitar la exposición, la temperatura y el matiz de la receta. La [sección de archivos auxiliares](#valoraciones-recetas-de-retoque-y-archivos-xmp) enumera los campos admitidos y cómo se guardan y leen.

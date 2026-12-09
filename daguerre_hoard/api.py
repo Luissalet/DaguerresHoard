@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Literal
 from urllib.parse import quote, urlparse
 
 from fastapi import Depends, FastAPI, Request
@@ -42,6 +42,50 @@ class ApiError(Exception):
     def __init__(self, status: int, code: str, message: str):
         super().__init__(message)
         self.status, self.code, self.message = status, code, message
+
+
+class FamilyRefBody(BaseModel):
+    uri: str
+    locator: str | None = None
+    revision: str
+
+
+class FamilyAssetBody(BaseModel):
+    file: FamilyRefBody
+    mime: str
+    sha256: str
+    size_bytes: int = Field(ge=0)
+
+
+class FamilyScopeBody(BaseModel):
+    sphere: str
+    project: str | None = None
+    world: str | None = None
+
+
+class StillBody(BaseModel):
+    source: FamilyRefBody
+    at_ms: int = Field(ge=0)
+    image: FamilyAssetBody
+
+
+class StillPayloadBody(BaseModel):
+    frames: list[StillBody] = Field(min_length=1)
+    album_title: str = Field(min_length=1)
+
+
+class StillDeliveryBody(BaseModel):
+    v: Literal[1]
+    request_id: str
+    flow_id: str
+    origin: FamilyRefBody
+    scope: FamilyScopeBody
+    project: FamilyRefBody
+    payload: StillPayloadBody
+
+
+class DeliveryReceiptBody(BaseModel):
+    request_id: str
 
 
 class ProductionBoardBody(BaseModel):
@@ -615,6 +659,14 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def set_album_cover(album_id: str, body: AlbumCoverBody):
         return run(lambda: lib.set_album_cover(album_id, body.photo_id))
 
+    @app.post("/api/family/stills")
+    def receive_stills(body: StillDeliveryBody):
+        return run(lambda: lib.album_from_stills(body.model_dump(exclude_none=True)))
+
+    @app.get("/api/stills-delivery")
+    def stills_delivery(request_id: str):
+        return run(lambda: lib.family_delivery_get(request_id))
+
     @app.get("/api/production")
     def list_production_boards():
         return lib.list_production_boards()
@@ -955,6 +1007,15 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/photos_publish", dependencies=agent_auth)
     def agent_publish_photo(body: PhotoIdBody):
         return run(lambda: lib.publish_photo(body.photo_id), tool="photos_publish", args=body.model_dump())
+
+    @app.post("/api/agent/album_from_stills", dependencies=agent_auth)
+    def agent_receive_stills(body: StillDeliveryBody):
+        envelope = body.model_dump(exclude_none=True)
+        return run(lambda: lib.album_from_stills(envelope), tool="album_from_stills", args=envelope)
+
+    @app.post("/api/agent/family_delivery_get", dependencies=agent_auth)
+    def agent_stills_delivery(body: DeliveryReceiptBody):
+        return run(lambda: lib.family_delivery_get(body.request_id), tool="family_delivery_get", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_list", dependencies=agent_auth)
     def agent_list_production():

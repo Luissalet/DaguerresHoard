@@ -1,5 +1,7 @@
 # Daguerre y Faustus
 
+album_from_stills recibe fotogramas de un montaje y crea un álbum nativo con su orden e instante. Consulta family_delivery_get con request_id para recuperar la dirección y revisión confirmadas.
+
 Los tableros de Producción se crean con photos_production_create, se abren por su dirección de familia y conservan sus originales. photos_production_edit guarda una revisión al actualizar una toma y photos_production_get permite leerla después.
 
 La fototeca busca y muestra fotos indexadas y organiza los resultados en álbumes. El módulo Fotos debe estar activo para trabajar con ellos.

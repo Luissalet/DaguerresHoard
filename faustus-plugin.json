@@ -83,6 +83,9 @@
     "optional_env": []
   },
   "x-family": {
+    "handoffs": [
+      {"v": 1, "tool": "album_from_stills", "accepts": ["prospero/production"], "result_kind": "album"}
+    ],
     "open": [
       {
         "uri": "hoard://daguerre/photo/{id}",

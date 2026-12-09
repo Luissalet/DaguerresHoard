@@ -40,6 +40,7 @@ from .hashing import content_hash
 from .hoard_link import BackendError, Unavailable
 from .jobs import JobHandle, JobManager
 from .production import ProductionMixin
+from .production_delivery import StillDeliveryMixin
 from .lang import detect_non_english
 from .metadata import extract_metadata
 from .phash import compute_phash
@@ -196,7 +197,7 @@ class _Prepared:
     error: str | None = None
 
 
-class Library(VideoMixin, EditsMixin, ProductionMixin):
+class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin):
     def __init__(self, settings: Settings, conn: sqlite3.Connection | None = None, embedder: Embedder | None = None,
                  *, automatic: bool = True):
         settings.ensure_dirs()
@@ -212,6 +213,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin):
         self.craft_engines = CraftEngines(settings.data_dir, port=settings.port, restore_editors=automatic)
         self._index_lock = threading.Lock()
         self._edits_lock = threading.RLock()
+        self._still_delivery_lock = threading.Lock()
         self._init_videos()
         self._model_lock = threading.Lock()
         self._closed = False
@@ -360,7 +362,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin):
             managed_root = self.settings.data_dir.resolve()
             resolved_root = root_path.resolve()
             own_results = (
-                resolved_root == managed_root / "document-pages"
+                resolved_root in {managed_root / "document-pages", managed_root / "received-stills"}
                 or (resolved_root.is_relative_to(managed_root / "studio-artifacts") and root_path.name == "photo-results")
             )
             for path in walk_images(root_path, json.loads(root["excluded_globs"]), skip_dirs=self._skip_dirs,
@@ -1843,6 +1845,8 @@ class Library(VideoMixin, EditsMixin, ProductionMixin):
                 "SELECT ?, uri, title FROM album_documents WHERE album_id = ? ORDER BY rowid",
                 (album_id, source_id),
             )
+            c.execute("INSERT INTO album_frames(album_id, photo_id, frame) "
+                      "SELECT ?, photo_id, frame FROM album_frames WHERE album_id = ?", (album_id, source_id))
         return self.get_album(album_id)
 
     def rename_album(self, album_id: str, name: str) -> dict:
@@ -2181,6 +2185,11 @@ class Library(VideoMixin, EditsMixin, ProductionMixin):
             out["source_documents"] = documents
         if row["cover_photo_id"]:
             out["cover_photo_id"] = row["cover_photo_id"]
+        frames = {row["photo_id"]: json.loads(row["frame"]) for row in self.conn.execute(
+            "SELECT photo_id, frame FROM album_frames WHERE album_id = ?", (album_id,)
+        )}
+        if frames:
+            out["frames"] = [{"photo_id": row["id"], **frames[row["id"]]} for row in shown if row["id"] in frames]
         if limit is not None:
             out["has_more"] = len(photos) > limit
         return out

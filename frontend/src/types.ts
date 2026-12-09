@@ -199,6 +199,7 @@ export interface ProductionBoard extends ProductionBoardSummary {
 
 export interface Album {
   source_uri?: string;
+  frames?: { photo_id: string; at_ms: number; source: ProductionRef }[];
   source_documents?: { uri: string; title: string }[];
   cover_photo_id?: string;
   id: string;

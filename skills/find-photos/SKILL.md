@@ -87,6 +87,8 @@ Para renombrar un álbum, usa `photos_album_rename(album_id, name)`. El álbum m
 
 Para ordenar fotos de un álbum, usa `photos_album_order(album_id, photo_ids)`. Si pasas parte de las fotos, esas quedan primero en el orden indicado.
 
+Para recibir fotogramas de un montaje, usa album_from_stills y consulta family_delivery_get con el mismo request_id hasta obtener la dirección confirmada del álbum.
+
 Para preparar tomas de producción, usa photos_production_create con los identificadores en orden. photos_production_edit sustituye o ajusta una toma por su clave. photos_production_get recupera una revisión guardada.
 
 Para archivar en Kafka un PDF con una página por foto, usa `visual_selection_file_pdf(photo_ids, title)`. Conserva el orden y comprueba si hubo fotos omitidas.

@@ -209,7 +209,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   }
 
   const sources = openAlbum?.source_documents;
-  const hasSources = Boolean(sources?.length);
+  const frames = openAlbum?.frames;
+  const hasSources = Boolean(sources?.length || frames?.length);
   useEffect(() => {
     if (hasSources) loadScript("uri-links");
   }, [hasSources]);
@@ -318,7 +319,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             ? `Se han importado ${importReceipt.indexed} de ${importReceipt.pages} páginas.`
             : `Imported ${importReceipt.indexed} of ${importReceipt.pages} pages.`}</p>
         )}
-        {hasSources && <div className="toolbar">
+        {!!sources?.length && <div className="toolbar">
           {sources?.map(document => createElement("hoard-links", {
             key: document.uri, endpoint: FAMILY + "/open", lang: es ? "es" : "en",
           }, <a href={document.uri}>
@@ -350,6 +351,15 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             onToggleSelect={choosingCover ? id => void saveCover(id) : toggleSelect}
           />
         )}
+        {!!frames?.length && <details className="selection-album">
+          <summary>{es ? "Origen de los fotogramas" : "Frame sources"}</summary>
+          <ol>{frames.map(frame => <li key={frame.photo_id}>
+            {createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+              <a href={frame.source.uri + (frame.source.locator ? "#" + encodeURIComponent(frame.source.locator) : "")}>
+                {es ? "Abrir origen" : "Open source"} · {new Intl.NumberFormat(es ? "es" : "en").format(frame.at_ms / 1000)} s
+              </a>)}
+          </li>)}</ol>
+        </details>}
         <DocumentImport key={openAlbum.id} t={t} albumId={openAlbum.id} onImported={onDocumentImported} />
         <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />
         <FamilyRelated key={`related-${openAlbum.id}`} uri={familyAddress("album", openAlbum.id)} title={openAlbum.name} t={t} />

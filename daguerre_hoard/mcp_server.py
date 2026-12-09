@@ -435,6 +435,25 @@ def photos_publish(photo_id: str) -> list:
     return [_text(_call("photos_publish", {"photo_id": photo_id}))]
 
 
+@mcp.tool(annotations=ADDITIVE)
+def album_from_stills(v: Literal[1], request_id: str, flow_id: str, origin: dict, scope: dict, project: dict,
+                      payload: dict) -> list:
+    """Receive ordered stills into a native album and return its delivery status.
+    Each payload frame has source, at_ms and an Atlas image asset. Reuse request_id and the
+    same envelope to resume. Keywords: receive stills, frames to album, fotogramas a álbum.
+    """
+    return [_text(_call("album_from_stills", {
+        "v": v, "request_id": request_id, "flow_id": flow_id, "origin": origin,
+        "scope": scope, "project": project, "payload": payload,
+    }))]
+
+
+@mcp.tool(annotations=READ_ONLY)
+def family_delivery_get(request_id: str) -> list:
+    """Read the recorded receipt for a family delivery. Keywords: delivery status, recibo de entrega."""
+    return [_text(_call("family_delivery_get", {"request_id": request_id}))]
+
+
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_list() -> list:
     """List saved production boards. Keywords: production boards, tableros de producción."""

@@ -1513,5 +1513,86 @@
       "idempotentHint": false,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "album_from_stills",
+    "description": "Receive ordered stills into a native album and return its delivery status.\nEach payload frame has source, at_ms and an Atlas image asset. Reuse request_id and the\nsame envelope to resume. Keywords: receive stills, frames to album, fotogramas a álbum.\n",
+    "inputSchema": {
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "flow_id": {
+          "title": "Flow Id",
+          "type": "string"
+        },
+        "origin": {
+          "additionalProperties": true,
+          "title": "Origin",
+          "type": "object"
+        },
+        "scope": {
+          "additionalProperties": true,
+          "title": "Scope",
+          "type": "object"
+        },
+        "project": {
+          "additionalProperties": true,
+          "title": "Project",
+          "type": "object"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        }
+      },
+      "required": [
+        "v",
+        "request_id",
+        "flow_id",
+        "origin",
+        "scope",
+        "project",
+        "payload"
+      ],
+      "title": "album_from_stillsArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "family_delivery_get",
+    "description": "Read the recorded receipt for a family delivery. Keywords: delivery status, recibo de entrega.",
+    "inputSchema": {
+      "properties": {
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "family_delivery_getArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
   }
 ]
