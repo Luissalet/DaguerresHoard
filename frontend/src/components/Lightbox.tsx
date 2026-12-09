@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, FolderPlus, Minus, Plus, Sparkles, X } from "lucide-react";
 import { api, errorText, fileName, formatBytes, type CraftArtifact, type CraftEngineStatus } from "../api";
 import { missingReason, useBackend } from "../backendStatus";
-import type { Dict } from "../i18n";
+import { dict, type Dict } from "../i18n";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
 import EditsPanel from "./EditsPanel";
 import ReferenceMatch from "./ReferenceMatch";
@@ -58,6 +58,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   const [craftError, setCraftError] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const areaRef = useRef<HTMLDivElement | null>(null);
+  const relatedRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.listAlbums().then(setAlbums).catch(() => {});
@@ -107,7 +108,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "ArrowRight") go(1);
@@ -298,7 +299,36 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         </h3>
         {photoUri && <div className="toolbar">
           <CopyFamilyAddress key={photoUri} uri={photoUri} t={t} />
+          <button className="btn" type="button" onClick={() => {
+            relatedRef.current?.focus({ preventScroll: true });
+            relatedRef.current?.scrollIntoView({ block: "nearest" });
+          }}>{t === dict.es ? "Relacionado" : "Related"}</button>
         </div>}
+        <section className="side-section">
+          <div className="side-label">{t.caption}</div>
+          {d?.caption ? (
+            <p className="caption-text">{d.caption}</p>
+          ) : (
+            <>
+              <button
+                className="btn btn-block"
+                onClick={generateCaption}
+                disabled={captioning || !!noVision}
+                title={noVision ?? undefined}
+              >
+                <Sparkles size={14} /> {captioning ? t.generating : t.generate_caption}
+              </button>
+              {noVision && <p className="muted small">{t.no_vision_model}</p>}
+            </>
+          )}
+          {d && <CaptionEditor key={photo.id} id={photo.id} caption={d.caption ?? ""} t={t} onSaved={updated => {
+            if (openId.current === updated.id) {
+              setDetail(updated);
+              setCaptionError(null);
+            }
+          }} />}
+          {captionError && <p className="error-text small">{captionError}</p>}
+        </section>
         <PhotoText key={photo.id} id={photo.id} t={t} />
         {fullFailed && <p className="error-text">{t.missing_file}</p>}
         {photo.video_id && (
@@ -438,31 +468,6 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           )}
         </section>
 
-        <section className="side-section">
-          <div className="side-label">{t.caption}</div>
-          {d?.caption ? (
-            <p className="caption-text">{d.caption}</p>
-          ) : (
-            <>
-              <button
-                className="btn btn-block"
-                onClick={generateCaption}
-                disabled={captioning || !!noVision}
-                title={noVision ?? undefined}
-              >
-                <Sparkles size={14} /> {captioning ? t.generating : t.generate_caption}
-              </button>
-              {noVision && <p className="muted small">{t.no_vision_model}</p>}
-            </>
-          )}
-          {d && <CaptionEditor key={photo.id} id={photo.id} caption={d.caption ?? ""} t={t} onSaved={updated => {
-            if (openId.current === updated.id) {
-              setDetail(updated);
-              setCaptionError(null);
-            }
-          }} />}
-          {captionError && <p className="error-text small">{captionError}</p>}
-        </section>
 
         <section className="side-section">
           <div className="side-label">{t.add_to_album}</div>
@@ -495,7 +500,9 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           if (i >= 0) { setDetached(null); onIndexChange(i); }
           else setDetached(s);
         }} />
-        {photoUri && <FamilyRelated key={photoUri} uri={photoUri} title={d?.caption || fileName(photo.path)} t={t} />}
+        {photoUri && <div ref={relatedRef} tabIndex={-1}>
+          <FamilyRelated key={photoUri} uri={photoUri} title={d?.caption || fileName(photo.path)} t={t} />
+        </div>}
       </aside>
     </div>
   );
