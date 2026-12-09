@@ -25,6 +25,8 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+- `photos_search(root_id=...)` filtra por el identificador de una carpeta indexada de `photos_library()`.
+
 - `photos_album_copy(album_id, name)` duplica un álbum bajo otro nombre y devuelve su identificador.
 
 - `photos_album_rename(album_id, name)` renombra un álbum identificado por su dirección estable.

@@ -24,7 +24,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Background, incremental scans skip unchanged image files and report unreadable ones. A move or rename with identical bytes can retain the photo's ID, embedding, caption and albums. JPEG, PNG, WebP, GIF, BMP and TIFF are supported, plus HEIC/HEIF when its decoder is available.
 - Videos (MP4, MOV, MKV, AVI, WebM and others) use FFmpeg for key-frame indexing. Scene changes take priority, with a fallback every 30 s and a limit of 48 frames per video by default. Frames can appear in searches and open in the photo viewer. The Videos view can play the source at a selected timestamp. Set `DAGUERRE_FFMPEG` and optionally `DAGUERRE_FFPROBE` for executables outside `PATH`. Read or change the frame limit, interval and indexing with `GET` or `POST /photos/api/video-settings`.
 - EXIF date with offset when available, camera, lens, exposure, ISO, focal length, orientation and GPS. File time is used as a flagged fallback.
-- Thumbnail grid with infinite scroll, lightbox with zoom and pan on a large preview, EXIF panel, similar-photo strip, light and dark themes, English and Spanish.
+- Thumbnail grid with infinite scroll and an indexed-folder filter, lightbox with zoom and pan on a large preview, EXIF panel, similar-photo strip, light and dark themes, English and Spanish.
 
 **Search**
 - **Exact text** finds photos by filename, caption or keyword. It works with filters and saved searches.

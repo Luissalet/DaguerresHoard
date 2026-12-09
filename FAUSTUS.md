@@ -11,6 +11,7 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `visual_photo_ocr` lee el texto visible de una foto o un fotograma mediante Kafka. Usa una vista previa orientada en almacenamiento compartido y devuelve el texto, el vacío o un fallo del servicio.
 - `photos_search` admite `rating` para filtrar por valoración mínima, fotos sin estrellas y rechazadas.
 - `visual_place_photos` recibe la clave de un lugar de la familia y devuelve sus fotos exactas. Sigue `next_offset` para recuperar las páginas restantes.
+- `photos_search(root_id=...)` acota la fototeca a una carpeta indexada. Obtén su identificador con `photos_library()`.
 - `photos_search(text=...)` encuentra fragmentos literales en nombres de archivo, descripciones y palabras clave. Si se omite `query`, devuelve una lista cronológica sin recurrir al modelo visual.
 - `visual_photo_set_caption` guarda una descripción manual en la fototeca. Envía una cadena vacía para borrarla.
 - `photos_publish(photo_id)` publica la ficha de una foto con su dirección, título, descripción y palabras clave. Devuelve si se ha publicado o sigue en cola.

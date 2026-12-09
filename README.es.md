@@ -24,7 +24,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Los escaneos incrementales en segundo plano omiten las imágenes sin cambios y avisan de las que no se pueden leer. Si una foto se mueve o renombra sin cambiar su contenido, puede conservar el identificador, el vector, la descripción y los álbumes. Admite JPEG, PNG, WebP, GIF, BMP y TIFF, además de HEIC/HEIF cuando el decodificador está disponible.
 - Los vídeos (MP4, MOV, MKV, AVI, WebM y otros) usan FFmpeg para indexar fotogramas clave. Se priorizan los cambios de escena y, por defecto, se usa un fotograma de respaldo cada 30 s, con un límite de 48 por vídeo. Los fotogramas pueden aparecer en las búsquedas y abrirse en el visor de fotos. En Vídeos se puede reproducir el archivo desde un instante seleccionado. Usa `DAGUERRE_FFMPEG` y, si hace falta, `DAGUERRE_FFPROBE` para indicar ejecutables fuera de `PATH`. Consulta o cambia el límite de fotogramas, el intervalo y el indexado con `GET` o `POST /photos/api/video-settings`.
 - Fecha EXIF con desfase horario cuando está disponible, cámara, objetivo, exposición, ISO, distancia focal, orientación y GPS. Si se usa la fecha del archivo, se indica.
-- Cuadrícula de miniaturas con desplazamiento infinito, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
+- Cuadrícula de miniaturas con desplazamiento infinito y filtro por carpeta indexada, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
 
 **Búsqueda**
 - **Texto exacto** encuentra fotos por nombre de archivo, descripción o palabras clave. Es compatible con filtros y búsquedas guardadas.

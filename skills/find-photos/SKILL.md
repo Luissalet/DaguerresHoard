@@ -73,6 +73,8 @@ and receipts under Daguerre data.
 
 Para leer texto impreso en una foto o un fotograma, usa `visual_photo_ocr(photo_id, lang)`. El servicio documental usa una vista previa temporal y devuelve el texto reconocido.
 
+Para acotar a una carpeta indexada, usa `photos_search(root_id=...)` con el identificador que devuelve `photos_library()`.
+
 Para nombres de archivo, descripciones o palabras clave, usa `photos_search(text=...)` sin consulta visual. Conserva los filtros que haya pedido el usuario.
 
 Cuando el usuario dicta o corrige una descripción, usa `visual_photo_set_caption(photo_id, caption)`. La búsqueda usa la descripción guardada.

@@ -57,7 +57,7 @@ ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 FILTER_NAMES = (
     "taken_after", "taken_before", "year", "month", "place", "folder",
-    "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating", "text",
+    "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating", "text", "root_id",
 )
 PLACE_CITY = "NULLIF(trim(city), '')"
 PLACE_REGION = f"CASE WHEN {PLACE_CITY} IS NOT NULL THEN NULLIF(trim(region), '') END"
@@ -638,6 +638,11 @@ class Library(VideoMixin, EditsMixin):
                 continue
             if key in ("taken_after", "taken_before"):
                 out[key] = _parse_date_filter(key, value)
+            elif key == "root_id":
+                try:
+                    out[key] = int(value)
+                except (TypeError, ValueError):
+                    raise ValidationError("root_id must be an indexed folder ID") from None
             elif key == "year":
                 try:
                     year = int(value)
@@ -715,6 +720,9 @@ class Library(VideoMixin, EditsMixin):
         if "place" in f:
             clauses.append("(city LIKE ? ESCAPE '!' OR country LIKE ? ESCAPE '!' OR region LIKE ? ESCAPE '!')")
             params += [_like(f["place"])] * 3
+        if "root_id" in f:
+            clauses.append("root_id = ?")
+            params.append(f["root_id"])
         if "folder" in f:
             # accept either slash direction for Windows paths
             clauses.append("replace(path, '\\', '/') LIKE ? ESCAPE '!'")

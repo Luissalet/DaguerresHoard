@@ -169,6 +169,7 @@ def photos_search(
     contact_sheet: bool = False,
     rating: Literal["unrated", "rejected", "1", "2", "3", "4", "5"] | None = None,
     text: str | None = None,
+    root_id: int | None = None,
 ) -> list:
     """Find photos by what they show (query in English) or by date and place. Buscar fotos, fotos de.
 
@@ -189,6 +190,7 @@ def photos_search(
     (substrings), orientation, min_megapixels, has_gps, frames (video key
     frames: text queries include them by default; "only" = just frames,
     "exclude" = just photos; listings without a query exclude them).
+    root_id selects an indexed folder exactly. Use a root ID from photos_library.
     text matches a literal substring in the filename, caption or a keyword, ignoring case.
     Omit query to use only these matches without a similarity ranking.
     rating selects unrated or rejected photos, or a minimum of 1 to 5 stars.
@@ -203,7 +205,7 @@ def photos_search(
         for k, v in dict(
             taken_after=taken_after, taken_before=taken_before, year=year, month=month,
             place=place, folder=folder, camera=camera, orientation=orientation,
-            min_megapixels=min_megapixels, has_gps=has_gps, frames=frames, rating=rating, text=text,
+            min_megapixels=min_megapixels, has_gps=has_gps, frames=frames, rating=rating, text=text, root_id=root_id,
         ).items()
         if v is not None
     }

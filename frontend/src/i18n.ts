@@ -71,6 +71,9 @@ export interface Dict {
   filter_year: string;
   filter_place: string;
   filter_folder: string;
+  library_folder: string;
+  library_all_folders: string;
+  library_empty_folder: string;
   filter_camera: string;
   filter_orientation: string;
   orientation_any: string;
@@ -374,6 +377,9 @@ export const dict: Record<Lang, Dict> = {
     filter_year: "Year",
     filter_place: "Place",
     filter_folder: "Folder",
+    library_folder: "Indexed folder",
+    library_all_folders: "All folders",
+    library_empty_folder: "No photos indexed in this folder",
     filter_camera: "Camera",
     filter_orientation: "Orientation",
     orientation_any: "Any",
@@ -697,6 +703,9 @@ export const dict: Record<Lang, Dict> = {
     filter_year: "Año",
     filter_place: "Lugar",
     filter_folder: "Carpeta",
+    library_folder: "Carpeta indexada",
+    library_all_folders: "Todas las carpetas",
+    library_empty_folder: "Esta carpeta no tiene fotos indexadas",
     filter_camera: "Cámara",
     filter_orientation: "Orientación",
     orientation_any: "Cualquiera",

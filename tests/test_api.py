@@ -571,3 +571,26 @@ def test_import_document_appends_pages_and_keeps_source_links(client, tmp_path, 
     assert [Path(row["path"]).name for row in result["photos"][1:]] == [
         "page-00000001.png", "page-00000002.png", "page-00000001.png", "page-00000002.png",
     ]
+
+
+def test_photo_list_pages_inside_the_selected_root(client, tmp_path):
+    from pathlib import Path
+
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    trip = tmp_path / "synthetic-trip"
+    other_trip = tmp_path / "synthetic-trip-extra"
+    make_image(trip / "first.jpg")
+    make_image(trip / "second.jpg")
+    make_image(other_trip / "third.jpg")
+    _index_sync(library, trip)
+    _index_sync(library, other_trip)
+    root = next(root for root in library.list_roots() if Path(root["path"]) == trip)
+    params = {"root_id": root["id"], "limit": 1}
+
+    first = client.get("/api/photos", params=params).raise_for_status().json()
+    second = client.get("/api/photos", params={**params, "offset": first["next_offset"]}).raise_for_status().json()
+
+    assert {Path(row["path"]).name for row in first["results"] + second["results"]} == {"first.jpg", "second.jpg"}
+    assert second["next_offset"] is None

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Images, Settings } from "lucide-react";
-import { api, errorText } from "../api";
+import { api, errorText, fileName } from "../api";
 import Lightbox from "../components/Lightbox";
 import { useCopilotRefresh } from "../copilot-hooks";
 import PhotoSelection from "../components/PhotoSelection";
 import type { Dict } from "../i18n";
 import type { LibraryStatus, Photo } from "../types";
+import "./library-folder.css";
 
 interface Props {
   t: Dict;
@@ -16,15 +17,39 @@ interface Props {
 
 const PAGE = 90;
 
-export default function LibraryPage({ t, platformIsWindows, status, onOpenSettings }: Props) {
+export default function LibraryPage(props: Props) {
+  const { status, t } = props;
+  const [folder, setFolder] = useState<number>();
+  const roots = status?.roots ?? [];
+  const active = roots.find(root => root.id === folder);
+  const names = roots.map(root => fileName(root.path));
+
+  return <>
+    {roots.length > 0 && <label className="toolbar library-folder">
+      <span>{t.library_folder}</span>
+      <select className="input" value={active?.id ?? ""}
+        onChange={event => setFolder(event.target.value ? Number(event.target.value) : undefined)}>
+        <option value="">{t.library_all_folders}</option>
+        {roots.map((root, index) => {
+          const label = names.indexOf(names[index]) === names.lastIndexOf(names[index]) ? names[index] : root.path;
+          return <option key={root.id} value={root.id}>{label}</option>;
+        })}
+      </select>
+    </label>}
+    <LibraryGrid key={active?.id ?? "all"} {...props} rootId={active?.id}
+      photoCount={active?.photo_count ?? status?.photo_count ?? 0} />
+  </>;
+}
+
+function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, photoCount }:
+  Props & { rootId?: number; photoCount: number }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const busy = useRef(false);
-  const photoCount = status?.photo_count ?? 0;
 
   const loadMore = useCallback(
     async (offset: number | null, replace = false) => {
@@ -32,7 +57,7 @@ export default function LibraryPage({ t, platformIsWindows, status, onOpenSettin
       busy.current = true;
       setLoading(true);
       try {
-        const result = await api.listPhotos({ offset, limit: PAGE });
+        const result = await api.listPhotos({ offset, limit: PAGE, root_id: rootId });
         setPhotos((prev) => (replace ? result.results : [...prev, ...result.results]));
         setNextOffset(result.next_offset);
         setError(null);
@@ -43,7 +68,7 @@ export default function LibraryPage({ t, platformIsWindows, status, onOpenSettin
         setLoading(false);
       }
     },
-    [],
+    [rootId],
   );
 
   // First page, then refresh as a scan adds photos -- but only while the
@@ -63,7 +88,7 @@ export default function LibraryPage({ t, platformIsWindows, status, onOpenSettin
   useCopilotRefresh(() => {
     if (busy.current || openIndex !== null) return; // the open photo refreshes itself; the list behind it must not shift
     api
-      .listPhotos({ offset: 0, limit: Math.min(500, Math.max(PAGE, loadedCount.current)) })
+      .listPhotos({ offset: 0, limit: Math.min(500, Math.max(PAGE, loadedCount.current)), root_id: rootId })
       .then((r) => {
         if (busy.current) return;
         setPhotos(r.results);
@@ -89,9 +114,10 @@ export default function LibraryPage({ t, platformIsWindows, status, onOpenSettin
     return (
       <div className="empty-state">
         <Images size={40} />
-        <h3>{error ? t.error_generic : status?.indexing ? t.indexing_now : t.empty_library_title}</h3>
-        <p>{error ?? t.empty_library_body}</p>
-        {!error && !status?.indexing && (
+        <h3>{error ? t.error_generic : indexing ? t.indexing_now : rootId ? t.library_empty_folder : t.empty_library_title}</h3>
+        {error ? <p role="alert">{error}</p> : !rootId && <p>{t.empty_library_body}</p>}
+        {error && <button className="btn" type="button" onClick={() => void loadMore(0, true)}>{t.albums_search_retry}</button>}
+        {!error && !indexing && !rootId && (
           <button className="btn btn-primary" onClick={onOpenSettings}>
             <Settings size={14} /> {t.open_settings}
           </button>
@@ -104,7 +130,7 @@ export default function LibraryPage({ t, platformIsWindows, status, onOpenSettin
     <div>
       <PhotoSelection photos={photos} onOpen={setOpenIndex} t={t} />
       <div ref={sentinelRef} style={{ height: 1 }} />
-      {loading && <p className="muted center">{t.loading}</p>}
+      {loading && <p className="muted center" role="status">{t.loading}</p>}
       {error && <p className="error-text">{error}</p>}
       {openIndex !== null && (
         <Lightbox
