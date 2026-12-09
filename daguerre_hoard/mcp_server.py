@@ -504,9 +504,11 @@ def photos_production_retry(board_id: str, request_id: str) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
-def photos_production_list() -> list:
-    """List saved production boards. Keywords: production boards, tableros de producción."""
-    return [_text(_call("photos_production_list", {}))]
+def photos_production_list(q: str = "") -> list:
+    """List saved production boards with shot counts and cover previews. Pass q to find titles.
+    Keywords: production boards, search boards, tableros de producción, buscar tablero.
+    """
+    return [_text(_call("photos_production_list", {"q": q}))]
 
 
 @mcp.tool(annotations=CRAFT_WRITE)

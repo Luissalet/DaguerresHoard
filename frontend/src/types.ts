@@ -236,9 +236,11 @@ export interface ProductionBoardSummary {
   id: string;
   title: string;
   revision: string;
+  shot_count: number;
+  cover_url: string | null;
 }
 
-export interface ProductionBoard extends ProductionBoardSummary {
+export interface ProductionBoard extends Pick<ProductionBoardSummary, "id" | "title" | "revision"> {
   ref: ProductionRef;
   revision_ref: ProductionRef;
   shots: ProductionShot[];

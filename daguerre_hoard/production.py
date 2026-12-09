@@ -14,6 +14,8 @@ from zipfile import ZipFile
 
 from PIL import Image, ImageOps
 
+from .hoard_link.fam_related import fold
+
 
 def fingerprint(data) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
@@ -57,10 +59,27 @@ class ProductionMixin:
             "caption": photo["caption"] or "",
         }
 
-    def list_production_boards(self) -> list[dict]:
-        return [dict(row) for row in self.conn.execute(
-            "SELECT id, title, revision FROM production_boards ORDER BY rowid DESC"
-        )]
+    def list_production_boards(self, q: str = "") -> list[dict]:
+        query = fold(q.strip())
+        rows = self.conn.execute(
+            "SELECT b.id, b.title, b.revision, json_array_length(v.shots) AS shot_count, "
+            "json_extract(v.shots, '$[0].key') AS cover_key FROM production_boards b "
+            "JOIN production_board_versions v ON v.board_id = b.id AND v.revision = b.revision "
+            "ORDER BY b.rowid DESC"
+        )
+        result = []
+        for row in rows:
+            if query not in fold(row["title"]):
+                continue
+            item = dict(row)
+            key = item.pop("cover_key")
+            item["cover_url"] = self._production_preview_url(row["id"], key, row["revision"]) if key else None
+            result.append(item)
+        return result
+
+    @staticmethod
+    def _production_preview_url(board_id: str, key: str, revision: str) -> str:
+        return f"/photos/api/production/{board_id}/shots/{key}/preview?revision={revision}"
 
     def _read_production_board(self, board_id: str, revision: str | None = None) -> dict:
         from .library import NotFoundError
@@ -100,7 +119,7 @@ class ProductionMixin:
         board["revision_ref"] = self._production_ref(board_id, revision)
         board["shots"] = [
             {key: value for key, value in shot.items() if key != "original"} |
-            {"preview_url": f"/photos/api/production/{board_id}/shots/{shot['key']}/preview?revision={revision}",
+            {"preview_url": self._production_preview_url(board_id, shot["key"], revision),
              "ref": self._production_ref(board_id, revision, shot["key"])}
             for shot in board["shots"]
         ]

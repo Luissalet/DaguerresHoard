@@ -115,6 +115,10 @@ class ProductionDeliveryBody(DeliveryReceiptBody):
     board_id: str
 
 
+class ProductionListBody(BaseModel):
+    q: str = ""
+
+
 class ProductionPhotosBody(BaseModel):
     photo_ids: list[str]
     album_id: str | None = None
@@ -721,8 +725,8 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return run(lambda: lib.family_delivery_get(request_id))
 
     @app.get("/api/production")
-    def list_production_boards():
-        return lib.list_production_boards()
+    def list_production_boards(q: str = ""):
+        return lib.list_production_boards(q)
 
     @app.post("/api/production")
     def create_production_board(body: ProductionBoardBody):
@@ -1135,8 +1139,9 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
                    tool="photos_production_retry", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_list", dependencies=agent_auth)
-    def agent_list_production():
-        return run(lib.list_production_boards, tool="photos_production_list")
+    def agent_list_production(body: ProductionListBody | None = None):
+        q = body.q if body else ""
+        return run(lambda: lib.list_production_boards(q), tool="photos_production_list", args={"q": q})
 
     @app.post("/api/agent/photos_production_create", dependencies=agent_auth)
     def agent_create_production(body: ProductionBoardBody):

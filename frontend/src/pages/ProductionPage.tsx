@@ -116,6 +116,9 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const es = t === dict.es;
   const [board, setBoard] = useState<ProductionBoard | null>(null);
   const [boards, setBoards] = useState<ProductionBoardSummary[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [listError, setListError] = useState("");
+  const [listAttempt, setListAttempt] = useState(0);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
@@ -137,11 +140,21 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     if (initialId) {
       api.getProduction(initialId, initialRevision ?? undefined)
         .then(result => { if (active) setBoard(result); }).catch(failure);
-    } else {
-      api.listProduction().then(items => { if (active) setBoards(items); }).catch(failure);
     }
     return () => { active = false; };
   }, [initialId, initialRevision]);
+
+  useEffect(() => {
+    if (initialId) return;
+    let active = true;
+    setBoards(null);
+    setListError("");
+    const timer = window.setTimeout(() => {
+      api.listProduction(query.trim()).then(items => { if (active) setBoards(items); })
+        .catch(failure => { if (active) setListError(errorText(failure)); });
+    }, query ? 120 : 0);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [initialId, query, listAttempt]);
 
   useEffect(() => {
     if (!boardId || !historyOpen) return;
@@ -251,11 +264,29 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     </p>}
     <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} />
   </section>;
-  if (!boards) return <p className="muted" role="status">{t.loading}</p>;
+  if (initialId) return <p className="muted" role="status">{t.loading}</p>;
   return <section>
-    {boards.length === 0 && <p className="muted">{es ? "Selecciona fotos en la biblioteca para crear un tablero." : "Select photos in the library to create a board."}</p>}
-    {boards.map(item => <p key={item.id}>
-      <a href={productionBoardPath(item.id)}>{item.title}</a>
-    </p>)}
+    <label className="production-board-search">
+      <span>{es ? "Buscar tablero" : "Find a board"}</span>
+      <input className="input" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+    </label>
+    {listError && <p className="error-text" role="alert">{listError}{" "}
+      <button className="btn" type="button" onClick={() => setListAttempt(attempt => attempt + 1)}>{t.albums_search_retry}</button>
+    </p>}
+    {!boards && !listError && <p className="muted" role="status">{t.loading}</p>}
+    {boards?.length === 0 && <p className="muted" role="status">{query.trim()
+      ? (es ? "No hay tableros que coincidan." : "No boards match your search.")
+      : <a href="/photos/">{es ? "Elegir fotos para crear un tablero" : "Choose photos to create a board"}</a>}
+    </p>}
+    {!!boards?.length && <ul className="production-board-list">
+      {boards.map(item => <li key={item.id}>
+        <a href={productionBoardPath(item.id)}>
+          {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true" />}
+          <span><strong>{item.title}</strong><br />
+            <span className="muted">{item.shot_count} {es ? (item.shot_count === 1 ? "toma" : "tomas") : (item.shot_count === 1 ? "shot" : "shots")}</span>
+          </span>
+        </a>
+      </li>)}
+    </ul>}
   </section>;
 }

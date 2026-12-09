@@ -955,3 +955,23 @@ def test_production_export_packages_a_saved_revision_with_original_bytes(client,
         for shot, photo in zip(manifest["shots"], reversed(photos), strict=True):
             assert package.read(shot["file"]) == Path(photo["path"]).read_bytes()
     assert client.post(route, params={"revision": saved["revision"]}).json() == response
+
+
+def test_production_list_filters_titles_and_uses_the_current_cover(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-boards"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    board = library.create_production_board("Selección de prueba", ids)
+    library.create_production_board("Other board", ids)
+    current = library.reorder_production_shots(board["id"], [board["shots"][1]["key"]])
+
+    found = client.get("/api/production", params={"q": " SELECCION "}).raise_for_status().json()
+    assert len(found) == 1 and found[0]["id"] == board["id"]
+    assert found[0]["shot_count"] == 2 and found[0]["cover_url"] == current["shots"][0]["preview_url"]
+    assert client.get(found[0]["cover_url"].removeprefix("/photos")).status_code == 200
+    assert client.get("/api/production", params={"q": "missing"}).json() == []

@@ -1371,9 +1371,15 @@
   },
   {
     "name": "photos_production_list",
-    "description": "List saved production boards. Keywords: production boards, tableros de producción.",
+    "description": "List saved production boards with shot counts and cover previews. Pass q to find titles.\nKeywords: production boards, search boards, tableros de producción, buscar tablero.\n",
     "inputSchema": {
-      "properties": {},
+      "properties": {
+        "q": {
+          "default": "",
+          "title": "Q",
+          "type": "string"
+        }
+      },
       "title": "photos_production_listArguments",
       "type": "object"
     },
