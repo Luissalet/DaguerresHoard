@@ -2007,19 +2007,40 @@ class Library(VideoMixin, EditsMixin):
             "uri": "hoard://kafka/document/" + quote(document_id, safe=""),
         }
 
-    def related_photo(self, photo_id: str) -> dict:
+    def _photo_reference(self, photo_id: str) -> dict:
         from pathlib import PureWindowsPath
 
+        row = self._resolve_photo(photo_id, None)
+        stem = PureWindowsPath(row["path"]).stem
+        title = stem.replace("_", " ").replace("-", " ").strip() or stem
+        keywords = self._load_edits(row["id"])["keywords"] or []
+        return {
+            "uri": f"hoard://daguerre/photo/{row['id']}",
+            "title": title,
+            "text": " ".join(filter(None, [row["caption"], *keywords])),
+        }
+
+    def related_photo(self, photo_id: str) -> dict:
         from .hoard_link import fam_related
 
-        row = self._resolve_photo(photo_id, None)
-        uri = f"hoard://daguerre/photo/{row['id']}"
-        title = PureWindowsPath(row["path"]).stem.replace("_", " ").replace("-", " ")
-        keywords = self._load_edits(row["id"])["keywords"] or []
-        text = " ".join([row["caption"] or "", *keywords])
         return fam_related.related(
-            uri=uri, title=title, text=text, scope={"sphere": "personal"}, exclude_app="daguerre", timeout_s=4,
+            **self._photo_reference(photo_id),
+            scope={"sphere": "personal"}, exclude_app="daguerre", timeout_s=4,
         )
+
+    def publish_photo(self, photo_id: str) -> dict:
+        from .hoard_link import fam_know
+
+        reference = self._photo_reference(photo_id)
+        result = fam_know.remember({
+            **reference,
+            "kind": "entity",
+            "scope": {"sphere": "personal"},
+            "by_app": "daguerre",
+            "source": {"uri": reference["uri"], "record_type": "photos"},
+            "meta": {"entity_type": "photo"},
+        }, timeout_s=5)
+        return {"uri": reference["uri"], "ok": result["ok"], "queued": result.get("queued", False)}
 
     def related_album(self, album_id: str) -> dict:
         from .hoard_link import fam_related

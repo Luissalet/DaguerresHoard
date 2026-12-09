@@ -465,3 +465,31 @@ def test_save_album_order_keeps_members_and_leaves_existing_cover(client, tmp_pa
     assert [row["id"] for row in result["photos"]] == [original[-1], *original[:-1]]
     assert result["cover_photo_id"] == original[0]
     assert client.get(f"/api/albums/{album_id}").json() == result
+
+
+def test_publish_photo_sends_searchable_text_and_stable_address(client, tmp_path, monkeypatch):
+    from daguerre_hoard.hoard_link import fam_know
+    from tests.test_library import _index_sync
+
+    source = make_image(tmp_path / "synthetic-publication" / "sample_harbor.jpg")
+    library = client.app.state.library
+    _index_sync(library, source.parent)
+    photo_id = library.list_photos()["results"][0]["id"]
+    library.set_photo_caption(photo_id, "Harbor crane")
+    library.set_edits(photo_id, {"keywords": ["Moon survey"]})
+    uri = f"hoard://daguerre/photo/{photo_id}"
+    sent = []
+
+    def remember(item, **options):
+        sent.append(item)
+        return {"ok": False, "queued": True}
+
+    monkeypatch.setattr(fam_know, "remember", remember)
+    result = client.post(f"/api/photos/{photo_id}/publication").raise_for_status().json()
+
+    assert result == {"uri": uri, "ok": False, "queued": True}
+    assert sent == [{
+        "uri": uri, "title": "sample harbor", "text": "Harbor crane Moon survey",
+        "scope": {"sphere": "personal"}, "by_app": "daguerre", "kind": "entity",
+        "source": {"uri": uri, "record_type": "photos"}, "meta": {"entity_type": "photo"},
+    }]

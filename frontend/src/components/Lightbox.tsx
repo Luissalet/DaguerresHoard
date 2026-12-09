@@ -13,6 +13,7 @@ import { frameAsPhoto, type Album, type Photo, type PhotoDetail, type VideoDetai
 import { useArrival } from "./use-arrival";
 import PhotoText from "./PhotoText";
 import PhotoArchive from "./PhotoArchive";
+import PhotoPublication from "./PhotoPublication";
 import CaptionEditor from "./CaptionEditor";
 import CopyFamilyAddress from "./CopyFamilyAddress";
 import FamilyRelated from "./FamilyRelated";
@@ -305,6 +306,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
             relatedRef.current?.scrollIntoView({ block: "nearest" });
           }}>{t === dict.es ? "Relacionado" : "Related"}</button>
         </div>}
+        {photoUri && <PhotoPublication key={photo.id} id={photo.id} t={t} />}
         <section className="side-section">
           <div className="side-label">{t.caption}</div>
           {d?.caption ? (

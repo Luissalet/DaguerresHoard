@@ -424,6 +424,15 @@ def photos_add_folder(path: str) -> list:
     return [_text(_call("photos_add_folder", {"path": path}))]
 
 
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_publish(photo_id: str) -> list:
+    """Publish a photo's family address, title, caption and keywords to central memory.
+    Returns the address and whether it was published or queued. Sends no image.
+    Keywords: publish photo, central memory, publicar foto, memoria central
+    """
+    return [_text(_call("photos_publish", {"photo_id": photo_id}))]
+
+
 @mcp.tool(annotations=ADDITIVE)
 def photos_album_order(album_id: str, photo_ids: list[str]) -> list:
     """Save the photo order of an album and return the updated album.

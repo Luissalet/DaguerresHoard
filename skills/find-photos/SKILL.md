@@ -100,6 +100,7 @@ En `photos_search`, usa `rating="4"` para cuatro estrellas o más, `rating="unra
     but does not apply: do not say they were applied.
 
 Para valorar varias fotos, usa `visual_photo_rate(photo_ids, rating)` y comprueba los identificadores de `failed`.
+Para publicar una foto en la memoria central, usa `photos_publish(photo_id)`. Publica su ficha de texto y la dirección que abre la foto.
 Para publicar un álbum en la memoria central, usa `visual_album_publish(album_id)`. Si `queued` es verdadero, informa de que la publicación sigue pendiente.
 
 ## Editable package imports

@@ -131,6 +131,8 @@ export const api = {
     request<PhotoDetail>(`/photos/api/photos/${encodeURIComponent(id)}/caption`, {
       method: "PUT", body: JSON.stringify({ caption }),
     }),
+  publishPhoto: (id: string) =>
+    post<{ uri: string; ok: boolean; queued: boolean }>("/photos/api/photos/" + encodeURIComponent(id) + "/publication"),
   filePhotoOriginal: (id: string) =>
     post<{ ok: boolean; uri?: string; created?: boolean }>(`/photos/api/photos/${encodeURIComponent(id)}/document`),
   addPhotoKeywords: (photo_ids: string[], keywords: string[]) =>

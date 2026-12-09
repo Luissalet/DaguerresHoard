@@ -892,6 +892,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return _strip_agent_urls(run(lambda: lib.album(body.name, body.photo_ids, created_by="agent"),
                    tool="photos_album", args=body.model_dump()))
 
+    @app.post("/api/agent/photos_publish", dependencies=agent_auth)
+    def agent_publish_photo(body: PhotoIdBody):
+        return run(lambda: lib.publish_photo(body.photo_id), tool="photos_publish", args=body.model_dump())
+
     @app.post("/api/agent/photos_album_order", dependencies=agent_auth)
     def agent_album_order(body: AgentAlbumOrderBody):
         return _strip_agent_urls(run(lambda: lib.set_album_order(body.album_id, body.photo_ids),
@@ -931,6 +935,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/photos/{photo_id}/document")
     def file_original(photo_id: str):
         return run(lambda: lib.file_photo_original(photo_id))
+
+    @app.post("/api/photos/{photo_id}/publication")
+    def publish_photo(photo_id: str):
+        return run(lambda: lib.publish_photo(photo_id))
 
     @app.post("/api/photos/{photo_id}/ocr")
     def read_photo_text(photo_id: str, lang: str = "es"):

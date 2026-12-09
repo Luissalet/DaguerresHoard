@@ -1278,6 +1278,29 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "photos_publish",
+      "description": "Publish a photo's family address, title, caption and keywords to central memory.\nReturns the address and whether it was published or queued. Sends no image.\nKeywords: publish photo, central memory, publicar foto, memoria central\n",
+      "inputSchema": {
+        "properties": {
+          "photo_id": {
+            "title": "Photo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo_id"
+        ],
+        "title": "photos_publishArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     }
   ],
   "vector": [
