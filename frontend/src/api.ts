@@ -177,7 +177,8 @@ export const api = {
     request<Album>(`/photos/api/albums/${encodeURIComponent(id)}/cover`, {
       method: "PUT", body: JSON.stringify({ photo_id: photoId }),
     }),
-  importDocument: (uri: string) => post<{ job_id: string }>("/photos/api/albums/document-import", { uri }),
+  importDocument: (uri: string, album_id?: string) =>
+    post<{ job_id: string }>("/photos/api/albums/document-import", { uri, album_id }),
   listAlbums: (query = "", signal?: AbortSignal) =>
     request<Album[]>(query ? `/photos/api/albums?${qs({ q: query })}` : "/photos/api/albums", { signal }),
   getAlbum: (id: string) => request<Album>(`/photos/api/albums/${id}`),

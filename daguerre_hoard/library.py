@@ -22,7 +22,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from . import db as dbmod
 from .backend import Backend
@@ -1829,6 +1829,11 @@ class Library(VideoMixin, EditsMixin):
                 "SELECT ?, photo_id, added_at, position FROM album_photos WHERE album_id = ?",
                 (album_id, source_id),
             )
+            c.execute(
+                "INSERT INTO album_documents(album_id, uri, title) "
+                "SELECT ?, uri, title FROM album_documents WHERE album_id = ? ORDER BY rowid",
+                (album_id, source_id),
+            )
         return self.get_album(album_id)
 
     def rename_album(self, album_id: str, name: str) -> dict:
@@ -1853,11 +1858,15 @@ class Library(VideoMixin, EditsMixin):
             first = dict.fromkeys(photo_id for photo_id in photo_ids if photo_id in existing)
             if first:
                 ordered = first | existing
-                c.executemany(
-                    "UPDATE album_photos SET position = ? WHERE album_id = ? AND photo_id = ?",
-                    ((position, album_id, photo_id) for position, photo_id in enumerate(ordered)),
-                )
+                self._save_album_positions(c, album_id, ordered)
         return self.get_album(album_id)
+
+    @staticmethod
+    def _save_album_positions(conn: sqlite3.Connection, album_id: str, photo_ids: Iterable[str]) -> None:
+        conn.executemany(
+            "UPDATE album_photos SET position = ? WHERE album_id = ? AND photo_id = ?",
+            ((position, album_id, photo_id) for position, photo_id in enumerate(photo_ids)),
+        )
 
     def set_album_cover(self, album_id: str, photo_id: str | None) -> dict:
         with self.conn as c:
@@ -1916,24 +1925,27 @@ class Library(VideoMixin, EditsMixin):
         uri = "hoard://daguerre/album/" + quote(row["id"], safe="")
         return {"uri": uri, "title": row["name"]}
 
-    def start_document_import(self, uri: str) -> str:
+    def start_document_import(self, uri: str, album_id: str | None = None) -> str:
         from .hoard_link import fam_open
+
+        if album_id is not None:
+            self.album_reference(album_id)
 
         target = fam_open.parse(uri)
         if not target or target["app"] != "kafka" or target["kind"] != "document" or not target["id"]:
             raise ValidationError("Use a Kafka document address.")
         locator = target["locator"] or ""
         pages = locator.removeprefix("page:") if locator.startswith("page:") else ""
-        return self.jobs.start("document_import", lambda handle: self._import_document_pages(target, pages, handle))
+        return self.jobs.start("document_import", lambda handle: self._import_document_pages(target, pages, handle, album_id))
 
-    def _import_document_pages(self, target: dict, pages: str, handle: JobHandle) -> None:
+    def _import_document_pages(self, target: dict, pages: str, handle: JobHandle, album_id: str | None = None) -> None:
         from .hoard_link import fam_docs
         from .hoard_link.atomic import write_bytes_atomic
 
         uri = target["uri"]
-        album_id = hashlib.sha256(f"document-import:{uri}".encode()).hexdigest()[:32]
+        document_id = hashlib.sha256(f"document-import:{uri}".encode()).hexdigest()[:32]
         root = self.settings.data_dir / "document-pages"
-        destination = root / album_id
+        destination = root / document_id
         images: list[Path] = []
         handle.progress(0.0, "rendering document pages")
         result = fam_docs.pdf_to_images(target["id"], pages=pages)
@@ -1945,6 +1957,7 @@ class Library(VideoMixin, EditsMixin):
         if not rendered:
             raise RuntimeError("No rendered pages were received from the document service.")
         title = re.sub(r"_p[0-9]+$", "", rendered[0].stem).replace("_", " ")
+        title = " ".join(title.split())[:100] or "PDF"
         destination.mkdir(parents=True, exist_ok=True)
         for image in rendered:
             page = re.search(r"_p([0-9]+)$", image.stem)
@@ -1958,17 +1971,35 @@ class Library(VideoMixin, EditsMixin):
         root_id = self.add_root(str(root))["id"]
         self._run_index(root_id, handle)
         c = self.conn
-        indexed = [c.execute("SELECT id FROM photos WHERE path = ? AND missing = 0", (str(path),)).fetchone() for path in images]
+        indexed = [c.execute("SELECT id FROM photos WHERE path = ? AND missing = 0", (str(path),)).fetchone()
+                   for path in sorted(images)]
         photo_ids = [row["id"] for row in indexed if row]
         if not photo_ids:
             raise RuntimeError("The rendered pages could not be indexed.")
         with c:
-            c.execute(
-                "INSERT OR IGNORE INTO albums(id, name, created_at, created_by, source_uri) VALUES (?, ?, ?, 'user', ?)",
-                (album_id, " ".join(title.split())[:100] or "PDF", _now(), uri),
-            )
+            c.execute("BEGIN IMMEDIATE")
+            existing_ids = None
+            if album_id is None:
+                album_id = document_id
+                c.execute(
+                    "INSERT OR IGNORE INTO albums(id, name, created_at, created_by, source_uri) VALUES (?, ?, ?, 'user', ?)",
+                    (album_id, title, _now(), uri),
+                )
+            else:
+                album = c.execute("SELECT source_uri FROM albums WHERE id = ?", (album_id,)).fetchone()
+                if album is None:
+                    raise NotFoundError("Album not found.")
+                existing_ids = [row["id"] for row in self._album_photo_rows(album_id, album["source_uri"])]
+
             c.executemany("INSERT OR IGNORE INTO album_photos(album_id, photo_id, added_at) VALUES (?, ?, ?)",
                           [(album_id, photo_id, _now()) for photo_id in photo_ids])
+            if existing_ids is not None:
+                self._save_album_positions(c, album_id, dict.fromkeys([*existing_ids, *photo_ids]))
+            c.execute(
+                "INSERT INTO album_documents(album_id, uri, title) VALUES (?, ?, ?) "
+                "ON CONFLICT(album_id, uri) DO UPDATE SET title = excluded.title",
+                (album_id, uri, title),
+            )
         handle.set_stats({"album_id": album_id, "pages": len(images), "indexed": len(photo_ids)})
 
     def file_selection_pdf(self, photo_ids: list[str], title: str) -> dict:
@@ -2129,8 +2160,16 @@ class Library(VideoMixin, EditsMixin):
             "photo_count": len(photos),
             "photos": [self._public(p) for p in shown],
         }
+        documents = [dict(document) for document in self.conn.execute(
+            "SELECT uri, title FROM album_documents WHERE album_id = ? ORDER BY rowid",
+            (album_id,),
+        )]
         if row["source_uri"]:
             out["source_uri"] = row["source_uri"]
+            if not any(document["uri"] == row["source_uri"] for document in documents):
+                documents.insert(0, {"uri": row["source_uri"], "title": ""})
+        if documents:
+            out["source_documents"] = documents
         if row["cover_photo_id"]:
             out["cover_photo_id"] = row["cover_photo_id"]
         if limit is not None:

@@ -66,7 +66,7 @@ TOOLS = [
         {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
          'rating': {'type': ['integer', 'null'], 'minimum': -1, 'maximum': 5}}, ['photo_ids', 'rating']),
     tool('visual_document_import', 'Render a Kafka PDF from its family address and index the pages into an album. A page fragment imports only that page. Returns a job ID. Keywords: import PDF, document pages, importar PDF, páginas',
-        {'uri': {'type': 'string'}}, ['uri']),
+        {'uri': {'type': 'string'}, 'album_id': {'type': 'string', 'description': 'Append pages to this existing album.'}}, ['uri']),
     tool('visual_document_import_status', 'Read an import job receipt. A completed receipt contains the album ID and page counts. Keywords: import status, album, estado importación',
         {'job_id': {'type': 'string'}}, ['job_id'], read=True),
     tool('visual_albums_find', 'Find albums by part of their name, ignoring accents and case. Omit q to list all albums. Keywords: find albums, buscar álbumes',
@@ -218,17 +218,17 @@ class Studio:
             module = self.modules['photos']
             return await module.work(lambda: module.app.state.library.rate_photos(args['photo_ids'], args['rating']))
         if name in ('visual_document_import', 'visual_document_import_status'):
-            from .library import ValidationError
+            from .library import NotFoundError, ValidationError
 
             module = self.modules['photos']
             def document_import():
                 library = module.app.state.library
                 if name == 'visual_document_import':
-                    return {'job_id': library.start_document_import(args['uri'])}
+                    return {'job_id': library.start_document_import(args['uri'], args.get('album_id'))}
                 return library.jobs.get(args['job_id']) or {'status': 'not_found'}
             try:
                 return await module.work(document_import)
-            except ValidationError as error:
+            except (NotFoundError, ValidationError) as error:
                 raise ValueError(str(error)) from None
         if name == 'visual_albums_find':
             module = self.modules['photos']

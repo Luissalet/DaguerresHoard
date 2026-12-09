@@ -91,6 +91,13 @@ CREATE TABLE IF NOT EXISTS album_photos (
     PRIMARY KEY (album_id, photo_id)
 );
 
+CREATE TABLE IF NOT EXISTS album_documents (
+    album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    uri TEXT NOT NULL,
+    title TEXT NOT NULL,
+    PRIMARY KEY (album_id, uri)
+);
+
 CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,

@@ -208,9 +208,17 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     }
   }
 
+  const sources = openAlbum?.source_documents;
+  const hasSources = Boolean(sources?.length);
   useEffect(() => {
-    if (openAlbum?.source_uri) loadScript("uri-links");
-  }, [openAlbum?.source_uri]);
+    if (hasSources) loadScript("uri-links");
+  }, [hasSources]);
+
+  function onDocumentImported(id: string, indexed: number, pages: number) {
+    setImportReceipt({ id, indexed, pages });
+    void openDetail({ id });
+    refresh();
+  }
 
   if (arrivalPending) return <p className="muted" role="status">{t.loading}</p>;
 
@@ -305,13 +313,19 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
           {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
         </span>}
-        {importReceipt?.id === openAlbum.id && importReceipt.indexed < importReceipt.pages && (
+        {importReceipt?.id === openAlbum.id && (
           <p className="muted small" role="status">{es
             ? `Se han importado ${importReceipt.indexed} de ${importReceipt.pages} páginas.`
             : `Imported ${importReceipt.indexed} of ${importReceipt.pages} pages.`}</p>
         )}
-        {openAlbum.source_uri && createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
-          <a href={openAlbum.source_uri}>{es ? "Abrir PDF de origen en Kafka" : "Open source PDF in Kafka"}</a>)}
+        {hasSources && <div className="toolbar">
+          {sources?.map(document => createElement("hoard-links", {
+            key: document.uri, endpoint: FAMILY + "/open", lang: es ? "es" : "en",
+          }, <a href={document.uri}>
+            {es ? "Abrir PDF de origen en Kafka" : "Open source PDF in Kafka"}
+            {sources.length > 1 && document.title && " · " + document.title}
+          </a>))}
+        </div>}
         {selecting && selected.size > 0 && <SelectionExport
           photos={[...selected].flatMap(id => { const photo = photos.find(item => item.id === id); return photo ? [photo] : []; })}
           t={t} initialTitle={openAlbum.name} />}
@@ -336,6 +350,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             onToggleSelect={choosingCover ? id => void saveCover(id) : toggleSelect}
           />
         )}
+        <DocumentImport key={openAlbum.id} t={t} albumId={openAlbum.id} onImported={onDocumentImported} />
         <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />
         <FamilyRelated key={`related-${openAlbum.id}`} uri={familyAddress("album", openAlbum.id)} title={openAlbum.name} t={t} />
         {openIndex !== null && photos.length > 0 && (
@@ -372,10 +387,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
       </form>
       {error && <p className="error-text">{error}</p>}
 
-      <DocumentImport t={t} onImported={(id, indexed, pages) => {
-        setImportReceipt({ id, indexed, pages });
-        void openDetail({ id });
-      }} />
+      <DocumentImport t={t} onImported={onDocumentImported} />
 
       <div className="toolbar">
         <input

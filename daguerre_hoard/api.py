@@ -66,6 +66,7 @@ class AlbumCoverBody(BaseModel):
 
 class DocumentImportBody(BaseModel):
     uri: str
+    album_id: str | None = None
 
 
 class CaptionTextBody(BaseModel):
@@ -582,7 +583,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     # -- albums ---------------------------------------------------------- #
     @app.post("/api/albums/document-import")
     def import_document(body: DocumentImportBody):
-        return {"job_id": run(lambda: lib.start_document_import(body.uri))}
+        return {"job_id": run(lambda: lib.start_document_import(body.uri, body.album_id))}
 
     @app.put("/api/albums/{album_id}/order")
     def set_album_order(album_id: str, body: AlbumOrderBody):

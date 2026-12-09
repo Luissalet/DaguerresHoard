@@ -77,7 +77,7 @@ Para nombres de archivo, descripciones o palabras clave, usa `photos_search(text
 
 Cuando el usuario dicta o corrige una descripción, usa `visual_photo_set_caption(photo_id, caption)`. La búsqueda usa la descripción guardada.
 
-Para traer páginas de un PDF de Kafka, usa `visual_document_import(uri)` y consulta `visual_document_import_status(job_id)` hasta tener el álbum. Si la dirección contiene una página, solo se importa esa página.
+Para traer páginas de un PDF de Kafka, usa `visual_document_import(uri, album_id?)`. Si indicas el álbum, las páginas se añaden al final con su enlace de origen. Consulta `visual_document_import_status(job_id)` hasta tener el álbum. Si la dirección contiene una página, solo se importa esa página.
 
 Para duplicar un álbum, usa `photos_album_copy(album_id, name)`. La copia tiene su propio identificador y conserva el orden y las referencias de origen.
 

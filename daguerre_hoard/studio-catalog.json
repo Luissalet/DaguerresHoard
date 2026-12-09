@@ -4034,6 +4034,10 @@
         "properties": {
           "uri": {
             "type": "string"
+          },
+          "album_id": {
+            "type": "string",
+            "description": "Append pages to this existing album."
           }
         },
         "required": [

@@ -43,7 +43,7 @@ Interface actions use separate routes.
 
 - `visual_photo_file_original(photo_id)` archiva el original en Kafka y devuelve la dirección del documento.
 
-- `visual_document_import(uri)` importa páginas de un PDF de Kafka. Consulta `visual_document_import_status(job_id)` para recuperar el álbum y los recuentos de páginas.
+- `visual_document_import(uri, album_id?)` importa páginas de un PDF de Kafka. Indica el álbum para añadirlas al final de uno existente. Consulta `visual_document_import_status(job_id)` para recuperar el álbum y los recuentos de páginas.
 
 - `visual_photo_related(photo_id)` busca referencias en otras apps a partir de los metadatos de texto de la foto.
 

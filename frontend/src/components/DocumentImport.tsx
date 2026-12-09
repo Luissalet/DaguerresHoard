@@ -3,7 +3,11 @@ import { api } from "../api";
 import { dict, type Dict } from "../i18n";
 import "./selection-album.css";
 
-export default function DocumentImport({ t, onImported }: { t: Dict; onImported: (id: string, indexed: number, pages: number) => void }) {
+export default function DocumentImport({ t, albumId, onImported }: {
+  t: Dict;
+  albumId?: string;
+  onImported: (id: string, indexed: number, pages: number) => void;
+}) {
   const es = t === dict.es;
   const [uri, setUri] = useState("");
   const [jobId, setJobId] = useState("");
@@ -46,7 +50,7 @@ export default function DocumentImport({ t, onImported }: { t: Dict; onImported:
     setStarting(true);
     setError(false);
     try {
-      const result = await api.importDocument(uri.trim());
+      const result = await api.importDocument(uri.trim(), albumId);
       setJobId(result.job_id);
     } catch {
       setError(true);
@@ -56,7 +60,9 @@ export default function DocumentImport({ t, onImported }: { t: Dict; onImported:
   }
 
   return <details className="selection-album">
-    <summary>{es ? "Importar PDF de Kafka" : "Import PDF from Kafka"}</summary>
+    <summary>{albumId
+      ? (es ? "Importar PDF de Kafka a este álbum" : "Import Kafka PDF into this album")
+      : (es ? "Importar PDF de Kafka" : "Import PDF from Kafka")}</summary>
     <form className="selection-album__form" onSubmit={start}>
       <label>
         <span>{es ? "Dirección del documento" : "Document address"}</span>

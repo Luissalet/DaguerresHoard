@@ -537,3 +537,37 @@ def test_duplicate_album_retains_order_and_has_independent_membership(client, tm
     assert [row["id"] for row in copy["photos"]] == ids
     library.remove_from_album(copy["id"], [ids[0]])
     assert [row["id"] for row in library.get_album(source_id)["photos"]] == ids
+
+
+def test_import_document_appends_pages_and_keeps_source_links(client, tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from daguerre_hoard.hoard_link import fam_docs
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    original = make_image(tmp_path / "synthetic-album" / "sample.jpg")
+    _index_sync(library, original.parent)
+    photo_id = library.list_photos()["results"][0]["id"]
+    existing = library.album("Sample folio", [photo_id])
+    album_id = existing["id"]
+
+    def render(document_id, **options):
+        pages = [make_image(tmp_path / "rendered" / f"{document_id}_p{n}.png", fmt="PNG") for n in (1, 2)]
+        return {"ok": True, "paths": [str(path) for path in reversed(pages)], "pages": 2}
+
+    monkeypatch.setattr(fam_docs, "pdf_to_images", render)
+    addresses = ["hoard://kafka/document/sample-one", "hoard://kafka/document/sample-two"]
+    for uri in [*addresses, addresses[0]]:
+        receipt = client.post("/api/albums/document-import", json={
+            "uri": uri, "album_id": album_id,
+        }).raise_for_status().json()
+        job = _wait_job(client, receipt["job_id"])
+        assert job["stats"]["album_id"] == album_id
+
+    result = client.get(f"/api/albums/{album_id}").raise_for_status().json()
+    assert [row["uri"] for row in result["source_documents"]] == addresses
+    assert result["photos"][0]["id"] == photo_id
+    assert [Path(row["path"]).name for row in result["photos"][1:]] == [
+        "page-00000001.png", "page-00000002.png", "page-00000001.png", "page-00000002.png",
+    ]
