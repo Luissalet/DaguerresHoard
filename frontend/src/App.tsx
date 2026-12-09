@@ -54,6 +54,21 @@ export default function App() {
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [linkedPhoto,setLinkedPhoto] = useState<PhotoDetail | null>(null);
   useEffect(()=>{const id=new URLSearchParams(location.search).get('photo');if(id)api.getPhoto(id).then(setLinkedPhoto).catch(()=>{});},[]);
+  // ?album=<id> and ?place=<key> open that album or place (where the family's hoard://daguerre/album|place links land).
+  const [linkedAlbum] = useState<string | null>(() => new URLSearchParams(location.search).get("album"));
+  const [linkedCity, setLinkedCity] = useState<string | null>(null);
+  useEffect(() => {
+    if (linkedAlbum) setPage("albums");
+    const key = new URLSearchParams(location.search).get("place");
+    if (!key) return;
+    api
+      .placeByKey(key)
+      .then((place) => {
+        setLinkedCity(place.open);
+        setPage("places");
+      })
+      .catch(() => setPage("places"));
+  }, [linkedAlbum]);
   const [platformIsWindows] = useState(() => navigator.userAgent.toLowerCase().includes("windows"));
 
   const t = dict[lang];
@@ -160,9 +175,15 @@ export default function App() {
           {page === "duplicates" && <DuplicatesPage t={t} platformIsWindows={platformIsWindows} />}
           {page === "timeline" && <TimelinePage t={t} platformIsWindows={platformIsWindows} />}
           {page === "places" && (
-            <PlacesPage t={t} platformIsWindows={platformIsWindows} onOpenSettings={() => setPage("settings")} />
+            <PlacesPage
+              key={linkedCity ?? ""}
+              t={t}
+              platformIsWindows={platformIsWindows}
+              onOpenSettings={() => setPage("settings")}
+              initialCity={linkedCity}
+            />
           )}
-          {page === "albums" && <AlbumsPage t={t} platformIsWindows={platformIsWindows} />}
+          {page === "albums" && <AlbumsPage t={t} platformIsWindows={platformIsWindows} initialAlbumId={linkedAlbum} />}
           {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}
           {page === "activity" && <ActivityPage t={t} />}

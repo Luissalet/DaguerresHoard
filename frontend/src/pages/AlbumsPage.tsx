@@ -11,9 +11,11 @@ import type { Album } from "../types";
 interface Props {
   t: Dict;
   platformIsWindows: boolean;
+  /** An album to open at once (the page was reached through ?album=<id>). */
+  initialAlbumId?: string | null;
 }
 
-export default function AlbumsPage({ t, platformIsWindows }: Props) {
+export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Props) {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [openAlbum, setOpenAlbum] = useState<Album | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -35,6 +37,13 @@ export default function AlbumsPage({ t, platformIsWindows }: Props) {
   }
 
   useEffect(refresh, []);
+  useEffect(() => {
+    if (!initialAlbumId) return;
+    api
+      .getAlbum(initialAlbumId)
+      .then(setOpenAlbum)
+      .catch((e) => setError(errorText(e)));
+  }, [initialAlbumId]);
 
   // The shared assistant panel: the open album, a reload in place when it finishes a turn, and the new-album form.
   useCopilotOpen("album", openAlbum ? openAlbum.id : null, openAlbum?.id ?? "");

@@ -83,6 +83,20 @@
     "optional_env": []
   },
   "x-family": {
+    "open": [
+      {
+        "uri": "hoard://daguerre/photo/{id}",
+        "path": "/photos/?photo={id}"
+      },
+      {
+        "uri": "hoard://daguerre/album/{id}",
+        "path": "/photos/?album={id}"
+      },
+      {
+        "uri": "hoard://daguerre/place/{id}",
+        "path": "/photos/?place={id}"
+      }
+    ],
     "isolated_instance": {
       "argv": [
         "-I",

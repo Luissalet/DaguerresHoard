@@ -112,6 +112,10 @@ export const api = {
       approximate_count: number;
       note?: string;
     }>("/photos/api/places"),
+  placeByKey: (key: string) =>
+    request<{ key: string; city: string | null; region: string | null; country: string | null; label: string; open: string | null; count: number }>(
+      `/photos/api/places/by-key/${encodeURIComponent(key)}`,
+    ),
   listPhotos: (params: Params) => request<PhotoListResult>(`/photos/api/photos?${qs(params)}`),
   getPhoto: (id: string) => request<PhotoDetail>(`/photos/api/photos/${id}`),
   caption: (id: string) => post<PhotoDetail>(`/photos/api/photos/${id}/caption`),

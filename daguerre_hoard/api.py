@@ -350,6 +350,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def places():
         return lib.places()
 
+    @app.get("/api/places/by-key/{key}")
+    def place_by_key(key: str):
+        # hoard://daguerre/place/<key> (the id the family memory gives a place) -> the group the Places page opens.
+        return run(lambda: lib.place_by_key(key))
+
     @app.get("/api/photos")
     def list_photos(
         limit: int = 60,

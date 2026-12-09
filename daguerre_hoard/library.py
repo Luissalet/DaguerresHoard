@@ -1614,6 +1614,35 @@ class Library(VideoMixin, EditsMixin):
             )
         return out
 
+    def place_by_key(self, key: str) -> dict:
+        """The place behind `hoard://daguerre/place/<key>`.
+
+        The family memory files each distinct (city, region, country) of the photos as one place whose id is the
+        SHA-256 of that triple written as a JSON list. The same triples are rebuilt here, so the id opens the group
+        the Places page shows for it (`open`: the city a neighbourhood belongs to, else the city itself; None for a
+        place known only by its country, which has no page of its own)."""
+        import hashlib
+
+        key = str(key or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", key):
+            raise NotFoundError(f"no such place: {key[:80]}")
+        rows = self.conn.execute(
+            "SELECT city, region, country, COUNT(*) c FROM ("
+            "SELECT NULLIF(trim(city), '') AS city,"
+            " CASE WHEN NULLIF(trim(city), '') IS NOT NULL THEN NULLIF(trim(region), '') END AS region,"
+            " NULLIF(trim(country), '') AS country FROM photos WHERE missing = 0 AND video_id IS NULL"
+            " AND (NULLIF(trim(city), '') IS NOT NULL OR NULLIF(trim(country), '') IS NOT NULL)"
+            ") GROUP BY city, region, country"
+        ).fetchall()
+        for r in rows:
+            triple = [r["city"], r["region"], r["country"]]
+            data = json.dumps(triple, ensure_ascii=False, sort_keys=True, allow_nan=False)
+            if hashlib.sha256(data.encode("utf-8")).hexdigest() == key:
+                return {"key": key, "city": r["city"], "region": r["region"], "country": r["country"],
+                        "label": ", ".join(dict.fromkeys(part for part in triple if part)),
+                        "open": r["region"] or r["city"], "count": r["c"]}
+        raise NotFoundError(f"no such place: {key}")
+
     def library_status(self, compact: bool = False) -> dict:
         c = self.conn
         total = c.execute("SELECT COUNT(*) c FROM photos WHERE missing = 0 AND video_id IS NULL").fetchone()["c"]
