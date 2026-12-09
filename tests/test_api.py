@@ -714,3 +714,24 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     assert original_use["revision"] == board["revision"]
     assert original_use["shots"][1]["source"] == old_shot["source"]
     assert original_use["shots"][1]["key"] == replacement["shots"][1]["key"]
+
+
+def test_append_production_photos_preserves_prior_revision_and_shot_order(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-append"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    library.set_photo_caption(ids[2], "Sample caption")
+    original = library.create_production_board("Sample board", [ids[1]])
+    route = f"/api/production/{original['id']}"
+    updated = client.post(route + "/shots", json={"photo_ids": [ids[2], ids[0]]}).raise_for_status().json()
+
+    assert updated["revision"] != original["revision"]
+    assert updated["shots"][0]["key"] == original["shots"][0]["key"]
+    assert [shot["source"]["uri"].rsplit("/", 1)[1] for shot in updated["shots"]] == [ids[1], ids[2], ids[0]]
+    assert updated["shots"][1]["caption"] == "Sample caption"
+    assert client.get(route, params={"revision": original["revision"]}).json() == original

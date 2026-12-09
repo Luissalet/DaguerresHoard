@@ -114,9 +114,16 @@ class ProductionDeliveryBody(DeliveryReceiptBody):
     board_id: str
 
 
-class ProductionBoardBody(BaseModel):
-    title: str
+class ProductionPhotosBody(BaseModel):
     photo_ids: list[str]
+
+
+class AgentProductionAppendBody(ProductionPhotosBody):
+    board_id: str
+
+
+class ProductionBoardBody(ProductionPhotosBody):
+    title: str
 
 
 class ProductionBoardRef(BaseModel):
@@ -721,6 +728,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def get_production_board(board_id: str, revision: str | None = None):
         return run(lambda: lib.get_production_board(board_id, revision))
 
+    @app.post("/api/production/{board_id}/shots")
+    def append_production_photos(board_id: str, body: ProductionPhotosBody):
+        return run(lambda: lib.append_production_photos(board_id, body.photo_ids))
+
     @app.patch("/api/production/{board_id}/shots/{key}")
     def update_production_shot(board_id: str, key: str, body: ProductionShotBody):
         return run(lambda: lib.update_production_shot(board_id, key, **body.model_dump()))
@@ -1086,6 +1097,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_create_production(body: ProductionBoardBody):
         return run(lambda: lib.create_production_board(body.title, body.photo_ids),
                    tool="photos_production_create", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_append", dependencies=agent_auth)
+    def agent_append_production(body: AgentProductionAppendBody):
+        return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids),
+                   tool="photos_production_append", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_get", dependencies=agent_auth)
     def agent_get_production(body: ProductionBoardRef):

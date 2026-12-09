@@ -183,6 +183,8 @@ export const api = {
   getProduction: (id: string) => request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id)),
   createProduction: (title: string, photo_ids: string[]) =>
     post<ProductionBoard>("/photos/api/production", { title, photo_ids }),
+  appendProductionPhotos: (id: string, photo_ids: string[]) =>
+    post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots", { photo_ids }),
   updateShot: (id: string, key: string, patch: { photo_id?: string; caption?: string; duration_ms?: number }) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key),
       { method: "PATCH", body: JSON.stringify(patch) }),

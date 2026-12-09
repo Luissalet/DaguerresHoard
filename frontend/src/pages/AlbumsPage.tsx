@@ -10,6 +10,7 @@ import FamilyRelated from "../components/FamilyRelated";
 import { FAMILY, familyAddress, loadScript } from "../components/family-links";
 import DocumentImport from "../components/DocumentImport";
 import SelectionExport from "../components/SelectionExport";
+import ProductionSelection from "../components/ProductionSelection";
 import { dict, type Dict } from "../i18n";
 import { useArrival } from "../components/use-arrival";
 import type { Album } from "../types";
@@ -42,6 +43,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   // say the owner can.
   const [importReceipt, setImportReceipt] = useState<{ id: string; indexed: number; pages: number } | null>(null);
   const [ordering, setOrdering] = useState(false);
+  const [productionAlbum, setProductionAlbum] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState<{ action: "rename" | "copy"; value: string } | null>(null);
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -225,6 +227,11 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
 
   if (openAlbum) {
     const photos = openAlbum.photos ?? [];
+    const selectedPhotos = [...selected].flatMap(id => {
+      const photo = photos.find(item => item.id === id);
+      return photo ? [photo] : [];
+    });
+    const productionPhotos = (selecting ? selectedPhotos : photos).filter(photo => !photo.video_id);
     return (
       <div>
         <div className="toolbar">
@@ -328,8 +335,12 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           </a>))}
         </div>}
         {selecting && selected.size > 0 && <SelectionExport
-          photos={[...selected].flatMap(id => { const photo = photos.find(item => item.id === id); return photo ? [photo] : []; })}
-          t={t} initialTitle={openAlbum.name} />}
+          photos={selectedPhotos} t={t} initialTitle={openAlbum.name} />}
+        {!ordering && !choosingCover && productionPhotos.length > 0 && <details className="selection-album"
+          key={"production-" + openAlbum.id} onToggle={event => setProductionAlbum(event.currentTarget.open ? openAlbum.id : null)}>
+          <summary>{es ? "Preparar para producción" : "Prepare for production"}</summary>
+          {productionAlbum === openAlbum.id && <ProductionSelection photos={productionPhotos} t={t} initialTitle={openAlbum.name} />}
+        </details>}
         {choosingCover && <p className="muted small" role="status">{es ? "Pulsa una foto para usarla de portada." : "Select a photo to use it as the cover."}</p>}
         {coverNotice === "saved" && <p className="muted small" role="status">{es ? "Portada actualizada." : "Cover updated."}</p>}
         {coverNotice === "error" && <p className="error-text small" role="alert">{es ? "No se ha podido cambiar la portada." : "Could not update the cover."}</p>}

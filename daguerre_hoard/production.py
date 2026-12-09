@@ -92,20 +92,32 @@ class ProductionMixin:
         )
         conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (revision, board_id))
 
-    def create_production_board(self, title: str, photo_ids: list[str]) -> dict:
+    def _capture_production_shots(self, photo_ids: list[str]) -> list[dict]:
         from .library import ValidationError
 
         if not photo_ids:
             raise ValidationError("Select at least one photo.")
-        shots = [
+        return [
             {"key": uuid.uuid4().hex, "duration_ms": 2000, **self._production_original(photo_id)}
             for photo_id in photo_ids
         ]
+
+    def create_production_board(self, title: str, photo_ids: list[str]) -> dict:
+        shots = self._capture_production_shots(photo_ids)
         board_id = uuid.uuid4().hex
         with self.conn as conn:
             conn.execute("INSERT INTO production_boards(id, title, revision) VALUES (?, ?, '')",
                          (board_id, title.strip() or "Photo selection"))
             self._save_production_version(conn, board_id, shots)
+        return self.get_production_board(board_id)
+
+    def append_production_photos(self, board_id: str, photo_ids: list[str]) -> dict:
+        self._read_production_board(board_id)
+        additions = self._capture_production_shots(photo_ids)
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            board = self._read_production_board(board_id)
+            self._save_production_version(conn, board_id, [*board["shots"], *additions])
         return self.get_production_board(board_id)
 
     def update_production_shot(self, board_id: str, key: str, *, photo_id: str | None = None,

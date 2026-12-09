@@ -507,6 +507,14 @@ def photos_production_create(title: str, photo_ids: list[str]) -> list:
     return [_text(_call("photos_production_create", {"title": title, "photo_ids": photo_ids}))]
 
 
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_append(board_id: str, photo_ids: list[str]) -> list:
+    """Append indexed photos to a board in the supplied order and return its new revision.
+    Existing shots keep their keys and positions. Keywords: append production photos, añadir fotos al tablero.
+    """
+    return [_text(_call("photos_production_append", {"board_id": board_id, "photo_ids": photo_ids}))]
+
+
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_get(board_id: str, revision: str | None = None) -> list:
     """Read the current or a retained board revision, including stable shot keys.

@@ -1807,5 +1807,36 @@
       "idempotentHint": true,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "photos_production_append",
+    "description": "Append indexed photos to a board in the supplied order and return its new revision.\nExisting shots keep their keys and positions. Keywords: append production photos, añadir fotos al tablero.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        },
+        "photo_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Photo Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "board_id",
+        "photo_ids"
+      ],
+      "title": "photos_production_appendArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
   }
 ]
