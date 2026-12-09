@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+from pathlib import Path
 from urllib.parse import quote
 
 from .hoard_link import fam_open
@@ -57,15 +58,8 @@ class ProductionSendMixin:
             "scope": {"sphere": item.get("sphere") or "personal", "project": item["id"]},
         } for item in result["projects"]]
 
-    def _upload_shot(self, shot: dict, project_id: str) -> dict:
-        source_revision = shot["source"]["revision"]
-        arguments = {
-            "project_id": project_id,
-            "upload_id": fingerprint([project_id, source_revision, shot["name"]]),
-            "name": shot["name"],
-            "size": shot["size_bytes"],
-        }
-        original = self.settings.data_dir / "production-originals" / shot["original"]
+    def _upload_production_file(self, project_id: str, original: Path, name: str, upload_id: str, size: int) -> dict:
+        arguments = {"project_id": project_id, "upload_id": upload_id, "name": name, "size": size}
         offset = 0
         with original.open("rb") as stream:
             while chunk := stream.read(UPLOAD_CHUNK):
@@ -74,12 +68,25 @@ class ProductionSendMixin:
                 })
                 file = result.get("file")
                 if file:
-                    return {
-                        "file": {"uri": file["uri"], "revision": str(file["revision"])},
-                        "mime": shot["mime"], "size_bytes": shot["size_bytes"], "sha256": source_revision,
-                    }
+                    return {"uri": file["uri"], "revision": str(file["revision"])}
                 offset += len(chunk)
         raise DeliveryError("atlas_upload_incomplete")
+
+    def _upload_shot(self, shot: dict, project_id: str) -> dict:
+        source_revision = shot["source"]["revision"]
+        original = self.settings.data_dir / "production-originals" / shot["original"]
+        upload_id = fingerprint([project_id, source_revision, shot["name"]])
+        file = self._upload_production_file(project_id, original, shot["name"], upload_id, shot["size_bytes"])
+        return {"file": file, "mime": shot["mime"], "size_bytes": shot["size_bytes"], "sha256": source_revision}
+
+    def _publish_production_package(self, board: dict, settings: dict, request_id: str) -> dict:
+        export = self.export_production_board(board["id"], board["revision"])
+        project_id = ref_id(settings["project"]["uri"], "atlas", "project")
+        archive = self.settings.data_dir / "exports" / export["id"] / "board.zip"
+        name = f"production-{board['id'][:8]}-{board['revision'][:12]}.zip"
+        upload_id = fingerprint([project_id, export["id"], name])
+        file = self._upload_production_file(project_id, archive, name, upload_id, archive.stat().st_size)
+        return _receipt({"status": "done", "request_id": request_id, "result": file}, request_id)
 
     def production_deliveries(self, board_id: str) -> list[dict]:
         return [{
@@ -143,6 +150,8 @@ class ProductionSendMixin:
         return receipt
 
     def _remote_production_receipt(self, target: str, request_id: str) -> dict:
+        if target == "atlas":
+            return {"status": "missing", "request_id": request_id}
         return _receipt(relay(target, "family_delivery_get", {"request_id": request_id}), request_id)
 
     def refresh_production_delivery(self, board_id: str, request_id: str) -> dict:
@@ -179,13 +188,13 @@ class ProductionSendMixin:
         return self.send_production_board(board_id, settings)
 
     def send_production_board(self, board_id: str, settings: dict) -> dict:
-        from .library import ValidationError
+        from .library import NotFoundError, ValidationError
 
         target = settings["target"]
         board = self._read_production_board(board_id, settings.get("revision"))
         shots = board["shots"]
         saved_settings = {key: value for key, value in settings.items() if key not in {"request_id", "revision", "shot_keys"}}
-        if settings.get("shot_keys") is not None:
+        if target != "atlas" and settings.get("shot_keys") is not None:
             requested = set(settings["shot_keys"])
             shots = [shot for shot in shots if shot["key"] in requested]
             if not shots:
@@ -227,6 +236,9 @@ class ProductionSendMixin:
                          json.dumps({"status": "pending", "request_id": request_id}), json.dumps(saved_settings)),
                     )
             try:
+                if target == "atlas":
+                    receipt = self._publish_production_package(board, settings, request_id)
+                    return self._save_production_receipt(request_id, receipt)
                 if row and row["envelope"]:
                     envelope = json.loads(row["envelope"])
                 else:
@@ -244,7 +256,7 @@ class ProductionSendMixin:
                     receipt = failed(request_id, "missing_destination_receipt")
             except DeliveryError as error:
                 receipt = failed(request_id, error.code, error.retryable)
-            except OSError:
+            except (NotFoundError, OSError):
                 receipt = failed(request_id, "original_unreachable")
             return self._save_production_receipt(request_id, receipt)
 

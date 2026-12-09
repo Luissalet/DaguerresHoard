@@ -980,3 +980,42 @@ def test_production_list_filters_titles_and_uses_the_current_cover(client, tmp_p
     assert found[0]["shot_count"] == 2 and found[0]["cover_url"] == current["shots"][0]["preview_url"]
     assert client.get(found[0]["cover_url"].removeprefix("/photos")).status_code == 200
     assert client.get("/api/production", params={"q": "missing"}).json() == []
+
+
+def test_production_publish_saves_the_exact_zip_as_an_atlas_file(client, tmp_path, monkeypatch):
+    from base64 import b64decode
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from daguerre_hoard.production_delivery import family
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-publication"
+    make_image(folder / "sample.jpg")
+    _index_sync(library, folder)
+    board = library.create_production_board("Package publication", [library.list_photos()["results"][0]["id"]])
+    key = board["shots"][0]["key"]
+    archived = library.update_production_shot(board["id"], key, caption="Archive caption")
+    library.update_production_shot(board["id"], key, caption="New caption")
+    ref = {"uri": "hoard://atlas/file/sample", "revision": "confirmed"}
+    contents = bytearray()
+
+    def upload(app, tool, args):
+        assert (app, tool) == ("atlas", "atlas_file_upload") and args["project_id"] == "sample"
+        assert args["offset"] == len(contents)
+        contents.extend(b64decode(args["data"]))
+        return {"ok": True, "result": {"file": ref} if len(contents) == args["size"] else {}}
+
+    monkeypatch.setattr(family, "call", upload)
+    route = f"/api/production/{board['id']}"
+    settings = {"target": "atlas", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+                "scope": {"sphere": "personal"}, "revision": archived["revision"]}
+    result = client.post(route + "/send", json=settings).raise_for_status().json()
+    assert result["status"] == "done" and result["result"] == ref
+    assert client.post(route + "/send", json=settings).json() == result
+    deliveries = client.get(route + "/deliveries").raise_for_status().json()
+    assert len(deliveries) == 1 and deliveries[0]["shots"][0]["ref"] == archived["shots"][0]["ref"]
+    with ZipFile(BytesIO(contents)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["board"] == archived["revision_ref"] and manifest["shots"][0]["caption"] == "Archive caption"

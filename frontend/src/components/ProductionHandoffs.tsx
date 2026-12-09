@@ -1,10 +1,8 @@
 import { createElement, useEffect, useState } from "react";
 import { api, errorText } from "../api";
-import { FAMILY, familyReferenceAddress, loadScript, productionBoardPath } from "./family-links";
+import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, loadScript, productionBoardPath } from "./family-links";
 import { dict, type Dict } from "../i18n";
 import type { ProductionBoard, ProductionDelivery, ProductionProject, ProductionRef, ProductionTarget } from "../types";
-
-const APP_NAME = { prospero: "Prospero", vitruvius: "Vitruvius", seurat: "Seurat" };
 
 function destinationLink(ref: ProductionRef, label: string, es: boolean) {
   return createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
@@ -80,7 +78,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
     try {
       await api.sendProduction(board.id, {
         target, project: project.ref, scope: project.scope, revision: board.revision,
-        ...(selected.length !== board.shots.length && { shot_keys: selected.map(shot => shot.key) }),
+        ...(target !== "atlas" && selected.length !== board.shots.length && { shot_keys: selected.map(shot => shot.key) }),
         ...(target === "prospero" && { frame_rate: Number(frameRate) }),
         ...(target === "vitruvius" && { design_project: design?.ref }),
         ...(target === "seurat" && { unit, poses: selected.map(shot => poses[shot.key]?.trim() || shot.name) }),
@@ -124,7 +122,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
           setTarget(value);
           if (value === "vitruvius" && !designs) void loadProjects("vitruvius");
         }}>
-          {Object.entries(APP_NAME).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          {Object.entries(PRODUCTION_APP_NAMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
       <label>{es ? "Proyecto de Atlas" : "Atlas project"}
@@ -143,7 +141,8 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
           {designs?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
         </select>
       </label>}
-      {board.shots.length > 1 && <details className="production-send__selection">
+      {target === "atlas" && <p className="muted">{es ? "Se guardará el ZIP de la revisión completa." : "The ZIP includes the whole revision."}</p>}
+      {target !== "atlas" && board.shots.length > 1 && <details className="production-send__selection">
         <summary>{es ? "Tomas del envío" : "Shots to send"} ({selected.length}/{board.shots.length})</summary>
         {board.shots.map((shot, index) => <label className="production-send__shot" key={shot.key}>
           <input type="checkbox" checked={!excluded.includes(shot.key)} disabled={pending}
@@ -169,8 +168,9 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
       {projectError && <p className="error-text" role="alert">{projectError} <button type="button" className="btn"
         onClick={() => void loadProjects(!projects ? "atlas" : "vitruvius")}>{t.albums_search_retry}</button></p>}
       <button className="btn btn-primary" type="submit"
-        disabled={pending || !selected.length || !projectUri || (target === "vitruvius" && !designUri)}>
-        {pending ? t.loading : selected.length === board.shots.length ? (es ? "Enviar tablero" : "Send board")
+        disabled={pending || (target !== "atlas" && !selected.length) || !projectUri || (target === "vitruvius" && !designUri)}>
+        {pending ? t.loading : target === "atlas" ? (es ? "Guardar paquete en Atlas" : "Save package to Atlas")
+          : selected.length === board.shots.length ? (es ? "Enviar tablero" : "Send board")
           : (es ? "Enviar selección" : "Send selection")}
       </button>
     </form>}
@@ -190,10 +190,11 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
             return { used, status, actual: byKey.get(used.key) ?? byPosition.get(used.position) };
           });
           return <li key={receipt.request_id}>
-            <strong>{APP_NAME[destination]}</strong>
+            <strong>{PRODUCTION_APP_NAMES[destination]}</strong>
             {receipt.status === "done" && receipt.result && <div>
               <div className="toolbar">
-                {destinationLink(receipt.result, es ? "Abrir entrega" : "Open delivery", es)}
+                {destinationLink(receipt.result, destination === "atlas" ? (es ? "Abrir archivo" : "Open file")
+                  : (es ? "Abrir entrega" : "Open delivery"), es)}
                 <a href={productionBoardPath(board.id, revision)}>{es ? "Ver revisión enviada" : "View sent revision"}</a>
               </div>
               {!!sent.length && <details className="production-uses" open={sent.some(shot => shot.status) || undefined}>
@@ -201,7 +202,8 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
                 <ol>
                   {sent.map(({ used, status, actual }) => {
                     const kind = destination === "vitruvius" ? (es ? "Lámina" : "Sheet")
-                      : destination === "seurat" ? "Pose" : (es ? "Plano" : "Shot");
+                      : destination === "seurat" ? "Pose" : destination === "atlas" ? (es ? "Archivo" : "File")
+                      : (es ? "Plano" : "Shot");
                     const position = destination === "seurat" && used.pose ? used.pose : used.position;
                     const label = actual?.label ?? kind + " " + position;
                     return <li key={used.key}>

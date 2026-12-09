@@ -463,7 +463,7 @@ def photos_production_projects(app: Literal["atlas", "vitruvius"] = "atlas") -> 
 
 
 @mcp.tool(annotations=ADDITIVE)
-def photos_production_send(board_id: str, target: Literal["prospero", "vitruvius", "seurat"], project: dict, scope: dict,
+def photos_production_send(board_id: str, target: Literal["prospero", "vitruvius", "seurat", "atlas"], project: dict, scope: dict,
                            revision: str | None = None, request_id: str | None = None, flow_id: str | None = None,
                            frame_rate: float = 24, style: dict | None = None, design_project: dict | None = None,
                            poses: list[str] | None = None, unit: Literal["mm", "cm", "m"] = "m",
@@ -471,6 +471,7 @@ def photos_production_send(board_id: str, target: Literal["prospero", "vitruvius
     """Send a board's original images and references to a family destination.
     Use design_project for Vitruvius, poses and unit for Seurat, frame_rate and optional style for Prospero.
     Pass shot_keys to send only those shots in board order. Supply Seurat poses in the same order.
+    Atlas stores the whole revision ZIP in the selected project.
     Returns the receiver's status and reference. Identical submissions reuse their receipt.
     Keywords: send production board, handoff photos, enviar tablero de producción, enviar fotos.
     """

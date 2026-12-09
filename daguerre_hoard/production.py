@@ -240,7 +240,7 @@ class ProductionMixin:
                                 raise
             except FileNotFoundError as error:
                 raise NotFoundError("A retained original is not reachable.") from error
-        return {"board": ref, "shot_count": len(board["shots"]),
+        return {"id": export_id, "board": ref, "shot_count": len(board["shots"]),
                 "archive_url": f"/photos/api/exports/{export_id}/board.zip"}
 
     def production_preview(self, board_id: str, key: str, revision: str | None = None) -> bytes:

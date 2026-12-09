@@ -2,7 +2,7 @@ import { createElement, useState } from "react";
 import { api, errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { ProductionPhotoUses } from "../types";
-import { FAMILY, familyReferenceAddress, loadScript, productionBoardPath } from "./family-links";
+import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, loadScript, productionBoardPath } from "./family-links";
 
 export default function PhotoProductionUses({ id, t }: { id: string; t: Dict }) {
   const es = t === dict.es;
@@ -44,7 +44,7 @@ export default function PhotoProductionUses({ id, t }: { id: string; t: Dict }) 
       <ul>
         {uses.deliveries.map(use => <li key={use.request_id + use.key}>
           {createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
-            <a href={familyReferenceAddress(use.destination)}>{use.label || (es ? "Abrir entrega" : "Open delivery")} · {use.target}</a>)}
+            <a href={familyReferenceAddress(use.destination)}>{use.label || (es ? "Abrir entrega" : "Open delivery")} · {PRODUCTION_APP_NAMES[use.target]}</a>)}
           <a href={productionBoardPath(use.board_id, use.shot.revision, use.key)}>{es ? "Ver toma enviada" : "View sent shot"}</a>
         </li>)}
       </ul>

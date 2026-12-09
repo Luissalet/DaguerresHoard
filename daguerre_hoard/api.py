@@ -89,7 +89,7 @@ class DeliveryReceiptBody(BaseModel):
 
 
 class ProductionSendBody(BaseModel):
-    target: Literal["prospero", "vitruvius", "seurat"]
+    target: Literal["prospero", "vitruvius", "seurat", "atlas"]
     project: FamilyRefBody
     scope: FamilyScopeBody
     revision: str | None = None

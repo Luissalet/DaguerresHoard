@@ -177,7 +177,7 @@ export interface ProductionRef {
   revision: string;
 }
 
-export type ProductionTarget = "prospero" | "vitruvius" | "seurat";
+export type ProductionTarget = "prospero" | "vitruvius" | "seurat" | "atlas";
 
 export interface ProductionScope {
   sphere: string;

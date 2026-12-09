@@ -1,4 +1,5 @@
 export const FAMILY = "/photos/api/family";
+export const PRODUCTION_APP_NAMES = { prospero: "Prospero", vitruvius: "Vitruvius", seurat: "Seurat", atlas: "Atlas" };
 
 export function familyAddress(kind: "album" | "photo", id: string) {
   return `hoard://daguerre/${kind}/${encodeURIComponent(id)}`;
