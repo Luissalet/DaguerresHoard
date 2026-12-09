@@ -8,8 +8,10 @@ def test_complete_vector_discovery_creates_no_runtime_or_child(tmp_path):
 import asyncio, json, os, subprocess, sys
 from pathlib import Path
 os.environ['DURER_DATA_DIR'] = sys.argv[1]
-def unexpected(*a, **k): raise AssertionError('discovery started a child')
-subprocess.Popen = unexpected
+class ForbiddenProcess(subprocess.Popen):
+    def __init__(self, *args, **kwargs):
+        raise AssertionError('discovery started a child')
+subprocess.Popen = ForbiddenProcess
 from daguerre_hoard.studio_native.durer.durer_hoard.native import ROOT, catalog
 from daguerre_hoard.studio_native.durer.durer_hoard.mcp_server import list_tools
 c = catalog()
