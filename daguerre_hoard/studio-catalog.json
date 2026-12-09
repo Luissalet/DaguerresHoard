@@ -3712,6 +3712,33 @@
       }
     },
     {
+      "name": "visual_selection_file_pdf",
+      "description": "Archive an ordered photo selection as a PDF in the document archive. Returns its family address, number of pages and omitted photos. Keywords: selection PDF, archive photos, PDF de fotos\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "photo_ids"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_photo_file_original",
       "description": "File the original indexed photo in the document archive and return its family address. Keywords: archive photo, file original, archivar foto, original\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {

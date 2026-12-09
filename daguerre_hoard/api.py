@@ -902,6 +902,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     from .hoard_link import fam_open
     from .hoard_link.related_element import RELATED_JS
 
+    @app.post("/api/photos/selection-pdf")
+    def file_selection_pdf(body: ExportBody):
+        return run(lambda: lib.file_selection_pdf(body.ids, body.title))
+
     @app.post("/api/photos/{photo_id}/document")
     def file_original(photo_id: str):
         return run(lambda: lib.file_photo_original(photo_id))

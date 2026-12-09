@@ -29,6 +29,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 **Búsqueda**
 - **Texto exacto** encuentra fotos por nombre de archivo, descripción o palabras clave. Es compatible con filtros y búsquedas guardadas.
 - El visor permite escribir, editar y borrar la descripción de una foto. La descripción se incorpora a la búsqueda.
+- **Archivar PDF de la selección** crea en Kafka un PDF con las vistas previas orientadas, en el orden de selección, y abre su ficha. Los dos procesos necesitan acceder a la carpeta de intercambio.
 - **Archivar original en Kafka** envía la foto original al archivo documental y permite abrir la ficha resultante desde el visor. Kafka necesita poder leer el mismo archivo.
 - **Extraer texto** lee un cartel, captura o fotograma abierto mediante el servicio OCR de Kafka. Puedes copiar el texto desde el visor. Fotos y Kafka deben poder acceder a la misma carpeta temporal de la aplicación.
 - Búsqueda de texto a imagen con CLIP ViT-B/32, fotos similares y filtros por fecha, año, mes, lugar, carpeta, cámara, orientación, valoración, megapíxeles, GPS e inclusión de fotogramas de vídeo. Si hay descripciones, sus coincidencias contribuyen al orden. La interfaz puede traducir consultas al inglés con Faustus. Quien llame por MCP proporciona la consulta en inglés.

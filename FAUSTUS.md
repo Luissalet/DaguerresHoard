@@ -16,3 +16,4 @@ La fototeca busca y muestra fotos indexadas y organiza los resultados en álbume
 - `visual_document_import` recibe una dirección PDF de Kafka y devuelve un trabajo de importación. `visual_document_import_status` devuelve el álbum y el recuento al terminar. Una dirección con página selecciona solo esa página.
 - `visual_photo_file_original` archiva una foto en Kafka y devuelve la dirección del documento nuevo o existente. Kafka necesita acceso al archivo original.
 - `visual_album_set_cover` elige una foto del álbum como portada. Envía `null` para recuperar la portada inicial.
+- `visual_selection_file_pdf` archiva en Kafka un PDF de las vistas previas en el orden de la selección. Devuelve dirección, número de páginas y fotos omitidas.

@@ -1910,6 +1910,42 @@ class Library(VideoMixin, EditsMixin):
                           [(album_id, photo_id, _now()) for photo_id in photo_ids])
         handle.set_stats({"album_id": album_id, "pages": len(images), "indexed": len(photo_ids)})
 
+    def file_selection_pdf(self, photo_ids: list[str], title: str) -> dict:
+        from tempfile import TemporaryDirectory
+        from urllib.parse import quote
+
+        from .hoard_link import fam_docs
+
+        stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", title.strip())[:80].strip(" .")
+        filename = f"Selection - {stem}.pdf" if stem else "Photo selection.pdf"
+        with TemporaryDirectory(prefix="selection-pdf-", dir=self.settings.data_dir) as temporary:
+            folder = Path(temporary)
+            images: list[str] = []
+            omitted: list[str] = []
+            for index, photo_id in enumerate(photo_ids, 1):
+                try:
+                    image = self.render_preview(photo_id, size=4096)
+                except (NotFoundError, OSError):
+                    omitted.append(photo_id)
+                    continue
+                page = folder / f"page-{index:05d}.jpg"
+                page.write_bytes(image)
+                images.append(str(page))
+            receipt = {"ok": False, "pages": len(images), "omitted": omitted}
+            if not images:
+                return receipt
+            result = fam_docs.images_to_pdf(
+                images, page_size="fit", margin_mm=0, output=str(folder / filename), file_result=True,
+            )
+        if result.get("ok"):
+            document = next((entry for entry in result.get("filed") or [] if entry.get("doc_id")), None)
+            if document:
+                return {
+                    **receipt, "ok": True, "created": bool(document.get("created")),
+                    "uri": "hoard://kafka/document/" + quote(document["doc_id"], safe=""),
+                }
+        return receipt
+
     def file_photo_original(self, photo_id: str) -> dict:
         photo = self._resolve_photo(photo_id, None)
         if photo["video_id"]:

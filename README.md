@@ -30,6 +30,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - **Exact text** finds photos by filename, caption or keyword. It works with filters and saved searches.
 - Filter by minimum stars, no stars or rejected photos. Saved searches keep the rating filter.
 - Write, edit or clear a photo caption in the viewer. Updated captions are searchable.
+- **File selection as PDF** creates a document in Kafka from oriented previews in selection order, with a link to its record. The two processes need access to the shared work folder.
 - **File original in Kafka** files the original photo and provides a link to the resulting document from the viewer. Kafka needs access to the source file.
 - **Extract text** reads a sign, screenshot or video frame through Kafka's OCR service. Copy the text from the viewer. Photos and Kafka need access to the same temporary app folder.
 - Text-to-image search with CLIP ViT-B/32, similar photos and filters by date, year, month, place, folder, camera, orientation, megapixels, GPS and whether to include video frames. Caption matches contribute to ranking when available. The interface can translate queries to English using Faustus. MCP callers supply the English query themselves.

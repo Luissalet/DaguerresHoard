@@ -99,6 +99,10 @@ function qs(params: Params): string {
 }
 
 export const api = {
+  fileSelectionPdf: (ids: string[], title: string) =>
+    post<{ ok: boolean; uri?: string; created?: boolean; pages: number; omitted: string[] }>(
+      "/photos/api/photos/selection-pdf", { ids, title },
+    ),
   exportSelection: (ids: string[], title: string) => post<SelectionExportResult>("/photos/api/photos/export", { ids, title }),
   matchReference: (reference_id: string, ids: string[], strength: number) => post<ReferenceMatchResult>("/photos/api/photos/match-reference", { reference_id, ids, strength }),
   craftStatus: () => request<CraftEngineStatus>("/photos/api/image-engine/status"),

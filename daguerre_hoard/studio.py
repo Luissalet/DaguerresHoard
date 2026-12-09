@@ -47,6 +47,8 @@ TOOLS = [
         {'project':{'type':'string'},'action':{'type':'string','enum':['import','get','vector','layers'],'default':'get'},
          'figure':{'type':'object','description':'Complete vitruvius.figure/1 JSON including content, origin and base64 PNG preview.'},
          'object_id':{'type':'string','description':'Retained figure object ID returned by import.'}},['project']),
+    tool('visual_selection_file_pdf', 'Archive an ordered photo selection as a PDF in the document archive. Returns its family address, number of pages and omitted photos. Keywords: selection PDF, archive photos, PDF de fotos',
+        {'photo_ids': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string', 'default': ''}}, ['photo_ids']),
     tool('visual_photo_file_original', 'File the original indexed photo in the document archive and return its family address. Keywords: archive photo, file original, archivar foto, original',
         {'photo_id': {'type': 'string'}}, ['photo_id']),
     tool('visual_photo_related', 'Find items in other family apps related to a photo by its indexed text metadata. Returns titles and addresses. Keywords: related photo, family links, fotos relacionadas',
@@ -159,6 +161,9 @@ class Studio:
             if action=='vector': return await self.modules['vector'].work(self.figure_vector,args)
             if action=='layers': return await self.modules['photos'].work(self.figure_layers,args)
             raise ValueError('Figure action must be import, get, vector or layers.')
+        if name == 'visual_selection_file_pdf':
+            module = self.modules['photos']
+            return await module.work(lambda: module.app.state.library.file_selection_pdf(args['photo_ids'], args.get('title', '')))
         if name == 'visual_photo_file_original':
             from .library import NotFoundError, ValidationError
 
