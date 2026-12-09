@@ -715,6 +715,7 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     assert original_use["revision"] == board["revision"]
     assert original_use["shots"][1]["source"] == old_shot["source"]
     assert original_use["shots"][1]["key"] == replacement["shots"][1]["key"]
+    assert [shot["ref"] for shot in original_use["shots"]] == [shot["ref"] for shot in board["shots"]]
 
 
 def test_append_production_photos_preserves_prior_revision_and_shot_order(client, tmp_path):

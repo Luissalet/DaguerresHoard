@@ -209,7 +209,7 @@ export interface ProductionReceipt {
   retryable?: boolean;
   result?: ProductionRef;
   code?: string;
-  details?: { uses?: { key: string; label?: string; ref?: ProductionRef }[] };
+  details?: { uses?: { key?: string; position?: number; label?: string; ref?: ProductionRef }[] };
 }
 
 export interface ProductionDelivery {
@@ -217,7 +217,7 @@ export interface ProductionDelivery {
   revision: string;
   receipt: ProductionReceipt;
   has_settings: boolean;
-  shots: { key: string; name: string; position: number; source: ProductionRef; pose: string }[];
+  shots: { key: string; name: string; position: number; source: ProductionRef; ref: ProductionRef; pose: string }[];
 }
 
 export interface ProductionShot {

@@ -36,3 +36,8 @@
 .production-preview img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--hoard-surface); }
 .production-preview figcaption { overflow-wrap: anywhere; padding-top: 6px; }
 .production-preview .btn { min-height: 44px; }
+
+.production-uses summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-uses ol { margin: 0; padding-inline-start: 24px; }
+.production-uses li { padding: 6px 0; }
+.production-uses li div { margin-top: 4px; }

@@ -84,7 +84,11 @@ class ProductionSendMixin:
     def production_deliveries(self, board_id: str) -> list[dict]:
         return [{
             "target": row["target"], "revision": row["revision"],
-            "shots": json.loads(row["shots"]), "receipt": json.loads(row["receipt"]),
+            "shots": [
+                {**shot, "ref": self._production_ref(board_id, row["revision"], shot["key"])}
+                for shot in json.loads(row["shots"])
+            ],
+            "receipt": json.loads(row["receipt"]),
             "has_settings": bool(row["settings"]),
         } for row in self.conn.execute(
             "SELECT target, revision, shots, receipt, settings FROM production_sends WHERE board_id = ? ORDER BY rowid DESC",
