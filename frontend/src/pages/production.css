@@ -30,3 +30,9 @@
 .production-receipts { list-style: none; padding: 0; }
 .production-receipts li { padding: 10px 0; border-top: 1px solid var(--hoard-border); overflow-wrap: anywhere; }
 .production-receipts p { margin: 5px 0; }
+
+.production-preview { max-width: 720px; margin: 12px 0; }
+.production-preview figure { margin: 0 0 8px; }
+.production-preview img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--hoard-surface); }
+.production-preview figcaption { overflow-wrap: anywhere; padding-top: 6px; }
+.production-preview .btn { min-height: 44px; }

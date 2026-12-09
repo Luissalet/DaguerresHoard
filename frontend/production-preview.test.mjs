@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { act, create } from "react-test-renderer";
+import { createServer } from "vite";
+
+test("storyboard preview advances using the saved durations and can jump to an earlier shot", async () => {
+  const timers = new Map();
+  let nextTimer = 0;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.window = {
+    setTimeout(callback, delay) {
+      const id = ++nextTimer;
+      timers.set(id, { callback, delay });
+      return id;
+    },
+    clearTimeout(id) { timers.delete(id); },
+  };
+  const server = await createServer({ configFile: false, appType: "custom",
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, watch: null },
+    ssr: { external: ["react", "react-dom", "lucide-react"] } });
+  let view;
+  try {
+    const { default: Preview } = await server.ssrLoadModule("/src/components/ProductionPreview.tsx");
+    const { dict } = await server.ssrLoadModule("/src/i18n.ts");
+    const shots = [
+      { name: "First photo", caption: "First caption", duration_ms: 750, preview_url: "/preview/first" },
+      { name: "Second photo", caption: "Second caption", duration_ms: 1250, preview_url: "/preview/second" },
+    ];
+    await act(async () => { view = create(React.createElement(Preview, { t: dict.en, shots })); });
+    const button = name => view.root.findAllByType("button").find(item =>
+      item.props["aria-label"] === name || item.children.includes(name));
+    const advance = async duration => {
+      const [id, timer] = timers.entries().next().value;
+      assert.equal(timer.delay, duration);
+      timers.delete(id);
+      await act(async () => timer.callback());
+    };
+
+    await act(async () => button("Play preview").props.onClick());
+    await advance(750);
+    assert.equal(view.root.findByType("img").props.src, "/preview/second");
+    assert.equal(view.root.findByType("figcaption").children[0], "Second caption");
+    await advance(1250);
+    assert.ok(button("Play again"));
+    assert.equal(timers.size, 0);
+    await act(async () => button("Previous shot").props.onClick());
+    assert.equal(view.root.findByType("img").props.src, "/preview/first");
+    assert.ok(button("Play preview"));
+  } finally {
+    if (view) await act(async () => view.unmount());
+    await server.close();
+    delete globalThis.window;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
+});

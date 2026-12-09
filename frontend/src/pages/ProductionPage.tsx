@@ -2,6 +2,7 @@ import { createElement, useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
 import OrderList from "../components/OrderList";
+import ProductionPreview from "../components/ProductionPreview";
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import { FAMILY, familyReferenceAddress, productionBoardPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
@@ -118,6 +119,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [error, setError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
   const [historyError, setHistoryError] = useState("");
   const arrivedShot = board?.shots.some(shot => shot.key === initialShot);
@@ -179,10 +181,17 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         </li>)}
       </ul>}
     </details>
-    {!initialRevision && board.shots.length > 1 && !ordering &&
-      <button className="btn" type="button" onClick={() => setOrdering(true)}>
-        {es ? "Ordenar tomas" : "Order shots"}
+    {!ordering && <div className="toolbar">
+      {!initialRevision && board.shots.length > 1 &&
+        <button className="btn" type="button" onClick={() => { setPreviewing(false); setOrdering(true); }}>
+          {es ? "Ordenar tomas" : "Order shots"}
+        </button>}
+      {board.shots.length > 0 && <button className="btn" type="button" aria-expanded={previewing}
+        onClick={() => setPreviewing(open => !open)}>
+        {es ? "Previsualizar montaje" : "Preview storyboard"}
       </button>}
+    </div>}
+    {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
       t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
