@@ -148,11 +148,13 @@ class ProductionMixin:
             self._save_production_version(conn, board_id, [*board["shots"], *additions])
         return self.get_production_board(board_id)
 
-    def reorder_production_shots(self, board_id: str, keys: list[str]) -> dict:
+    def reorder_production_shots(self, board_id: str, keys: list[str],
+                                 remove_keys: list[str] | None = None) -> dict:
+        removed = set(remove_keys or ())
         with self.conn as conn:
             conn.execute("BEGIN IMMEDIATE")
             board = self._read_production_board(board_id)
-            shots = {shot["key"]: shot for shot in board["shots"]}
+            shots = {shot["key"]: shot for shot in board["shots"] if shot["key"] not in removed}
             ordered = [shots.pop(key) for key in dict.fromkeys(keys) if key in shots]
             self._save_production_version(conn, board_id, [*ordered, *shots.values()])
         return self.get_production_board(board_id)

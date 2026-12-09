@@ -868,3 +868,23 @@ def test_production_from_stills_keeps_the_media_reference_separate_from_photo_by
     assert library._production_payload("vitruvius", review, {**settings, "design_project": source_ref})["origins"] == [source_ref]
     changed = library.update_production_shot(created["id"], shot["key"], photo_id=other_id)
     assert "frame_origin" not in changed["shots"][0]
+
+
+def test_production_remove_shots_keeps_their_history_and_new_additions(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-cut"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    original = library.create_production_board("Cut board", ids[:2])
+    added = library.append_production_photos(original["id"], ids[2:])
+    first, removed, new = [shot["key"] for shot in added["shots"]]
+    route = f"/api/production/{original['id']}"
+    result = client.put(route + "/order", json={"keys": [first], "remove_keys": [removed]})
+
+    assert [shot["key"] for shot in result.raise_for_status().json()["shots"]] == [first, new]
+    assert client.get(route, params={"revision": original["revision"]}).json() == original
+    assert client.get(original["shots"][1]["preview_url"].removeprefix("/photos")).status_code == 200

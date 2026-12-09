@@ -106,13 +106,13 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
   const visible = revisionOnly ? deliveries.filter(item => item.revision === board.revision) : deliveries;
 
   return <section className="production-handoffs">
-    <button className="btn" type="button" onClick={() => {
+    {board.shots.length > 0 && <button className="btn" type="button" onClick={() => {
       setDelivering(!delivering);
       if (!delivering && !projects) void loadProjects("atlas");
     }} aria-expanded={delivering}>
       {es ? "Enviar a la familia" : "Send to family"}
-    </button>
-    {delivering && <form className="production-send__form" onSubmit={send}>
+    </button>}
+    {delivering && board.shots.length > 0 && <form className="production-send__form" onSubmit={send}>
       <label>{es ? "Destino" : "Destination"}
         <select className="input" value={target} onChange={event => {
           const value = event.target.value as ProductionTarget;

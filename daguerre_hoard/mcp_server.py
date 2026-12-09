@@ -517,11 +517,12 @@ def photos_production_create(title: str, photo_ids: list[str], album_id: str | N
 
 
 @mcp.tool(annotations=ADDITIVE)
-def photos_production_reorder(board_id: str, keys: list[str]) -> list:
+def photos_production_reorder(board_id: str, keys: list[str], remove_keys: list[str] | None = None) -> list:
     """Save a board revision with these shot keys first, in the requested order.
-    Unlisted shots follow in their existing order. Keywords: reorder board shots, ordenar tomas.
+    Unlisted shots follow in their existing order. Pass remove_keys to omit shots from the new revision.
+    Keywords: reorder board shots, remove shots, ordenar tomas, quitar tomas.
     """
-    return [_text(_call("photos_production_reorder", {"board_id": board_id, "keys": keys}))]
+    return [_text(_call("photos_production_reorder", {"board_id": board_id, "keys": keys, "remove_keys": remove_keys}))]
 
 
 @mcp.tool(annotations=CRAFT_WRITE)

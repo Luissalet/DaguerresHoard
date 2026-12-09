@@ -1916,7 +1916,7 @@
   },
   {
     "name": "photos_production_reorder",
-    "description": "Save a board revision with these shot keys first, in the requested order.\nUnlisted shots follow in their existing order. Keywords: reorder board shots, ordenar tomas.\n",
+    "description": "Save a board revision with these shot keys first, in the requested order.\nUnlisted shots follow in their existing order. Pass remove_keys to omit shots from the new revision.\nKeywords: reorder board shots, remove shots, ordenar tomas, quitar tomas.\n",
     "inputSchema": {
       "properties": {
         "board_id": {
@@ -1929,6 +1929,21 @@
           },
           "title": "Keys",
           "type": "array"
+        },
+        "remove_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remove Keys"
         }
       },
       "required": [

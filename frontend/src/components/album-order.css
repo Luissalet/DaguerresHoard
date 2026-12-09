@@ -9,3 +9,10 @@
 .album-order img { width: 48px; height: 40px; object-fit: cover; border-radius: 4px; }
 .album-order .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
 .album-order__name { overflow-wrap: anywhere; }
+.album-order--with-remove li { grid-template-columns: 48px minmax(0, 1fr) repeat(3, 44px); }
+@media (max-width: 520px) {
+  .album-order--with-remove li { grid-template-columns: minmax(0, 1fr) repeat(3, 44px); gap: 6px; }
+  .album-order--with-remove img { grid-column: 1; grid-row: 1; }
+  .album-order--with-remove .album-order__name { grid-column: 2 / -1; grid-row: 1; }
+  .album-order--with-remove .btn:first-of-type { grid-column: 2; }
+}

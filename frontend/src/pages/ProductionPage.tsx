@@ -182,7 +182,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       </ul>}
     </details>
     {!ordering && <div className="toolbar">
-      {!initialRevision && board.shots.length > 1 &&
+      {!initialRevision && board.shots.length > 0 &&
         <button className="btn" type="button" onClick={() => { setPreviewing(false); setOrdering(true); }}>
           {es ? "Ordenar tomas" : "Order shots"}
         </button>}
@@ -195,14 +195,20 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
       t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
-      onSave={async keys => {
-        setBoard(await api.reorderProduction(board.id, keys));
+      removeLabel={es ? "Quitar toma" : "Remove shot"}
+      onSave={async (keys, removed) => {
+        setBoard(await api.reorderProduction(board.id, keys, removed));
         setOrdering(false);
       }} /> : <ol className="production-shots">
       {board.shots.map((shot, index) => <ShotEditor key={shot.key + shot.source.revision + shot.caption + shot.duration_ms}
         boardId={board.id} shot={shot} index={index} t={t} onSaved={setBoard}
         archived={!!initialRevision} arrived={shot.key === initialShot} />)}
     </ol>}
+    {!ordering && board.shots.length === 0 && <p role="status">
+      {es ? "Este tablero no tiene tomas." : "This board has no shots."}{!initialRevision && <>{" "}
+        <a href="/photos/">{es ? "Elegir fotos de la biblioteca" : "Choose photos from the library"}</a>
+      </>}
+    </p>}
     <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} />
   </section>;
   if (!boards) return <p className="muted" role="status">{t.loading}</p>;
