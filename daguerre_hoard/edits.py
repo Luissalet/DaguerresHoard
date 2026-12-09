@@ -198,6 +198,24 @@ class EditsMixin:
         view["sidecar_write"] = result or {"written": False, "reason": "not requested"}
         return view
 
+    def rate_photos(self, photo_ids: list[str], rating: int | None) -> dict[str, Any]:
+        from .library import NotFoundError, ValidationError
+
+        patch = {"rating": rating}
+        try:
+            self._validate_patch(patch)
+        except xmplib.XmpError as exc:
+            raise ValueError(str(exc)) from None
+        updated, failed = [], []
+        for photo_id in dict.fromkeys(photo_ids):
+            try:
+                self.set_edits(photo_id, patch)
+            except (NotFoundError, ValidationError, OSError):
+                failed.append(photo_id)
+            else:
+                updated.append(photo_id)
+        return {"updated": updated, "failed": failed}
+
     def read_sidecar(self, photo_id: str) -> dict[str, Any]:
         """Re-read the photo's sidecar (or its embedded XMP) now and merge it into the edits."""
         from .library import ValidationError

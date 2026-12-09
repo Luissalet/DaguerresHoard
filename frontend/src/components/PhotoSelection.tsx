@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Columns2, Download, FolderPlus, X } from "lucide-react";
+import { Columns2, Download, FolderPlus, Star, X } from "lucide-react";
 import type { Photo } from "../types";
-import type { Dict } from "../i18n";
+import { dict, type Dict } from "../i18n";
 import PhotoGrid from "./PhotoGrid";
 import SelectionExport from "./SelectionExport";
 import PhotoComparison from "./PhotoComparison";
 import SelectionAlbum from "./SelectionAlbum";
+import BatchRating from "./BatchRating";
 
 export default function PhotoSelection({ photos, onOpen, t }: { photos: Photo[]; onOpen: (index: number) => void; t: Dict }) {
-  const [mode, setMode] = useState<"export" | "album" | null>(null);
+  const [mode, setMode] = useState<"export" | "album" | "rating" | null>(null);
+  const es = t === dict.es;
   const selecting = mode !== null;
   const [selected, setSelected] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
@@ -22,6 +24,7 @@ export default function PhotoSelection({ photos, onOpen, t }: { photos: Photo[];
         <Download size={14} /> {t.export_selection}
       </button>
       <button className="btn" type="button" aria-pressed={mode === "album"} onClick={() => setMode("album")}><FolderPlus size={14} /> {t.album_selection}</button>
+      {photos.some(photo => !photo.video_id) && <button className="btn" type="button" aria-pressed={mode === "rating"} onClick={() => setMode("rating")}><Star size={14} /> {es ? "Valorar selección" : "Rate selection"}</button>}
       {selecting && <>
         <button className="btn" type="button" onClick={() => { setMode(null); setSelected([]); }}><X size={14} /> {t.cancel}</button>
         <span className="muted">{chosen.length} {t.selected}{mode === "export" ? ` · ${t.export_choose}` : ""}</span>
@@ -31,6 +34,7 @@ export default function PhotoSelection({ photos, onOpen, t }: { photos: Photo[];
     </div>
     {mode === "export" && chosen.length > 0 && <SelectionExport photos={chosen} t={t} />}
     {mode === "album" && <SelectionAlbum photos={chosen} t={t} />}
+    {mode === "rating" && <BatchRating key={chosen.map(photo => photo.id).join(",")} photos={chosen} t={t} />}
     <PhotoComparison photos={photos} onOpen={onOpen} open={comparing} onClose={() => setComparing(false)} t={t} />
     <PhotoGrid photos={photos} onOpen={onOpen} selectable={selecting} selectedIds={new Set(selected)} onToggleSelect={toggle} />
   </>;

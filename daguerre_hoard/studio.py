@@ -47,6 +47,9 @@ TOOLS = [
         {'project':{'type':'string'},'action':{'type':'string','enum':['import','get','vector','layers'],'default':'get'},
          'figure':{'type':'object','description':'Complete vitruvius.figure/1 JSON including content, origin and base64 PNG preview.'},
          'object_id':{'type':'string','description':'Retained figure object ID returned by import.'}},['project']),
+    tool('visual_photo_rate', 'Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar',
+        {'photo_ids': {'type': 'array', 'items': {'type': 'string'}},
+         'rating': {'type': ['integer', 'null'], 'minimum': -1, 'maximum': 5}}, ['photo_ids', 'rating']),
     tool('visual_demo_prepare','Explicitly generate and scan synthetic demo photos only in a --demo instance.'),
 ]
 
@@ -134,6 +137,9 @@ class Studio:
             if action=='vector': return await self.modules['vector'].work(self.figure_vector,args)
             if action=='layers': return await self.modules['photos'].work(self.figure_layers,args)
             raise ValueError('Figure action must be import, get, vector or layers.')
+        if name == 'visual_photo_rate':
+            module = self.modules['photos']
+            return await module.work(lambda: module.app.state.library.rate_photos(args['photo_ids'], args['rating']))
         if name=='visual_demo_prepare':
             if not self.demo: raise ValueError('Synthetic demo preparation requires an isolated --demo instance.')
             def prepare():
@@ -271,6 +277,8 @@ class Studio:
         if path in ('/api/agent/tools','/api/studio/catalog'):
             return await self.json(send,{'app':'daguerre','tools':sum(self.catalogs.values(),[])})
         if path=='/api/studio/modules': return await self.json(send,await self.control('visual_modules',{}))
+        if path == '/api/studio/photo-ratings' and method == 'POST':
+            return await self.json(send, await self.control('visual_photo_rate', await self.body(receive)))
         if path=='/api/studio/demo' and method=='POST': return await self.json(send,await self.control('visual_demo_prepare',{}))
         if path=='/api/studio/objects':
             query=parse_qs(scope.get('query_string',b'').decode())

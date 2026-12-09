@@ -18,6 +18,8 @@ The same app also hosts a visual studio (Photos, Layers, Develop and a vector ed
 
 ## What it does
 
+In the photo grid and search results, **Rate selection** applies a star rating, rejection or rating removal to the selected photos. Originals are preserved and the existing XMP preference still applies.
+
 **Library and indexing**
 - Background, incremental scans skip unchanged image files and report unreadable ones. A move or rename with identical bytes can retain the photo's ID, embedding, caption and albums. JPEG, PNG, WebP, GIF, BMP and TIFF are supported, plus HEIC/HEIF when its decoder is available.
 - Videos (MP4, MOV, MKV, AVI, WebM and others) use FFmpeg for key-frame indexing. Scene changes take priority, with a fallback every 30 s and a limit of 48 frames per video by default. Frames can appear in searches and open in the photo viewer. The Videos view can play the source at a selected timestamp. Set `DAGUERRE_FFMPEG` and optionally `DAGUERRE_FFPROBE` for executables outside `PATH`. Read or change the frame limit, interval and indexing with `GET` or `POST /photos/api/video-settings`.

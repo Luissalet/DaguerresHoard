@@ -3679,6 +3679,38 @@
       }
     },
     {
+      "name": "visual_photo_rate",
+      "description": "Set, reject or clear the rating on several indexed photos. Returns updated and failed IDs. Respects the configured XMP setting. Keywords: batch rating, stars, reject, valoración por lotes, estrellas, descartar\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": -1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "photo_ids",
+          "rating"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "visual_demo_prepare",
       "description": "Explicitly generate and scan synthetic demo photos only in a --demo instance.\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {
