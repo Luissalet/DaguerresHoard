@@ -22,10 +22,8 @@ export default function AlbumShare({ id, t, showOpen = false }: { id: string; t:
     setPending(true);
     setNotice("");
     try {
-      const response = await fetch("/api/studio/album-publication", {
+      const response = await fetch(`/photos/api/albums/${album}/publication`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ album_id: id }),
       });
       const result = await response.json();
       if (response.ok && result.ok) {

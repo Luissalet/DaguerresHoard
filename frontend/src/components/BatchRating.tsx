@@ -23,7 +23,7 @@ export default function BatchRating({ photos, t }: { photos: Photo[]; t: Dict })
     setResult(null);
     setError("");
     try {
-      const response = await fetch("/api/studio/photo-ratings", {
+      const response = await fetch("/photos/api/photos/rating", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ photo_ids: ids, rating: rating === "" ? null : Number(rating) }),

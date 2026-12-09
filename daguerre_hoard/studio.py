@@ -292,10 +292,6 @@ class Studio:
         if path in ('/api/agent/tools','/api/studio/catalog'):
             return await self.json(send,{'app':'daguerre','tools':sum(self.catalogs.values(),[])})
         if path=='/api/studio/modules': return await self.json(send,await self.control('visual_modules',{}))
-        if path == '/api/studio/photo-ratings' and method == 'POST':
-            return await self.json(send, await self.control('visual_photo_rate', await self.body(receive)))
-        if path == '/api/studio/album-publication' and method == 'POST':
-            return await self.json(send, await self.control('visual_album_publish', await self.body(receive)))
         if path=='/api/studio/demo' and method=='POST': return await self.json(send,await self.control('visual_demo_prepare',{}))
         if path=='/api/studio/objects':
             query=parse_qs(scope.get('query_string',b'').decode())

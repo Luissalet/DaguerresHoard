@@ -82,11 +82,11 @@ def test_each_uri_opens_the_page_that_shows_it(tmp_path):
 def test_the_interface_reads_the_three_addresses():
     src = ROOT / "frontend" / "src"
     app = (src / "App.tsx").read_text(encoding="utf-8")
-    assert "new URLSearchParams(location.search).get('photo')" in app
+    assert 'new URLSearchParams(location.search).get("photo")' in app
     assert 'new URLSearchParams(location.search).get("album")' in app
     assert 'new URLSearchParams(location.search).get("place")' in app
     assert "initialAlbumId={linkedAlbum}" in app and "initialCity={linkedCity}" in app
-    assert "api\n      .getAlbum(initialAlbumId)" in (src / "pages" / "AlbumsPage.tsx").read_text(encoding="utf-8")
+    assert "api.getAlbum(initialAlbumId)" in (src / "pages" / "AlbumsPage.tsx").read_text(encoding="utf-8")
     assert "useState<string | null>(initialCity ?? null)" in (src / "pages" / "PlacesPage.tsx").read_text(encoding="utf-8")
     assert "/photos/api/places/by-key/${encodeURIComponent(key)}" in (src / "api.ts").read_text(encoding="utf-8")
     # The Photos interface is served under /photos/ (vite base), which is where the patterns point.

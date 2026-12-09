@@ -185,6 +185,11 @@ class AddFolderBody(BaseModel):
     path: str
 
 
+class BatchRatingBody(BaseModel):
+    photo_ids: list[str]
+    rating: int | None = Field(ge=-1, le=5)
+
+
 class AlbumBody(BaseModel):
     name: str
     photo_ids: list[str] = Field(default_factory=list)
@@ -866,6 +871,14 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     # catch-all and the SPA catch-all so its routes are not shadowed.
     from .hoard_link import fam_open
     from .hoard_link.related_element import RELATED_JS
+
+    @app.post("/api/photos/rating")
+    def rate_photos(body: BatchRatingBody):
+        return run(lambda: lib.rate_photos(body.photo_ids, body.rating))
+
+    @app.post("/api/albums/{album_id}/publication")
+    def publish_album(album_id: str):
+        return run(lambda: lib.publish_album(album_id))
 
     @app.get("/api/family/related")
     def album_related(uri: str):
