@@ -1866,5 +1866,28 @@
       "idempotentHint": true,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "photos_production_revisions",
+    "description": "List retained revisions with their exact family references and shot counts.\nKeywords: production history, abrir revisión, historial del tablero.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "board_id"
+      ],
+      "title": "photos_production_revisionsArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
   }
 ]

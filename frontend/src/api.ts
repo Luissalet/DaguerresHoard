@@ -15,6 +15,7 @@ import type {
   ProductionBoardSummary,
   ProductionDelivery,
   ProductionProject,
+  ProductionRevision,
   ProductionReceipt,
   ProductionSendInput,
   Root,
@@ -182,7 +183,10 @@ export const api = {
   retryProductionDelivery: (id: string, requestId: string) =>
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId) + "/retry"),
   listProduction: () => request<ProductionBoardSummary[]>("/photos/api/production"),
-  getProduction: (id: string) => request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id)),
+  getProduction: (id: string, revision?: string) =>
+    request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + (revision ? "?" + qs({ revision }) : "")),
+  listProductionRevisions: (id: string) =>
+    request<ProductionRevision[]>("/photos/api/production/" + encodeURIComponent(id) + "/revisions"),
   createProduction: (title: string, photo_ids: string[]) =>
     post<ProductionBoard>("/photos/api/production", { title, photo_ids }),
   appendProductionPhotos: (id: string, photo_ids: string[]) =>

@@ -97,6 +97,16 @@
       },
       {
         "uri": "hoard://daguerre/board/{id}",
+        "locator": "revision:{revision}/shot:{shot}",
+        "path": "/photos/?board={id}&revision={revision}&shot={shot}"
+      },
+      {
+        "uri": "hoard://daguerre/board/{id}",
+        "locator": "revision:{revision}",
+        "path": "/photos/?board={id}&revision={revision}"
+      },
+      {
+        "uri": "hoard://daguerre/board/{id}",
         "path": "/photos/?board={id}"
       },
       {

@@ -76,6 +76,8 @@ export default function App() {
   }, []);
   // ?album=<id> and ?place=<key> open that album or place (where the family's hoard://daguerre/album|place links land).
   const [linkedBoard] = useState(() => new URLSearchParams(location.search).get("board"));
+  const [linkedRevision] = useState(() => new URLSearchParams(location.search).get("revision"));
+  const [linkedShot] = useState(() => new URLSearchParams(location.search).get("shot"));
   const [linkedAlbum] = useState<string | null>(() => new URLSearchParams(location.search).get("album"));
   const [linkedPlace, setLinkedPlace] = useState(() => new URLSearchParams(location.search).get("place"));
   const [platformIsWindows] = useState(() => navigator.userAgent.toLowerCase().includes("windows"));
@@ -194,7 +196,8 @@ export default function App() {
                 onBack={() => setLinkedPlace(null)} />
             : <PlacesPage t={t} platformIsWindows={platformIsWindows} onOpenSettings={() => setPage("settings")} />)}
           {page === "albums" && <AlbumsPage t={t} platformIsWindows={platformIsWindows} initialAlbumId={linkedAlbum} />}
-          {page === "production" && <ProductionPage t={t} initialId={linkedBoard} />}
+          {page === "production" && <ProductionPage t={t} initialId={linkedBoard}
+            initialRevision={linkedRevision} initialShot={linkedShot} />}
           {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}
           {page === "activity" && <ActivityPage t={t} />}

@@ -74,12 +74,33 @@ class ProductionMixin:
             raise NotFoundError("Production board or revision not found.")
         return {"id": board_id, "title": row["title"], "revision": row["revision"], "shots": json.loads(row["shots"])}
 
+    @staticmethod
+    def _production_ref(board_id: str, revision: str, shot: str | None = None) -> dict:
+        locator = f"revision:{revision}"
+        if shot is not None:
+            locator += f"/shot:{shot}"
+        return {"uri": f"hoard://daguerre/board/{board_id}", "revision": revision, "locator": locator}
+
+    def list_production_revisions(self, board_id: str) -> list[dict]:
+        self._read_production_board(board_id)
+        return [{
+            "ref": self._production_ref(board_id, row["revision"]),
+            "shot_count": row["shot_count"], "current": bool(row["current"]),
+        } for row in self.conn.execute(
+            "SELECT v.revision, json_array_length(v.shots) AS shot_count, (b.revision = v.revision) AS current "
+            "FROM production_board_versions v JOIN production_boards b ON b.id = v.board_id "
+            "WHERE v.board_id = ? ORDER BY v.rowid DESC", (board_id,),
+        )]
+
     def get_production_board(self, board_id: str, revision: str | None = None) -> dict:
         board = self._read_production_board(board_id, revision)
-        board["ref"] = {"uri": f"hoard://daguerre/board/{board_id}", "revision": board["revision"]}
+        revision = board["revision"]
+        board["ref"] = {"uri": f"hoard://daguerre/board/{board_id}", "revision": revision}
+        board["revision_ref"] = self._production_ref(board_id, revision)
         board["shots"] = [
             {key: value for key, value in shot.items() if key != "original"} |
-            {"preview_url": f"/photos/api/production/{board_id}/shots/{shot['key']}/preview?revision={board['revision']}"}
+            {"preview_url": f"/photos/api/production/{board_id}/shots/{shot['key']}/preview?revision={revision}",
+             "ref": self._production_ref(board_id, revision, shot["key"])}
             for shot in board["shots"]
         ]
         return board

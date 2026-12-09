@@ -4,7 +4,7 @@ photos_production_projects lista los destinos de proyecto. photos_production_sen
 
 album_from_stills recibe fotogramas de un montaje y crea un álbum nativo con su orden e instante. Consulta family_delivery_get con request_id para recuperar la dirección y revisión confirmadas.
 
-Los tableros de Producción se crean con photos_production_create y reciben más fotos con photos_production_append, en el orden indicado. Se abren por su dirección de familia y conservan sus originales. photos_production_edit guarda una revisión al actualizar una toma y photos_production_get permite leerla después.
+Los tableros de Producción se crean con photos_production_create y reciben más fotos con photos_production_append, en el orden indicado. Se abren por su dirección de familia y conservan sus originales. photos_production_edit guarda una revisión al actualizar una toma y photos_production_get permite leerla después y devuelve el localizador de cada toma. photos_production_revisions lista las direcciones de las revisiones guardadas.
 
 La fototeca busca y muestra fotos indexadas y organiza los resultados en álbumes. El módulo Fotos debe estar activo para trabajar con ellos.
 

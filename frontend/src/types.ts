@@ -222,6 +222,7 @@ export interface ProductionDelivery {
 
 export interface ProductionShot {
   key: string;
+  ref: ProductionRef;
   source: ProductionRef;
   name: string;
   caption: string;
@@ -237,7 +238,14 @@ export interface ProductionBoardSummary {
 
 export interface ProductionBoard extends ProductionBoardSummary {
   ref: ProductionRef;
+  revision_ref: ProductionRef;
   shots: ProductionShot[];
+}
+
+export interface ProductionRevision {
+  ref: ProductionRef;
+  current: boolean;
+  shot_count: number;
 }
 
 export interface Album {

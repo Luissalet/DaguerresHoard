@@ -524,6 +524,14 @@ def photos_production_append(board_id: str, photo_ids: list[str]) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_production_revisions(board_id: str) -> list:
+    """List retained revisions with their exact family references and shot counts.
+    Keywords: production history, abrir revisión, historial del tablero.
+    """
+    return [_text(_call("photos_production_revisions", {"board_id": board_id}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_get(board_id: str, revision: str | None = None) -> list:
     """Read the current or a retained board revision, including stable shot keys.
     Keywords: read board revision, abrir tablero, revisión de producción

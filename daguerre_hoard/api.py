@@ -728,6 +728,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def retry_production_delivery(board_id: str, request_id: str):
         return run(lambda: lib.retry_production_delivery(board_id, request_id))
 
+    @app.get("/api/production/{board_id}/revisions")
+    def list_production_revisions(board_id: str):
+        return run(lambda: lib.list_production_revisions(board_id))
+
     @app.get("/api/production/{board_id}")
     def get_production_board(board_id: str, revision: str | None = None):
         return run(lambda: lib.get_production_board(board_id, revision))
@@ -1111,6 +1115,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_append_production(body: AgentProductionAppendBody):
         return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids),
                    tool="photos_production_append", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_revisions", dependencies=agent_auth)
+    def agent_list_production_revisions(body: ProductionBoardRef):
+        return run(lambda: lib.list_production_revisions(body.board_id), tool="photos_production_revisions",
+                   args=body.model_dump())
 
     @app.post("/api/agent/photos_production_get", dependencies=agent_auth)
     def agent_get_production(body: ProductionBoardRef):

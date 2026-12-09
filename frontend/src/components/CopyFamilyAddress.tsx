@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link2 } from "lucide-react";
 import { dict, type Dict } from "../i18n";
 
-export default function CopyFamilyAddress({ uri, t }: { uri: string; t: Dict }) {
+export default function CopyFamilyAddress({ uri, t, label }: { uri: string; t: Dict; label?: string }) {
   const es = t === dict.es;
   const [status, setStatus] = useState<"copied" | "failed" | null>(null);
 
@@ -17,7 +17,7 @@ export default function CopyFamilyAddress({ uri, t }: { uri: string; t: Dict }) 
 
   return <>
     <button className="btn" type="button" onClick={copy}>
-      <Link2 size={14} /> {es ? "Copiar dirección" : "Copy address"}
+      <Link2 size={14} /> {label ?? (es ? "Copiar dirección" : "Copy address")}
     </button>
     {status && <span className="muted small" role="status">{status === "copied"
       ? (es ? "Dirección copiada." : "Address copied.")

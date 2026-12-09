@@ -617,7 +617,8 @@ def test_production_board_retains_order_originals_and_prior_shot_revision(client
     result = client.patch(path + "/shots/" + shot["key"], json={"photo_id": ids[0]}).raise_for_status().json()
 
     assert result["revision"] != original["revision"]
-    assert result["shots"][0] == {**original["shots"][0], "preview_url": result["shots"][0]["preview_url"]}
+    assert result["shots"][0] == {**original["shots"][0], "preview_url": result["shots"][0]["preview_url"],
+                                  "ref": result["shots"][0]["ref"]}
     assert result["shots"][1]["key"] == shot["key"]
     assert result["shots"][1]["source"]["uri"].endswith(ids[0])
     assert client.get(path, params={"revision": original["revision"]}).json() == original
@@ -784,3 +785,30 @@ def test_retry_delivery_reuses_original_revision_request_and_destination_options
     assert envelopes[1]["origin"] == board["ref"] and envelopes[1]["payload"]["frame_rate"] == 30
     assert envelopes[1]["payload"]["shots"][0]["image"]["sha256"] == sha256(first_photo.read_bytes()).hexdigest()
     assert client.post(retry_url).json() == result and len(envelopes) == 2
+
+
+def test_production_revision_links_pin_the_shot_and_its_original(client, tmp_path):
+    from urllib.parse import urlsplit
+
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-pinned-shot"
+    make_image(folder / "first.jpg")
+    make_image(folder / "second.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    before = library.create_production_board("Pinned board", [ids[0]])
+    first = before["shots"][0]
+    after = library.update_production_shot(before["id"], first["key"], photo_id=ids[1])
+    route = f"/api/production/{before['id']}"
+
+    revisions = client.get(route + "/revisions").raise_for_status().json()
+    assert [row["ref"] for row in revisions] == [after["revision_ref"], before["revision_ref"]]
+    assert [row["current"] for row in revisions] == [True, False]
+    stored = client.get(route, params={"revision": before["revision"]}).raise_for_status().json()["shots"][0]
+    assert stored["source"]["uri"].endswith(ids[0])
+    assert stored["ref"] == first["ref"]
+    assert stored["ref"]["locator"] == f"revision:{before['revision']}/shot:{first['key']}"
+    expected_uri = urlsplit(first["ref"]["uri"])
+    assert expected_uri.path == f"/board/{before['id']}"

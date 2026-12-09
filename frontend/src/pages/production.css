@@ -8,6 +8,7 @@
   border-radius: var(--hoard-radius);
 }
 .production-shot h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.production-shot__address { margin-top: 8px; }
 .production-shot__preview { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .production-shot__fields label { display: grid; max-width: 100%; gap: 4px; }
 .production-shot__fields input { min-width: 0; width: 100%; }

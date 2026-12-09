@@ -4,6 +4,17 @@ export function familyAddress(kind: "album" | "photo", id: string) {
   return `hoard://daguerre/${kind}/${encodeURIComponent(id)}`;
 }
 
+export function familyReferenceAddress(ref: { uri: string; locator?: string }) {
+  return ref.uri + (ref.locator ? "#" + encodeURIComponent(ref.locator) : "");
+}
+
+export function productionBoardPath(id: string, revision?: string, shot?: string) {
+  const params = new URLSearchParams({ board: id });
+  if (revision) params.set("revision", revision);
+  if (shot) params.set("shot", shot);
+  return "/photos/?" + params.toString();
+}
+
 export function loadScript(name: string) {
   const src = `${FAMILY}/${name}.js`;
   if (document.querySelector(`script[src="${src}"]`)) return;

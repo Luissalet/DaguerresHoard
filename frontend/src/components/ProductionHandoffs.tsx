@@ -1,6 +1,6 @@
 import { createElement, useEffect, useState } from "react";
 import { api, errorText } from "../api";
-import { FAMILY, loadScript } from "./family-links";
+import { FAMILY, familyReferenceAddress, loadScript, productionBoardPath } from "./family-links";
 import { dict, type Dict } from "../i18n";
 import type { ProductionBoard, ProductionDelivery, ProductionProject, ProductionRef, ProductionTarget } from "../types";
 
@@ -8,10 +8,14 @@ const APP_NAME = { prospero: "Prospero", vitruvius: "Vitruvius", seurat: "Seurat
 
 function destinationLink(ref: ProductionRef, label: string, es: boolean) {
   return createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
-    <a href={ref.uri + (ref.locator ? "#" + encodeURIComponent(ref.locator) : "")}>{label}</a>);
+    <a href={familyReferenceAddress(ref)}>{label}</a>);
 }
 
-export default function ProductionHandoffs({ board, t }: { board: ProductionBoard; t: Dict }) {
+export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
+  board: ProductionBoard;
+  t: Dict;
+  revisionOnly?: boolean;
+}) {
   const es = t === dict.es;
   const [delivering, setDelivering] = useState(false);
   const [target, setTarget] = useState<ProductionTarget>("prospero");
@@ -99,6 +103,8 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
     }
   }
 
+  const visible = revisionOnly ? deliveries.filter(item => item.revision === board.revision) : deliveries;
+
   return <section className="production-handoffs">
     <button className="btn" type="button" onClick={() => {
       setDelivering(!delivering);
@@ -151,16 +157,19 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
       </button>
     </form>}
     {error && <p className="error-text" role="alert">{error}</p>}
-    {deliveries.length > 0 && <section>
+    {visible.length > 0 && <section>
       <h3>{es ? "Entregas" : "Deliveries"}</h3>
       <ul className="production-receipts">
-        {deliveries.map(({ target: destination, receipt, shots, has_settings: hasSettings }) => {
+        {visible.map(({ target: destination, receipt, revision, shots, has_settings: hasSettings }) => {
           const replaced = shots.filter(used => board.shots.some(current => current.key === used.key
             && (current.source.uri !== used.source.uri || current.source.revision !== used.source.revision)));
           return <li key={receipt.request_id}>
             <strong>{APP_NAME[destination]}</strong>
             {receipt.status === "done" && receipt.result && <div>
-              {destinationLink(receipt.result, es ? "Abrir entrega" : "Open delivery", es)}
+              <div className="toolbar">
+                {destinationLink(receipt.result, es ? "Abrir entrega" : "Open delivery", es)}
+                <a href={productionBoardPath(board.id, revision)}>{es ? "Ver revisión enviada" : "View sent revision"}</a>
+              </div>
               {replaced.length > 0 && <p>{es ? "Usos de fotos sustituidas" : "Uses of replaced photos"}</p>}
               {replaced.map(used => {
                 const uses = receipt.details?.uses;
@@ -169,6 +178,7 @@ export default function ProductionHandoffs({ board, t }: { board: ProductionBoar
                   : destination === "seurat" ? "Pose" : (es ? "Plano" : "Shot")) + " " + used.position;
                 return <div key={used.key}>
                   {actual?.ref ? destinationLink(actual.ref, label, es) : label} · {used.name}
+                  <div><a href={productionBoardPath(board.id, revision, used.key)}>{es ? "Ver toma enviada" : "View sent shot"}</a></div>
                 </div>;
               })}
             </div>}
