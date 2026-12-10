@@ -7,7 +7,7 @@ import PhotoGrid from "../components/PhotoGrid";
 import AlbumShare from "../components/AlbumShare";
 import AlbumOrder from "../components/AlbumOrder";
 import FamilyRelated from "../components/FamilyRelated";
-import { FAMILY, familyAddress, loadScript } from "../components/family-links";
+import { FAMILY, familyAddress, familyReferenceAddress, loadScript } from "../components/family-links";
 import DocumentImport from "../components/DocumentImport";
 import SelectionExport from "../components/SelectionExport";
 import ProductionSelection from "../components/ProductionSelection";
@@ -212,7 +212,8 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
 
   const sources = openAlbum?.source_documents;
   const frames = openAlbum?.frames;
-  const hasSources = Boolean(sources?.length || frames?.length);
+  const stillSource = openAlbum?.still_delivery?.details;
+  const hasSources = Boolean(sources?.length || frames?.length || stillSource);
   useEffect(() => {
     if (hasSources) loadScript("uri-links");
   }, [hasSources]);
@@ -333,6 +334,12 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
             {es ? "Abrir PDF de origen en Kafka" : "Open source PDF in Kafka"}
             {sources.length > 1 && document.title && " · " + document.title}
           </a>))}
+        </div>}
+        {stillSource && <div className="toolbar album-still-origin">
+          {stillSource.origin && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+            <a className="btn" href={familyReferenceAddress(stillSource.origin)}>{es ? "Abrir montaje de origen" : "Open source production"}</a>)}
+          {stillSource.project && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+            <a className="btn" href={familyReferenceAddress(stillSource.project)}>{es ? "Abrir proyecto de origen" : "Open source project"}</a>)}
         </div>}
         {selecting && selected.size > 0 && <SelectionExport
           photos={selectedPhotos} t={t} initialTitle={openAlbum.name} />}

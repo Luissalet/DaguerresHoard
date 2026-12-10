@@ -247,6 +247,7 @@ export interface ProductionBoard extends Pick<ProductionBoardSummary, "id" | "ti
   ref: ProductionRef;
   revision_ref: ProductionRef;
   revision_uri: string;
+  source_project?: ProductionRef;
   total_duration_ms: number;
   shots: ProductionShot[];
 }
@@ -285,6 +286,7 @@ export interface ProductionRevision {
 
 export interface Album {
   source_uri?: string;
+  still_delivery?: { details?: { origin?: ProductionRef; project?: ProductionRef } };
   frames?: { photo_id: string; at_ms: number; source: ProductionRef }[];
   source_documents?: { uri: string; title: string }[];
   cover_photo_id?: string;

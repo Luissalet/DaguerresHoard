@@ -646,6 +646,14 @@ def photos_production_edit(board_id: str, key: str, photo_id: str | None = None,
     }))]
 
 
+@mcp.tool(annotations=READ_ONLY)
+def photos_album_origin(album_id: str) -> list:
+    """Read the confirmed receipt, originating production and project of a received stills album.
+    Keywords: received album, review origin, origen del álbum, fotogramas recibidos.
+    """
+    return [_text(_call("photos_album_origin", {"album_id": album_id}))]
+
+
 @mcp.tool(annotations=CRAFT_WRITE)
 def photos_album_copy(album_id: str, name: str) -> list:
     """Copy an album under a new name and return its independent album ID.

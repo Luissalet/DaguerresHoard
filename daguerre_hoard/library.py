@@ -2192,6 +2192,9 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
         )}
         if frames:
             out["frames"] = [{"photo_id": row["id"], **frames[row["id"]]} for row in shown if row["id"] in frames]
+        receipt = self.still_album_receipt(album_id)
+        if receipt:
+            out["still_delivery"] = receipt
         if limit is not None:
             out["has_more"] = len(photos) > limit
         return out

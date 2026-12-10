@@ -664,6 +664,10 @@ def test_stills_delivery_preserves_order_and_replays_its_album_receipt(client, t
     album = client.get(f"/api/albums/{album_id}").raise_for_status().json()
     assert [frame["at_ms"] for frame in album["frames"]] == [200, 100]
     assert [frame["source"]["locator"] for frame in album["frames"]] == ["time:2", "time:1"]
+    assert album["still_delivery"] == receipt and receipt["details"]["origin"] == envelope["origin"]
+    board = client.post("/api/production", json={"title": "Sample board", "album_id": album_id,
+        "photo_ids": [frame["photo_id"] for frame in album["frames"]]}).raise_for_status().json()
+    assert board["source_project"] == envelope["project"]
     assert len(client.get("/api/albums").json()) == 1
 
 

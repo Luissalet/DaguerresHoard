@@ -62,8 +62,11 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
     setProjectError("");
     try {
       const result = await api.listProductionProjects(app);
-      if (app === "atlas") setProjects(result);
-      else setDesigns(result);
+      if (app === "atlas") {
+        setProjects(result);
+        const source = result.find(project => project.ref.uri === board.source_project?.uri);
+        if (source) setProjectUri(current => current || source.ref.uri);
+      } else setDesigns(result);
     } catch {
       setProjectError(es ? "No se han podido cargar los proyectos." : "Could not load projects.");
     }

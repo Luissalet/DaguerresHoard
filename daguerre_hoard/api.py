@@ -193,6 +193,10 @@ class AgentProductionShotBody(ProductionShotBody):
     key: str
 
 
+class AlbumIdBody(BaseModel):
+    album_id: str
+
+
 class AlbumNameBody(BaseModel):
     name: str
 
@@ -1282,6 +1286,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return run(lambda: lib.update_production_shot(body.board_id, body.key,
                                                      **body.model_dump(exclude={"board_id", "key"})),
                    tool="photos_production_edit", args=body.model_dump())
+
+    @app.post("/api/agent/photos_album_origin", dependencies=agent_auth)
+    def agent_album_origin(body: AlbumIdBody):
+        return run(lambda: lib.still_album_receipt(body.album_id), tool="photos_album_origin", args=body.model_dump())
 
     @app.post("/api/agent/photos_album_copy", dependencies=agent_auth)
     def agent_duplicate_album(body: AgentAlbumNameBody):

@@ -122,6 +122,9 @@ class ProductionMixin:
         board["ref"] = {"uri": f"hoard://daguerre/board/{board_id}", "revision": revision}
         board["revision_ref"] = self._production_ref(board_id, revision)
         board["revision_uri"] = self._production_revision_uri(board_id, revision)
+        project = self.still_project_for_shots(board["shots"])
+        if project is not None:
+            board["source_project"] = project
         elapsed = 0
         shots = []
         for shot in board["shots"]:

@@ -1343,6 +1343,29 @@
       }
     },
     {
+      "name": "photos_album_origin",
+      "description": "Read the confirmed receipt, originating production and project of a received stills album.\nKeywords: received album, review origin, origen del álbum, fotogramas recibidos.\n",
+      "inputSchema": {
+        "properties": {
+          "album_id": {
+            "title": "Album Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "album_id"
+        ],
+        "title": "photos_album_originArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_album_copy",
       "description": "Copy an album under a new name and return its independent album ID.\nRetains photo references, cover, order and linked sources.\nKeywords: duplicate album, copy album, duplicar álbum, copiar álbum\n",
       "inputSchema": {

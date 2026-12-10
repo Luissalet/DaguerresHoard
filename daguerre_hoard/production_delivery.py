@@ -57,6 +57,30 @@ def failed(request_id: str, code: str, retryable: bool = True) -> dict:
 
 
 class StillDeliveryMixin:
+    def still_album_receipt(self, album_id: str) -> dict | None:
+        row = self.conn.execute(
+            "SELECT receipt FROM still_deliveries WHERE json_extract(receipt, '$.result.uri') = ? "
+            "ORDER BY rowid DESC LIMIT 1", (f"hoard://daguerre/album/{album_id}",),
+        ).fetchone()
+        return json.loads(row["receipt"]) if row else None
+
+    def still_project_for_shots(self, shots: list[dict]) -> dict | None:
+        photos = [shot["source"]["uri"].rsplit("/", 1)[-1] for shot in shots if shot.get("frame_origin")]
+        if not photos:
+            return None
+        rows = self.conn.execute(
+            "SELECT json_extract(d.receipt, '$.details.project') AS project "
+            "FROM still_deliveries d JOIN album_frames a "
+            "ON json_extract(d.receipt, '$.result.uri') = 'hoard://daguerre/album/' || a.album_id "
+            "WHERE a.photo_id IN (SELECT value FROM json_each(?)) ORDER BY d.rowid", (json.dumps(photos),),
+        )
+        projects = {}
+        for row in rows:
+            if row["project"]:
+                project = json.loads(row["project"])
+                projects[project["uri"]] = project
+        return next(iter(projects.values())) if len(projects) == 1 else None
+
     def family_delivery_get(self, request_id: str) -> dict:
         row = self.conn.execute(
             "SELECT job_id, receipt FROM still_deliveries WHERE request_id = ?", (request_id,)

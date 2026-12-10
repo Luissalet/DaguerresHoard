@@ -98,3 +98,5 @@
 .production-shot .production-shot__download { min-height: 44px; }
 
 .production-shot .production-shot__duplicate { min-height: 44px; }
+
+.album-still-origin .btn { display: inline-flex; min-height: 44px; padding: 9px 16px; }
