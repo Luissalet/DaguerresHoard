@@ -13,6 +13,7 @@ import type {
   PhotoListResult,
   ProductionBoard,
   ProductionBoardSummary,
+  ProductionComparison,
   ProductionDelivery,
   ProductionPhotoUses,
   ProductionProject,
@@ -188,6 +189,8 @@ export const api = {
   listProduction: (q = "") => request<ProductionBoardSummary[]>("/photos/api/production" + (q ? "?" + qs({ q }) : "")),
   getProduction: (id: string, revision?: string) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + (revision ? "?" + qs({ revision }) : "")),
+  compareProduction: (id: string, revision: string) =>
+    request<ProductionComparison>("/photos/api/production/" + encodeURIComponent(id) + "/compare?" + qs({ revision })),
   listProductionRevisions: (id: string) =>
     request<ProductionRevision[]>("/photos/api/production/" + encodeURIComponent(id) + "/revisions"),
   createProduction: (title: string, photo_ids: string[], album_id?: string) =>

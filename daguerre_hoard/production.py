@@ -126,6 +126,26 @@ class ProductionMixin:
         ]
         return board
 
+    def compare_production_versions(self, board_id: str, revision: str, against: str | None = None) -> dict:
+        before = self.get_production_board(board_id, revision)
+        after = self.get_production_board(board_id, against)
+        prior = {shot["key"]: {**shot, "position": index} for index, shot in enumerate(before["shots"], 1)}
+        later = {shot["key"]: {**shot, "position": index} for index, shot in enumerate(after["shots"], 1)}
+        changes = []
+        fields = {"position": "moved", "source": "photo", "caption": "caption", "duration_ms": "duration",
+                  "frame_origin": "origin"}
+        for key in dict.fromkeys([*later, *prior]):
+            previous, current = prior.get(key), later.get(key)
+            if previous is None:
+                kinds = ["added"]
+            elif current is None:
+                kinds = ["removed"]
+            else:
+                kinds = [kind for field, kind in fields.items() if previous.get(field) != current.get(field)]
+            if kinds:
+                changes.append({"key": key, "kinds": kinds, "before": previous, "after": current})
+        return {"before": before["revision_ref"], "after": after["revision_ref"], "changes": changes}
+
     def _save_production_version(self, conn, board_id: str, shots: list[dict]) -> None:
         revision = fingerprint(shots)
         conn.execute(

@@ -3,6 +3,7 @@ import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
+import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import { FAMILY, familyReferenceAddress, productionBoardPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
@@ -212,6 +213,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       <span>{es ? "Revisión guardada" : "Saved revision"}</span>
       <a className="btn" href={productionBoardPath(board.id)}>{es ? "Ver tablero actual" : "View current board"}</a>
     </div>}
+    {initialRevision && <ProductionRevisionComparison board={board} t={t} />}
     {initialShot && !board.shots.some(shot => shot.key === initialShot) && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
     <details className="selection-album" onToggle={event => setHistoryOpen(event.currentTarget.open)}>
       <summary>{es ? "Historial de revisiones" : "Revision history"}</summary>

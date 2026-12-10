@@ -1036,3 +1036,28 @@ def test_production_duration_is_calculated_for_the_opened_revision(client, tmp_p
     route = f"/api/production/{board['id']}"
     assert client.get(route).raise_for_status().json()["total_duration_ms"] == 2000
     assert client.get(route, params={"revision": saved["revision"]}).raise_for_status().json()["total_duration_ms"] == 4750
+
+
+def test_production_comparison_links_each_changed_shot_to_its_revision(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-versions"
+    for index in range(4):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    before = library.create_production_board("Compared board", ids[:3])
+    board_id = before["id"]
+    first, second, third = [shot["key"] for shot in before["shots"]]
+    library.update_production_shot(board_id, second, photo_id=ids[3], caption="Revised caption", duration_ms=2750)
+    library.reorder_production_shots(board_id, [second, first], [third])
+    after = library.append_production_photos(board_id, ids[1:2])
+    response = client.get(f"/api/production/{board_id}/compare", params={"revision": before["revision"]})
+    changes = {row["key"]: row for row in response.raise_for_status().json()["changes"]}
+
+    assert changes[first]["kinds"] == ["moved"] and changes[third]["kinds"] == ["removed"]
+    assert changes[second]["kinds"] == ["moved", "photo", "caption", "duration"]
+    assert changes[second]["before"]["ref"] == before["shots"][1]["ref"]
+    assert changes[second]["after"]["ref"] == after["shots"][0]["ref"]
+    assert changes[after["shots"][2]["key"]]["kinds"] == ["added"]

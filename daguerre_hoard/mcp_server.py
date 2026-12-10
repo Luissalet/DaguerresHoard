@@ -556,6 +556,14 @@ def photos_production_append(board_id: str, photo_ids: list[str], album_id: str 
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_production_compare(board_id: str, revision: str, against: str | None = None) -> list:
+    """Compare a saved board revision with the current or another saved revision by shot key.
+    Keywords: compare storyboard revisions, comparar revisiones, cambios de tomas.
+    """
+    return [_text(_call("photos_production_compare", {"board_id": board_id, "revision": revision, "against": against}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_revisions(board_id: str) -> list:
     """List retained revisions with their exact family references and shot counts.
     Keywords: production history, abrir revisión, historial del tablero.

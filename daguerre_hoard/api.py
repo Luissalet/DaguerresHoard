@@ -151,6 +151,12 @@ class ProductionBoardRef(BaseModel):
     revision: str | None = None
 
 
+class ProductionCompareBody(BaseModel):
+    board_id: str
+    revision: str
+    against: str | None = None
+
+
 class AgentProductionCopyBody(ProductionBoardRef):
     title: str | None = None
 
@@ -756,6 +762,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def retry_production_delivery(board_id: str, request_id: str):
         return run(lambda: lib.retry_production_delivery(board_id, request_id))
 
+    @app.get("/api/production/{board_id}/compare")
+    def compare_production_versions(board_id: str, revision: str, against: str | None = None):
+        return run(lambda: lib.compare_production_versions(board_id, revision, against))
+
     @app.get("/api/production/{board_id}/revisions")
     def list_production_revisions(board_id: str):
         return run(lambda: lib.list_production_revisions(board_id))
@@ -1170,6 +1180,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_append_production(body: AgentProductionAppendBody):
         return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids, body.album_id),
                    tool="photos_production_append", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_compare", dependencies=agent_auth)
+    def agent_compare_production(body: ProductionCompareBody):
+        return run(lambda: lib.compare_production_versions(**body.model_dump()), tool="photos_production_compare",
+                   args=body.model_dump())
 
     @app.post("/api/agent/photos_production_revisions", dependencies=agent_auth)
     def agent_list_production_revisions(body: ProductionBoardRef):

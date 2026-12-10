@@ -1973,6 +1973,46 @@
       }
     },
     {
+      "name": "photos_production_compare",
+      "description": "Compare a saved board revision with the current or another saved revision by shot key.\nKeywords: compare storyboard revisions, comparar revisiones, cambios de tomas.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "against": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Against"
+          }
+        },
+        "required": [
+          "board_id",
+          "revision"
+        ],
+        "title": "photos_production_compareArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_revisions",
       "description": "List retained revisions with their exact family references and shot counts.\nKeywords: production history, abrir revisión, historial del tablero.\n",
       "inputSchema": {

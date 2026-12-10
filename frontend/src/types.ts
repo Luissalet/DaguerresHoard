@@ -265,6 +265,14 @@ export interface ProductionPhotoUses {
   })[];
 }
 
+export type ProductionChangeKind = "added" | "removed" | "moved" | "photo" | "caption" | "duration" | "origin";
+export type ProductionShotVersion = ProductionShot & { position: number };
+export interface ProductionComparison {
+  before: ProductionRef;
+  after: ProductionRef;
+  changes: { key: string; kinds: ProductionChangeKind[]; before: ProductionShotVersion | null; after: ProductionShotVersion | null }[];
+}
+
 export interface ProductionRevision {
   ref: ProductionRef;
   current: boolean;
