@@ -17,6 +17,9 @@ from PIL import Image, ImageOps
 from .hoard_link.fam_related import fold
 
 
+_SHOT_DURATION_SQL = "COALESCE((SELECT SUM(json_extract(value, '$.duration_ms')) FROM json_each(v.shots)), 0)"
+
+
 def fingerprint(data) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
@@ -63,6 +66,7 @@ class ProductionMixin:
         query = fold(q.strip())
         rows = self.conn.execute(
             "SELECT b.id, b.title, b.revision, json_array_length(v.shots) AS shot_count, "
+            f"{_SHOT_DURATION_SQL} AS duration_ms, "
             "json_extract(v.shots, '$[0].key') AS cover_key FROM production_boards b "
             "JOIN production_board_versions v ON v.board_id = b.id AND v.revision = b.revision "
             "ORDER BY b.rowid DESC"
@@ -134,7 +138,7 @@ class ProductionMixin:
             "deliveries": list(deliveries.get(row["revision"], {}).values()),
         } for row in self.conn.execute(
             "SELECT v.revision, json_array_length(v.shots) AS shot_count, (b.revision = v.revision) AS current, "
-            "COALESCE((SELECT SUM(json_extract(value, '$.duration_ms')) FROM json_each(v.shots)), 0) AS duration_ms "
+            f"{_SHOT_DURATION_SQL} AS duration_ms "
             "FROM production_board_versions v JOIN production_boards b ON b.id = v.board_id "
             "WHERE v.board_id = ? ORDER BY v.rowid DESC", (board_id,),
         )]

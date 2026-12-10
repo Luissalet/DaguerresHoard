@@ -252,6 +252,7 @@ export interface ProductionBoardSummary {
   title: string;
   revision: string;
   shot_count: number;
+  duration_ms: number;
   cover_url: string | null;
 }
 

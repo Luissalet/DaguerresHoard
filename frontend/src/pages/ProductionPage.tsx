@@ -426,7 +426,9 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         <a href={productionBoardPath(item.id, undefined, undefined, query)}>
           {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true" />}
           <span><strong>{item.title}</strong><br />
-            <span className="muted">{item.shot_count} {es ? (item.shot_count === 1 ? "toma" : "tomas") : (item.shot_count === 1 ? "shot" : "shots")}</span>
+            <span className="muted">{item.shot_count} {es ? (item.shot_count === 1 ? "toma" : "tomas") : (item.shot_count === 1 ? "shot" : "shots")}
+              {" · "}<span className="production-board-list__duration">{formatProductionTime(item.duration_ms, t)}</span>
+            </span>
           </span>
         </a>
       </li>)}

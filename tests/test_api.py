@@ -1113,11 +1113,13 @@ def test_production_list_filters_titles_and_uses_the_current_cover(client, tmp_p
     ids = [row["id"] for row in library.list_photos()["results"]]
     board = library.create_production_board("Selección de prueba", ids)
     library.create_production_board("Other board", ids)
+    library.update_production_shot(board["id"], board["shots"][0]["key"], duration_ms=1750)
     current = library.reorder_production_shots(board["id"], [board["shots"][1]["key"]])
 
     found = client.get("/api/production", params={"q": " SELECCION "}).raise_for_status().json()
     assert len(found) == 1 and found[0]["id"] == board["id"]
     assert found[0]["shot_count"] == 2 and found[0]["cover_url"] == current["shots"][0]["preview_url"]
+    assert found[0]["duration_ms"] == current["total_duration_ms"] == 3750
     assert client.get(found[0]["cover_url"].removeprefix("/photos")).status_code == 200
     assert client.get("/api/production", params={"q": "missing"}).json() == []
 
