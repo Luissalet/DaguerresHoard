@@ -8,16 +8,18 @@ export default function PhotoPublication({ id, t }: { id: string; t: Dict }) {
 
 export function MemoryPublication({ t, save, revision = false }: {
   t: Dict;
-  save: () => Promise<{ ok: boolean; queued: boolean }>;
+  save: () => Promise<{ ok: boolean; queued: boolean; delivery_count?: number }>;
   revision?: boolean;
 }) {
   const es = t === dict.es;
   const [state, setState] = useState<"idle" | "saving" | "saved" | "queued" | "failed">("idle");
+  const [deliveryCount, setDeliveryCount] = useState(0);
 
   async function publish() {
     setState("saving");
     try {
       const result = await save();
+      setDeliveryCount(result.delivery_count ?? 0);
       setState(result.ok ? "saved" : result.queued ? "queued" : "failed");
     } catch {
       setState("failed");
@@ -33,6 +35,9 @@ export function MemoryPublication({ t, save, revision = false }: {
     {state === "saved" && <p className="muted small" role="status">
       {revision ? (es ? "Revisión publicada en la memoria central." : "Revision published to central memory.")
         : (es ? "Foto publicada en la memoria central." : "Photo published to central memory.")}
+      {deliveryCount > 0 && (es
+        ? (deliveryCount === 1 ? " Incluye una entrega confirmada." : ` Incluye ${deliveryCount} entregas confirmadas.`)
+        : (deliveryCount === 1 ? " Includes one confirmed delivery." : ` Includes ${deliveryCount} confirmed deliveries.`))}
     </p>}
     {state === "queued" && <p className="muted small" role="status">
       {es ? "Publicación en cola." : "Publication queued."}

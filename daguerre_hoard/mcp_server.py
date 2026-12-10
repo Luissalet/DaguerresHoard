@@ -600,7 +600,7 @@ def photos_production_related(board_id: str, revision: str | None = None) -> lis
 
 @mcp.tool(annotations=ADDITIVE)
 def photos_production_publish(board_id: str, revision: str | None = None) -> list:
-    """Publish a production revision to central memory with its title, ordered captions and a direct link.
+    """Publish a production revision to central memory with ordered captions, its exact link and confirmed delivery references.
     Keywords: publish storyboard, remember production revision, publicar revisión en la memoria.
     """
     return [_text(_call("photos_production_publish", {"board_id": board_id, "revision": revision}))]

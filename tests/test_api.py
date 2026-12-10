@@ -1207,6 +1207,7 @@ def test_production_comparison_links_each_changed_shot_to_its_revision(client, t
 
 def test_production_publication_pins_the_revision_and_its_order(client, tmp_path, monkeypatch):
     from daguerre_hoard.hoard_link import fam_know
+    from daguerre_hoard.production_delivery import family
     from tests.test_library import _index_sync
 
     library = client.app.state.library
@@ -1227,19 +1228,38 @@ def test_production_publication_pins_the_revision_and_its_order(client, tmp_path
         calls.append((item, idempotency_key))
         return {"ok": True}
 
+    destination = {"uri": "hoard://prospero/production/sample", "locator": "part:2", "revision": "confirmed"}
+
+    def relay(app, tool, args):
+        if app == "atlas":
+            return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/sample", "revision": "image"}}}
+        assert (app, tool) == ("prospero", "production_from_board")
+        return {"ok": True, "result": {"status": "done", "request_id": args["request_id"], "result": destination}}
+
+    monkeypatch.setattr(family, "call", relay)
     monkeypatch.setattr(fam_know, "remember", remember)
-    library.reorder_production_shots(board_id, [], [second])
     route = f"/api/production/{board_id}/publication"
+    initial = client.post(route, params={"revision": saved["revision"]}).raise_for_status().json()
+    assert initial["delivery_count"] == 0
+    client.post(f"/api/production/{board_id}/send", json={
+        "target": "prospero", "revision": saved["revision"],
+        "project": {"uri": "hoard://atlas/project/sample", "revision": "project"}, "scope": {"sphere": "personal"},
+    }).raise_for_status()
+    later = library.reorder_production_shots(board_id, [], [second])
     first = client.post(route, params={"revision": saved["revision"]}).raise_for_status().json()
     second = client.post(route, params={"revision": saved["revision"]}).raise_for_status().json()
 
-    assert first == second and first["ok"]
+    assert first == second and first["ok"] and first["delivery_count"] == 1
     assert first["uri"] == f"hoard://daguerre/board-revision/{board_id}-{saved['revision']}"
-    assert calls[0] == calls[1]
-    item = calls[0][0]
+    assert initial["uri"] == first["uri"]
+    assert calls[0][1] != calls[1][1] and calls[1] == calls[2]
+    item = calls[1][0]
     assert item["uri"] == first["uri"] and item["title"] == "Memory board"
-    assert item["text"].splitlines() == ["1. Second source", "2. First source"]
+    assert item["text"].splitlines() == ["1. Second source", "2. First source",
+                                        "Prospero · hoard://prospero/production/sample#part%3A2"]
+    assert item["meta"]["deliveries"] == [{"target": "prospero", "ref": destination}]
     assert item["source"]["locator"] == saved["revision_ref"]["locator"]
+    assert client.post(route, params={"revision": later["revision"]}).raise_for_status().json()["delivery_count"] == 0
 
 
 def test_production_restore_reuses_original_and_leaves_other_shots_in_order(client, tmp_path):

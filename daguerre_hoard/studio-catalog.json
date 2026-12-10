@@ -2278,7 +2278,7 @@
     },
     {
       "name": "photos_production_publish",
-      "description": "Publish a production revision to central memory with its title, ordered captions and a direct link.\nKeywords: publish storyboard, remember production revision, publicar revisión en la memoria.\n",
+      "description": "Publish a production revision to central memory with ordered captions, its exact link and confirmed delivery references.\nKeywords: publish storyboard, remember production revision, publicar revisión en la memoria.\n",
       "inputSchema": {
         "properties": {
           "board_id": {

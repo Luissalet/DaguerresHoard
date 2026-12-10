@@ -105,19 +105,23 @@ class ProductionMixin:
     def _production_revision_uri(board_id: str, revision: str) -> str:
         return f"hoard://daguerre/board-revision/{board_id}-{revision}"
 
-    def list_production_revisions(self, board_id: str) -> list[dict]:
-        self._read_production_board(board_id)
+    def _production_delivery_summaries(self, board_id: str, revision: str | None = None) -> dict:
         deliveries = {}
         for row in self.conn.execute(
             "SELECT revision, target, json_extract(receipt, '$.status') AS status, "
             "json_extract(receipt, '$.result') AS result "
-            "FROM production_sends WHERE board_id = ? ORDER BY rowid DESC", (board_id,),
+            "FROM production_sends WHERE board_id = ? AND (? IS NULL OR revision = ?) "
+            "ORDER BY rowid DESC", (board_id, revision, revision),
         ):
             by_target = deliveries.setdefault(row["revision"], {})
             delivery = by_target.setdefault(row["target"], {"target": row["target"], "status": row["status"]})
             if row["status"] == "done" and row["result"] and "result" not in delivery:
                 delivery["result"] = json.loads(row["result"])
+        return deliveries
 
+    def list_production_revisions(self, board_id: str) -> list[dict]:
+        self._read_production_board(board_id)
+        deliveries = self._production_delivery_summaries(board_id)
         return [{
             "ref": self._production_ref(board_id, row["revision"]),
             "shot_count": row["shot_count"], "current": bool(row["current"]),
@@ -169,16 +173,29 @@ class ProductionMixin:
         board = self._read_production_board(board_id, revision)
         ref = self._production_ref(board_id, board["revision"])
         uri = self._production_revision_uri(board_id, ref["revision"])
+        text = [f"{index}. {shot['caption'] or shot['name']}" for index, shot in enumerate(board["shots"], 1)]
+        deliveries = []
+        summaries = self._production_delivery_summaries(board_id, ref["revision"]).get(ref["revision"], {})
+        for target, summary in sorted(summaries.items()):
+            destination = summary.get("result")
+            if not destination:
+                continue
+            locator = destination.get("locator")
+            address = destination["uri"] + ("#" + quote(locator, safe="") if locator else "")
+            text.append(f"{target.capitalize()} · {address}")
+            deliveries.append({"target": target, "ref": destination})
         item = {
             "uri": uri, "kind": "entity", "title": board["title"],
-            "text": "\n".join(f"{index}. {shot['caption'] or shot['name']}"
-                              for index, shot in enumerate(board["shots"], 1)),
+            "text": "\n".join(text),
             "scope": {"sphere": "personal"}, "by_app": "daguerre",
             "source": {**ref, "record_type": "production-revisions"},
             "meta": {"entity_type": "board", "revision": ref["revision"], "shot_count": len(board["shots"])},
         }
+        if deliveries:
+            item["meta"]["deliveries"] = deliveries
         result = fam_know.remember(item, idempotency_key="daguerre-board-" + fingerprint(item), timeout_s=5)
-        return {"uri": uri, "revision": ref["revision"], "ok": result["ok"], "queued": result.get("queued", False)}
+        return {"uri": uri, "revision": ref["revision"], "ok": result["ok"], "queued": result.get("queued", False),
+                "delivery_count": len(deliveries)}
 
     def compare_production_versions(self, board_id: str, revision: str, against: str | None = None) -> dict:
         before = self.get_production_board(board_id, revision)

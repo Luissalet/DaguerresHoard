@@ -193,7 +193,8 @@ export const api = {
   getProduction: (id: string, revision?: string) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + (revision ? "?" + qs({ revision }) : "")),
   publishProduction: (id: string, revision: string) =>
-    post<{ uri: string; ok: boolean; queued: boolean }>("/photos/api/production/" + encodeURIComponent(id) + "/publication?" + qs({ revision })),
+    post<{ uri: string; ok: boolean; queued: boolean; delivery_count: number }>(
+      "/photos/api/production/" + encodeURIComponent(id) + "/publication?" + qs({ revision })),
   compareProduction: (id: string, revision: string) =>
     request<ProductionComparison>("/photos/api/production/" + encodeURIComponent(id) + "/compare?" + qs({ revision })),
   listProductionRevisions: (id: string) =>
