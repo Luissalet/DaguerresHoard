@@ -98,6 +98,8 @@
 .production-comparison__restore { margin-top: 8px; min-height: 44px; }
 
 .production-related summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-related__deliveries h3 { margin: 0 0 4px; font-size: 1rem; }
+.production-related__deliveries a { display: inline-flex; min-height: 44px; align-items: center; }
 
 .production-shot__timing { margin: 0 0 6px; }
 .production-preview__timing { font-variant-numeric: tabular-nums; }

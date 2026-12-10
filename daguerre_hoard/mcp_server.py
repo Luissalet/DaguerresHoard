@@ -592,7 +592,7 @@ def photos_production_append(board_id: str, photo_ids: list[str], album_id: str 
 
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_related(board_id: str, revision: str | None = None) -> list:
-    """Read related family items for a production board revision using its title and captions.
+    """Read related family items and locally confirmed deliveries for a production board revision.
     Keywords: related storyboard, search family memory, relacionados del tablero.
     """
     return [_text(_call("photos_production_related", {"board_id": board_id, "revision": revision}))]

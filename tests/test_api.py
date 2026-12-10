@@ -1292,6 +1292,7 @@ def test_production_restore_reuses_original_and_leaves_other_shots_in_order(clie
 
 def test_production_related_reads_captions_of_the_exact_revision(client, tmp_path, monkeypatch):
     from daguerre_hoard.hoard_link import fam_related
+    from daguerre_hoard.production_delivery import family
     from tests.test_library import _index_sync
 
     library = client.app.state.library
@@ -1302,7 +1303,7 @@ def test_production_related_reads_captions_of_the_exact_revision(client, tmp_pat
     board = library.create_production_board("Related board", [photo["id"]])
     key = board["shots"][0]["key"]
     saved = library.update_production_shot(board["id"], key, caption="Boreal garden")
-    library.update_production_shot(board["id"], key, caption="Later scene")
+    current = library.update_production_shot(board["id"], key, caption="Later scene")
     captured = {}
 
     def related(**arguments):
@@ -1314,6 +1315,26 @@ def test_production_related_reads_captions_of_the_exact_revision(client, tmp_pat
     assert captured["title"] == "Related board" and captured["text"] == "Boreal garden"
     assert captured["uri"] == saved["revision_uri"] and captured["exclude_app"] == "daguerre"
     assert response["items"][0]["uri"] == "hoard://prospero/production/sample#time%3A2"
+
+    destination = {"uri": "hoard://prospero/production/confirmed", "revision": "confirmed", "locator": "time:2"}
+
+    def relay(app, tool, args):
+        if app == "atlas":
+            return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/sample", "revision": "image"}}}
+        assert (app, tool) == ("prospero", "production_from_board")
+        return {"ok": True, "result": {"status": "done", "request_id": args["request_id"], "result": destination}}
+
+    monkeypatch.setattr(family, "call", relay)
+    client.post(f"/api/production/{board['id']}/send", json={
+        "target": "prospero", "revision": saved["revision"],
+        "project": {"uri": "hoard://atlas/project/sample", "revision": "sample"}, "scope": {"sphere": "personal"},
+    }).raise_for_status()
+    monkeypatch.setattr(fam_related, "related", lambda **args: {"ok": False, "reason": "timeout"})
+    response = client.get("/api/family/related", params={"uri": saved["revision_uri"]}).raise_for_status().json()
+    assert response["ok"] is False
+    assert response["confirmed_deliveries"] == [{"target": "prospero", "ref": destination}]
+    response = client.get("/api/family/related", params={"uri": current["revision_uri"]}).raise_for_status().json()
+    assert response["confirmed_deliveries"] == []
 
 
 def test_production_restore_revision_makes_the_saved_composition_current(client, tmp_path):

@@ -186,6 +186,9 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const titleRef = useArrival(Boolean(initialId && board && !arrivedShot));
   const boardId = board?.id;
   const revision = board?.revision;
+  const confirmedDeliveries = history?.find(item => item.ref.revision === revision)?.deliveries.flatMap(
+    ({ target, result }) => result ? [{ target, result }] : [],
+  ) ?? [];
 
   useEffect(() => {
     let active = true;
@@ -210,13 +213,13 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   }, [initialId, query, listAttempt]);
 
   useEffect(() => {
-    if (!boardId || !historyOpen) return;
+    if (!boardId || (!historyOpen && !relatedOpen)) return;
     let active = true;
     setHistoryError("");
     api.listProductionRevisions(boardId).then(items => { if (active) setHistory(items); })
       .catch(failure => { if (active) setHistoryError(errorText(failure)); });
     return () => { active = false; };
-  }, [boardId, revision, historyOpen, deliveryChanges]);
+  }, [boardId, revision, historyOpen, relatedOpen, deliveryChanges]);
 
   function changeQuery(value: string) {
     setQuery(value);
@@ -358,7 +361,17 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     {!ordering && <MemoryPublication key={board.revision} t={t} revision save={() => api.publishProduction(board.id, board.revision)} />}
     <details className="selection-album production-related" onToggle={event => setRelatedOpen(event.currentTarget.open)}>
       <summary>{es ? "Relacionado" : "Related"}</summary>
-      {relatedOpen && <FamilyRelated key={board.revision_uri} uri={board.revision_uri} title={board.title} t={t} />}
+      {relatedOpen && <>
+        {confirmedDeliveries.length > 0 && <div className="production-related__deliveries">
+          <h3>{es ? "Entregas confirmadas" : "Confirmed deliveries"}</h3>
+          <div className="toolbar">
+            {confirmedDeliveries.map(({ target, result }) => createElement("hoard-links", {
+              key: target, endpoint: FAMILY + "/open", lang: es ? "es" : "en",
+            }, <a href={familyReferenceAddress(result)}>{PRODUCTION_APP_NAMES[target]}</a>))}
+          </div>
+        </div>}
+        <FamilyRelated key={board.revision_uri} uri={board.revision_uri} title={board.title} t={t} />
+      </>}
     </details>
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} archived={!!initialRevision}
       onJump={key => {

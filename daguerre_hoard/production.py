@@ -119,6 +119,11 @@ class ProductionMixin:
                 delivery["result"] = json.loads(row["result"])
         return deliveries
 
+    def _confirmed_production_deliveries(self, board_id: str, revision: str) -> list[dict]:
+        summaries = self._production_delivery_summaries(board_id, revision).get(revision, {})
+        return [{"target": target, "ref": summary["result"]}
+                for target, summary in sorted(summaries.items()) if "result" in summary]
+
     def list_production_revisions(self, board_id: str) -> list[dict]:
         self._read_production_board(board_id)
         deliveries = self._production_delivery_summaries(board_id)
@@ -163,11 +168,12 @@ class ProductionMixin:
         from .hoard_link import fam_related
 
         board = self._read_production_board(board_id, revision)
-        return fam_related.related(
+        result = fam_related.related(
             uri=self._production_revision_uri(board_id, board["revision"]), title=board["title"],
             text="\n".join(shot["caption"] for shot in board["shots"]),
             scope={"sphere": "personal"}, exclude_app="daguerre", timeout_s=4,
         )
+        return {**result, "confirmed_deliveries": self._confirmed_production_deliveries(board_id, board["revision"])}
 
     def publish_production_revision(self, board_id: str, revision: str | None = None) -> dict:
         from .hoard_link import fam_know
@@ -176,16 +182,12 @@ class ProductionMixin:
         ref = self._production_ref(board_id, board["revision"])
         uri = self._production_revision_uri(board_id, ref["revision"])
         text = [f"{index}. {shot['caption'] or shot['name']}" for index, shot in enumerate(board["shots"], 1)]
-        deliveries = []
-        summaries = self._production_delivery_summaries(board_id, ref["revision"]).get(ref["revision"], {})
-        for target, summary in sorted(summaries.items()):
-            destination = summary.get("result")
-            if not destination:
-                continue
+        deliveries = self._confirmed_production_deliveries(board_id, ref["revision"])
+        for delivery in deliveries:
+            destination = delivery["ref"]
             locator = destination.get("locator")
             address = destination["uri"] + ("#" + quote(locator, safe="") if locator else "")
-            text.append(f"{target.capitalize()} · {address}")
-            deliveries.append({"target": target, "ref": destination})
+            text.append(f"{delivery['target'].capitalize()} · {address}")
         item = {
             "uri": uri, "kind": "entity", "title": board["title"],
             "text": "\n".join(text),

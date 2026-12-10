@@ -2242,7 +2242,7 @@
   },
   {
     "name": "photos_production_related",
-    "description": "Read related family items for a production board revision using its title and captions.\nKeywords: related storyboard, search family memory, relacionados del tablero.\n",
+    "description": "Read related family items and locally confirmed deliveries for a production board revision.\nKeywords: related storyboard, search family memory, relacionados del tablero.\n",
     "inputSchema": {
       "properties": {
         "board_id": {
