@@ -229,17 +229,21 @@ class ProductionMixin:
     def create_production_board(self, title: str, photo_ids: list[str], album_id: str | None = None) -> dict:
         return self._store_production_board(title, self._capture_production_shots(photo_ids, album_id))
 
+    @staticmethod
+    def _select_production_shots(shots: list[dict], shot_keys: list[str] | None) -> list[dict]:
+        if shot_keys is None:
+            return shots
+        selected = set(shot_keys)
+        return [shot for shot in shots if shot["key"] in selected]
+
     def copy_production_board(self, board_id: str, revision: str | None = None, title: str | None = None,
                               shot_keys: list[str] | None = None) -> dict:
         from .library import ValidationError
 
         board = self._read_production_board(board_id, revision)
-        shots = board["shots"]
-        if shot_keys is not None:
-            selected = set(shot_keys)
-            shots = [shot for shot in shots if shot["key"] in selected]
-            if not shots:
-                raise ValidationError("Select at least one shot from this revision.")
+        shots = self._select_production_shots(board["shots"], shot_keys)
+        if shot_keys is not None and not shots:
+            raise ValidationError("Select at least one shot from this revision.")
         return self._store_production_board(title or f"{board['title']} (copy)", shots)
 
     def _store_production_board(self, title: str, shots: list[dict]) -> dict:
@@ -258,6 +262,23 @@ class ProductionMixin:
             board = self._read_production_board(board_id)
             self._save_production_version(conn, board_id, [*board["shots"], *additions])
         return self.get_production_board(board_id)
+
+    def append_production_board_shots(self, board_id: str, source_id: str, source_revision: str | None = None,
+                                      shot_keys: list[str] | None = None) -> dict:
+        from .library import ValidationError
+
+        source = self._read_production_board(source_id, source_revision)
+        selected = self._select_production_shots(source["shots"], shot_keys)
+        if not selected:
+            raise ValidationError("Select at least one shot from the source board.")
+        additions = [{**shot, "key": uuid.uuid4().hex} for shot in selected]
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            board = self._read_production_board(board_id)
+            revision = self._save_production_version(conn, board_id, [*board["shots"], *additions])
+        result = self.get_production_board(board_id, revision)
+        result["appended_shot_keys"] = [shot["key"] for shot in additions]
+        return result
 
     def reorder_production_shots(self, board_id: str, keys: list[str],
                                  remove_keys: list[str] | None = None) -> dict:
@@ -337,11 +358,7 @@ class ProductionMixin:
         with self.conn as conn:
             conn.execute("BEGIN IMMEDIATE")
             shots = self._read_production_board(board_id)["shots"]
-            if shot_keys is None:
-                selected = shots
-            else:
-                keys = set(shot_keys)
-                selected = [shot for shot in shots if shot["key"] in keys]
+            selected = self._select_production_shots(shots, shot_keys)
             if not selected:
                 raise ValidationError("Select at least one shot from this board.")
             for shot in selected:

@@ -783,6 +783,36 @@ def test_append_production_photos_preserves_prior_revision_and_shot_order(client
     assert client.get(route, params={"revision": original["revision"]}).json() == original
 
 
+def test_append_board_shots_keeps_the_saved_order_and_independent_keys(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-merge"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    photos = [row["id"] for row in library.list_photos()["results"]]
+    source = library.create_production_board("Source board", photos)
+    keys = [shot["key"] for shot in source["shots"]]
+    source = library.update_production_shot(source["id"], keys[0], caption="Saved caption", duration_ms=1500)
+    changed = library.reorder_production_shots(source["id"], keys[::-1])
+    target = library.copy_production_board(source["id"], source["revision"], "Target board", [keys[0]])
+    route = f"/api/production/{target['id']}"
+    result = client.post(route + "/shots/from-board", json={
+        "source_id": source["id"], "source_revision": source["revision"], "shot_keys": [keys[2], keys[0]],
+    }).raise_for_status().json()
+
+    assert result["shots"][0]["key"] == keys[0]
+    copied = result["shots"][1:]
+    assert result["appended_shot_keys"] == [shot["key"] for shot in copied]
+    assert set(result["appended_shot_keys"]).isdisjoint(keys)
+    assert [shot["source"] for shot in copied] == [source["shots"][index]["source"] for index in (0, 2)]
+    assert copied[0]["caption"] == "Saved caption" and copied[0]["duration_ms"] == 1500
+    assert client.get(copied[0]["original_url"].removeprefix("/photos")).status_code == 200
+    assert client.get(route, params={"revision": target["revision"]}).raise_for_status().json() == target
+    assert library.get_production_board(source["id"]) == changed
+
+
 def test_retry_delivery_reuses_original_revision_request_and_destination_options(client, tmp_path, monkeypatch):
     from hashlib import sha256
 

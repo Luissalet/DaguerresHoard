@@ -2343,6 +2343,62 @@
       }
     },
     {
+      "name": "photos_production_append_board",
+      "description": "Append shots from another board with retained originals, captions, timings and origins.\nPass source_revision to select a saved version and shot_keys to select shots in source order.\nReturns the updated board and the new shot keys.\nKeywords: merge storyboards, reuse selected shots, traer tomas, combinar tableros.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Revision"
+          },
+          "shot_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Shot Keys"
+          }
+        },
+        "required": [
+          "board_id",
+          "source_id"
+        ],
+        "title": "photos_production_append_boardArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "title": null,
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_copy",
       "description": "Copy a production board from its current or saved revision. Reuses retained originals, captions and durations.\nPass shot_keys to copy only those shots in the order of the source revision.\nKeywords: duplicate storyboard, duplicar tablero, copiar revisión.\n",
       "inputSchema": {

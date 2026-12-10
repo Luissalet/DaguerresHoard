@@ -6,6 +6,7 @@ import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
 import ProductionBoardSelection from "../components/ProductionBoardSelection";
+import ProductionBoardAppend from "../components/ProductionBoardAppend";
 import { formatProductionTime } from "../components/production-time";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
@@ -331,6 +332,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       </button>
     </div>}
     {exportError && <p className="error-text" role="alert">{exportError}</p>}
+    {!ordering && !initialRevision && <ProductionBoardAppend key={"append-" + board.id} boardId={board.id} t={t}
+      onSaved={(updated, firstShot) => { setBoard(updated); arriveAtShot(firstShot); }} />}
     {!ordering && !initialRevision && board.shots.length > 1 &&
       <ProductionShotDurations key={"duration-" + board.id} board={board} t={t} onSaved={setBoard} />}
     {!ordering && !!board.shots.length && <ProductionBoardSelection key={board.id} board={board} t={t}

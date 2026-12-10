@@ -213,6 +213,9 @@ export const api = {
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/restore", { revision }),
   duplicateProductionShot: (id: string, key: string) =>
     post<ProductionBoard & { copied_shot_key: string }>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/copy"),
+  appendProductionBoard: (id: string, input: { source_id: string; source_revision: string; shot_keys: string[] }) =>
+    post<ProductionBoard & { appended_shot_keys: string[] }>(
+      "/photos/api/production/" + encodeURIComponent(id) + "/shots/from-board", input),
   listProductionShotDeliveries: (id: string, key: string, revision?: string) =>
     request<ProductionShotDelivery[]>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key)
       + "/deliveries" + (revision ? "?revision=" + encodeURIComponent(revision) : "")),

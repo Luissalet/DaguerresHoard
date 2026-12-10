@@ -547,6 +547,19 @@ def photos_production_create(title: str, photo_ids: list[str], album_id: str | N
     return [_text(_call("photos_production_create", {"title": title, "photo_ids": photo_ids, "album_id": album_id}))]
 
 
+@mcp.tool(annotations=ADDITIVE)
+def photos_production_append_board(board_id: str, source_id: str, source_revision: str | None = None,
+                                    shot_keys: list[str] | None = None) -> list:
+    """Append shots from another board with retained originals, captions, timings and origins.
+    Pass source_revision to select a saved version and shot_keys to select shots in source order.
+    Returns the updated board and the new shot keys.
+    Keywords: merge storyboards, reuse selected shots, traer tomas, combinar tableros.
+    """
+    return [_text(_call("photos_production_append_board", {
+        "board_id": board_id, "source_id": source_id, "source_revision": source_revision, "shot_keys": shot_keys,
+    }))]
+
+
 @mcp.tool(annotations=CRAFT_WRITE)
 def photos_production_copy(board_id: str, revision: str | None = None, title: str | None = None,
                            shot_keys: list[str] | None = None) -> list:
