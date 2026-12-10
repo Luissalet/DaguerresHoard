@@ -1,6 +1,7 @@
 import { createElement, useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
+import FamilyRelated from "../components/FamilyRelated";
 import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
@@ -127,6 +128,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [relatedOpen, setRelatedOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [selectedShot, setSelectedShot] = useState(initialShot);
@@ -254,6 +256,10 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     {exportError && <p className="error-text" role="alert">{exportError}</p>}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}
     {!ordering && <MemoryPublication key={board.revision} t={t} revision save={() => api.publishProduction(board.id, board.revision)} />}
+    <details className="selection-album production-related" onToggle={event => setRelatedOpen(event.currentTarget.open)}>
+      <summary>{es ? "Relacionado" : "Related"}</summary>
+      {relatedOpen && <FamilyRelated key={board.revision_uri} uri={board.revision_uri} title={board.title} t={t} />}
+    </details>
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
     {!ordering && !!board.shots.length && <div className="production-shot-navigation">
       <label>

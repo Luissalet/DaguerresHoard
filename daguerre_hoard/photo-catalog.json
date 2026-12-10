@@ -2005,6 +2005,41 @@
     }
   },
   {
+    "name": "photos_production_related",
+    "description": "Read related family items for a production board revision using its title and captions.\nKeywords: related storyboard, search family memory, relacionados del tablero.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        }
+      },
+      "required": [
+        "board_id"
+      ],
+      "title": "photos_production_relatedArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_publish",
     "description": "Publish a production revision to central memory with its title, ordered captions and a direct link.\nKeywords: publish storyboard, remember production revision, publicar revisión en la memoria.\n",
     "inputSchema": {

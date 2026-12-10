@@ -1198,6 +1198,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids, body.album_id),
                    tool="photos_production_append", args=body.model_dump())
 
+    @app.post("/api/agent/photos_production_related", dependencies=agent_auth)
+    def agent_related_production(body: ProductionBoardRef):
+        return run(lambda: lib.related_production_revision(body.board_id, body.revision), tool="photos_production_related",
+                   args=body.model_dump())
+
     @app.post("/api/agent/photos_production_publish", dependencies=agent_auth)
     def agent_publish_production(body: ProductionBoardRef):
         return run(lambda: lib.publish_production_revision(body.board_id, body.revision), tool="photos_production_publish",
@@ -1311,10 +1316,23 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.get("/api/family/related")
     def related_item(uri: str):
         target = fam_open.parse(uri)
-        if not target or target["app"] != "daguerre" or target["kind"] not in ("album", "photo"):
-            raise ApiError(400, "invalid_argument", "Pass a Daguerre album or photo address.")
-        operation = lib.related_album if target["kind"] == "album" else lib.related_photo
-        result = run(lambda: operation(target["id"]))
+        if not target or target["app"] != "daguerre":
+            raise ApiError(400, "invalid_argument", "Pass a Daguerre album, photo or production board address.")
+        identity = target["id"]
+        match target["kind"]:
+            case "album":
+                result = run(lambda: lib.related_album(identity))
+            case "photo":
+                result = run(lambda: lib.related_photo(identity))
+            case "board":
+                locator = target["locator"] or ""
+                revision = locator.removeprefix("revision:").partition("/")[0] if locator.startswith("revision:") else None
+                result = run(lambda: lib.related_production_revision(identity, revision))
+            case "board-revision":
+                board_id, _, revision = identity.partition("-")
+                result = run(lambda: lib.related_production_revision(board_id, revision))
+            case _:
+                raise ApiError(400, "invalid_argument", "Pass a Daguerre album, photo or production board address.")
         return {
             **result,
             "items": [

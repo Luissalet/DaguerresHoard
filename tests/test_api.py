@@ -1125,3 +1125,29 @@ def test_production_restore_reuses_original_and_leaves_other_shots_in_order(clie
     reinserted = client.post(route, json={"revision": saved["revision"]}).raise_for_status().json()
     assert [shot["key"] for shot in reinserted["shots"]] == [last, middle, first]
     assert restored["revision"] == reinserted["revision"]
+
+
+def test_production_related_reads_captions_of_the_exact_revision(client, tmp_path, monkeypatch):
+    from daguerre_hoard.hoard_link import fam_related
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-board-related"
+    make_image(folder / "sample.jpg")
+    _index_sync(library, folder)
+    photo = library.list_photos()["results"][0]
+    board = library.create_production_board("Related board", [photo["id"]])
+    key = board["shots"][0]["key"]
+    saved = library.update_production_shot(board["id"], key, caption="Boreal garden")
+    library.update_production_shot(board["id"], key, caption="Later scene")
+    captured = {}
+
+    def related(**arguments):
+        captured.update(arguments)
+        return {"ok": True, "items": [{"uri": "hoard://prospero/production/sample", "locator": "time:2"}]}
+
+    monkeypatch.setattr(fam_related, "related", related)
+    response = client.get("/api/family/related", params={"uri": saved["revision_uri"]}).raise_for_status().json()
+    assert captured["title"] == "Related board" and captured["text"] == "Boreal garden"
+    assert captured["uri"] == saved["revision_uri"] and captured["exclude_app"] == "daguerre"
+    assert response["items"][0]["uri"] == "hoard://prospero/production/sample#time%3A2"

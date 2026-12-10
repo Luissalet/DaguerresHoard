@@ -555,6 +555,14 @@ def photos_production_append(board_id: str, photo_ids: list[str], album_id: str 
     return [_text(_call("photos_production_append", {"board_id": board_id, "photo_ids": photo_ids, "album_id": album_id}))]
 
 
+@mcp.tool(annotations=READ_ONLY)
+def photos_production_related(board_id: str, revision: str | None = None) -> list:
+    """Read related family items for a production board revision using its title and captions.
+    Keywords: related storyboard, search family memory, relacionados del tablero.
+    """
+    return [_text(_call("photos_production_related", {"board_id": board_id, "revision": revision}))]
+
+
 @mcp.tool(annotations=ADDITIVE)
 def photos_production_publish(board_id: str, revision: str | None = None) -> list:
     """Publish a production revision to central memory with its title, ordered captions and a direct link.

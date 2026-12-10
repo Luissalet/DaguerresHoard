@@ -101,6 +101,10 @@ class ProductionMixin:
             locator += f"/shot:{shot}"
         return {"uri": f"hoard://daguerre/board/{board_id}", "revision": revision, "locator": locator}
 
+    @staticmethod
+    def _production_revision_uri(board_id: str, revision: str) -> str:
+        return f"hoard://daguerre/board-revision/{board_id}-{revision}"
+
     def list_production_revisions(self, board_id: str) -> list[dict]:
         self._read_production_board(board_id)
         return [{
@@ -117,6 +121,7 @@ class ProductionMixin:
         revision = board["revision"]
         board["ref"] = {"uri": f"hoard://daguerre/board/{board_id}", "revision": revision}
         board["revision_ref"] = self._production_ref(board_id, revision)
+        board["revision_uri"] = self._production_revision_uri(board_id, revision)
         board["total_duration_ms"] = sum(shot["duration_ms"] for shot in board["shots"])
         board["shots"] = [
             {key: value for key, value in shot.items() if key != "original"} |
@@ -126,12 +131,22 @@ class ProductionMixin:
         ]
         return board
 
+    def related_production_revision(self, board_id: str, revision: str | None = None) -> dict:
+        from .hoard_link import fam_related
+
+        board = self._read_production_board(board_id, revision)
+        return fam_related.related(
+            uri=self._production_revision_uri(board_id, board["revision"]), title=board["title"],
+            text="\n".join(shot["caption"] for shot in board["shots"]),
+            scope={"sphere": "personal"}, exclude_app="daguerre", timeout_s=4,
+        )
+
     def publish_production_revision(self, board_id: str, revision: str | None = None) -> dict:
         from .hoard_link import fam_know
 
         board = self._read_production_board(board_id, revision)
         ref = self._production_ref(board_id, board["revision"])
-        uri = f"hoard://daguerre/board-revision/{board_id}-{ref['revision']}"
+        uri = self._production_revision_uri(board_id, ref["revision"])
         item = {
             "uri": uri, "kind": "entity", "title": board["title"],
             "text": "\n".join(f"{index}. {shot['caption'] or shot['name']}"
