@@ -1,4 +1,4 @@
-import { createElement, useEffect, useState } from "react";
+import { createElement, useCallback, useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
 import FamilyRelated from "../components/FamilyRelated";
@@ -8,7 +8,7 @@ import ProductionPreview from "../components/ProductionPreview";
 import { formatProductionTime } from "../components/production-time";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
-import { FAMILY, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
+import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionRevision, ProductionShot } from "../types";
@@ -159,6 +159,11 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [selectedShot, setSelectedShot] = useState(initialShot);
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
   const [historyError, setHistoryError] = useState("");
+  const [deliveryChanges, setDeliveryChanges] = useState(0);
+  const refreshHistory = useCallback(() => setDeliveryChanges(changes => changes + 1), []);
+  const deliveryLabels = es
+    ? { done: "Enviada", pending: "Pendiente", failed: "Fallida", missing: "Sin estado" }
+    : { done: "Sent", pending: "Pending", failed: "Failed", missing: "Status unavailable" };
   const arrivedShot = board?.shots.some(shot => shot.key === selectedShot);
   const titleRef = useArrival(Boolean(initialId && board && !arrivedShot));
   const boardId = board?.id;
@@ -193,7 +198,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     api.listProductionRevisions(boardId).then(items => { if (active) setHistory(items); })
       .catch(failure => { if (active) setHistoryError(errorText(failure)); });
     return () => { active = false; };
-  }, [boardId, revision, historyOpen]);
+  }, [boardId, revision, historyOpen, deliveryChanges]);
 
   function changeQuery(value: string) {
     setQuery(value);
@@ -274,6 +279,11 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
             {es ? "Revisión" : "Revision"} {item.ref.revision.slice(0, 8)}
           </a>
           {" · "}{t.photos_count(item.shot_count)}{item.current && (es ? " · Actual" : " · Current")}
+          {item.deliveries.length > 0 && <ul className="production-history__deliveries">
+            {item.deliveries.map(delivery => <li className="production-history__delivery" key={delivery.target}>
+              {PRODUCTION_APP_NAMES[delivery.target]} · {deliveryLabels[delivery.status]}
+            </li>)}
+          </ul>}
         </li>)}
       </ul>}
     </details>
@@ -335,7 +345,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         <a href="/photos/">{es ? "Elegir fotos de la biblioteca" : "Choose photos from the library"}</a>
       </>}
     </p>}
-    <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} returnQuery={query} />
+    <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} returnQuery={query}
+      onDeliveriesChanged={refreshHistory} />
   </section>;
   if (initialId) return <p className="muted" role="status">{t.loading}</p>;
   return <section>

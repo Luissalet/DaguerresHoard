@@ -693,6 +693,8 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
             digest = sha256(b64decode(args["data"])).hexdigest()
             return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/" + digest, "revision": digest}}}
         calls.append((app, tool, args))
+        if app == "seurat":
+            return {"ok": True, "result": {"status": "pending", "request_id": args["request_id"], "job_id": "sample-job"}}
         return {"ok": True, "result": {"status": "done", "request_id": args["request_id"],
                                        "result": {"uri": f"hoard://{app}/sample/result", "locator": "slice:2", "revision": "r3"},
                                        "outputs": [], "details": {}}}
@@ -714,6 +716,14 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     assert [tool for _, tool, _ in calls] == ["production_from_board", "design_from_references", "voxel_reference_set"]
     assert calls[1][2]["payload"]["origins"][1] == replacement["shots"][1]["source"]
     assert calls[2][2]["payload"]["poses"] == ["A", "B", "C"]
+
+    history = client.get(path + "/revisions").raise_for_status().json()
+    assert history[0]["ref"]["revision"] == replacement["revision"]
+    assert history[0]["deliveries"] == [
+        {"target": "seurat", "status": "pending"}, {"target": "vitruvius", "status": "done"},
+    ]
+    assert history[1]["ref"]["revision"] == board["revision"]
+    assert history[1]["deliveries"] == [{"target": "prospero", "status": "done"}]
 
     original_use = client.get(path + "/deliveries").raise_for_status().json()[-1]
     assert original_use["receipt"]["result"] == result["result"]

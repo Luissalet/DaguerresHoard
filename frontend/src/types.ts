@@ -282,6 +282,7 @@ export interface ProductionRevision {
   ref: ProductionRef;
   current: boolean;
   shot_count: number;
+  deliveries: { target: ProductionTarget; status: ProductionReceipt["status"] }[];
 }
 
 export interface Album {

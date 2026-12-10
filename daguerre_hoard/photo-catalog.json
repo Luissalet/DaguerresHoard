@@ -2235,7 +2235,7 @@
   },
   {
     "name": "photos_production_revisions",
-    "description": "List retained revisions with their exact family references and shot counts.\nKeywords: production history, abrir revisión, historial del tablero.\n",
+    "description": "List retained revisions with exact family references, shot counts and latest status by destination.\nKeywords: production history, abrir revisión, historial del tablero.\n",
     "inputSchema": {
       "properties": {
         "board_id": {

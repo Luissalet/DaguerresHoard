@@ -100,3 +100,12 @@
 .production-shot .production-shot__duplicate { min-height: 44px; }
 
 .album-still-origin .btn { display: inline-flex; min-height: 44px; padding: 9px 16px; }
+
+.production-history__deliveries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+}

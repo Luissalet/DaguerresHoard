@@ -107,9 +107,18 @@ class ProductionMixin:
 
     def list_production_revisions(self, board_id: str) -> list[dict]:
         self._read_production_board(board_id)
+        deliveries = {}
+        for row in self.conn.execute(
+            "SELECT revision, target, json_extract(receipt, '$.status') AS status "
+            "FROM production_sends WHERE board_id = ? ORDER BY rowid DESC", (board_id,),
+        ):
+            by_target = deliveries.setdefault(row["revision"], {})
+            by_target.setdefault(row["target"], {"target": row["target"], "status": row["status"]})
+
         return [{
             "ref": self._production_ref(board_id, row["revision"]),
             "shot_count": row["shot_count"], "current": bool(row["current"]),
+            "deliveries": list(deliveries.get(row["revision"], {}).values()),
         } for row in self.conn.execute(
             "SELECT v.revision, json_array_length(v.shots) AS shot_count, (b.revision = v.revision) AS current "
             "FROM production_board_versions v JOIN production_boards b ON b.id = v.board_id "

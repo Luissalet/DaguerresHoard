@@ -9,11 +9,12 @@ function destinationLink(ref: ProductionRef, label: string, es: boolean) {
     <a href={familyReferenceAddress(ref)}>{label}</a>);
 }
 
-export default function ProductionHandoffs({ board, t, revisionOnly = false, returnQuery = "" }: {
+export default function ProductionHandoffs({ board, t, revisionOnly = false, returnQuery = "", onDeliveriesChanged }: {
   board: ProductionBoard;
   t: Dict;
   revisionOnly?: boolean;
   returnQuery?: string;
+  onDeliveriesChanged: () => void;
 }) {
   const es = t === dict.es;
   const [delivering, setDelivering] = useState(false);
@@ -32,6 +33,9 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
   const [checking, setChecking] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [projectError, setProjectError] = useState("");
+  const deliveryStatuses = deliveries.map(({ receipt }) => receipt.request_id + ":" + receipt.status).join(",");
+
+  useEffect(onDeliveriesChanged, [deliveryStatuses, onDeliveriesChanged]);
 
   useEffect(() => {
     loadScript("uri-links");
