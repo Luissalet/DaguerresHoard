@@ -1237,3 +1237,24 @@ def test_production_download_gets_the_original_bytes_of_the_requested_revision(c
     assert download.content == original_bytes
     assert "older.jpg" in download.headers["Content-Disposition"]
     assert client.get(current["shots"][0]["original_url"].removeprefix("/photos")).content == replacement.read_bytes()
+
+
+def test_production_duplicate_shot_inserts_an_independently_editable_copy(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-duplicate-shot"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    board = library.create_production_board("Repeated shot", [row["id"] for row in library.list_photos()["results"]])
+    original, next_shot = [shot["key"] for shot in board["shots"]]
+    saved = library.update_production_shot(board["id"], original, caption="Source caption", duration_ms=2750)
+    route = f"/api/production/{board['id']}/shots/"
+    created = client.post(route + original + "/copy").raise_for_status().json()
+    copied = created["copied_shot_key"]
+    assert copied != original and [shot["key"] for shot in created["shots"]] == [original, copied, next_shot]
+    assert created["shots"][1]["source"] == saved["shots"][0]["source"]
+    assert created["shots"][1]["caption"] == "Source caption" and created["shots"][1]["duration_ms"] == 2750
+    edited = client.patch(route + copied, json={"caption": "Updated copy"}).raise_for_status().json()
+    assert edited["shots"][0]["caption"] == "Source caption" and edited["shots"][1]["caption"] == "Updated copy"

@@ -611,6 +611,14 @@ def photos_production_get(board_id: str, revision: str | None = None) -> list:
     return [_text(_call("photos_production_get", {"board_id": board_id, "revision": revision}))]
 
 
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_duplicate_shot(board_id: str, key: str) -> list:
+    """Duplicate a shot immediately after its source. Returns the new shot key and board revision.
+    Keywords: duplicate storyboard shot, repeat shot, duplicar toma, repetir foto.
+    """
+    return [_text(_call("photos_production_duplicate_shot", {"board_id": board_id, "key": key}))]
+
+
 @mcp.tool(annotations=ADDITIVE)
 def photos_production_restore_revision(board_id: str, revision: str) -> list:
     """Make a retained revision the current production board. All other revisions remain available.

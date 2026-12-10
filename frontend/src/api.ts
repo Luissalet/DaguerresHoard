@@ -210,6 +210,8 @@ export const api = {
       { method: "PUT", body: JSON.stringify({ keys, remove_keys }) }),
   restoreProductionRevision: (id: string, revision: string) =>
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/restore", { revision }),
+  duplicateProductionShot: (id: string, key: string) =>
+    post<ProductionBoard & { copied_shot_key: string }>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/copy"),
   restoreProductionShot: (id: string, key: string, revision: string) =>
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/restore", { revision }),
   updateShot: (id: string, key: string, patch: { photo_id?: string; caption?: string; duration_ms?: number }) =>

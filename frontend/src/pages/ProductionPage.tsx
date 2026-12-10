@@ -21,7 +21,7 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
   t: Dict;
   archived: boolean;
   arrived: boolean;
-  onSaved: (board: ProductionBoard) => void;
+  onSaved: (board: ProductionBoard, selectedKey?: string) => void;
 }) {
   const es = t === dict.es;
   const heading = useArrival(arrived);
@@ -54,6 +54,19 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
         : { caption, duration_ms: Math.round(Number(seconds) * 1000) });
       onSaved(updated);
       setReplacing(false);
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function duplicate() {
+    setPending(true);
+    setError("");
+    try {
+      const updated = await api.duplicateProductionShot(boardId, shot.key);
+      onSaved(updated, updated.copied_shot_key);
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -107,6 +120,9 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
         {error && <p className="error-text" role="alert">{error}</p>}
       </>}
       <div className="toolbar production-shot__address">
+        {!archived && <button className="btn production-shot__duplicate" type="button" disabled={pending} onClick={() => void duplicate()}>
+          {es ? "Duplicar toma" : "Duplicate shot"}
+        </button>}
         <a className="btn production-shot__download" href={shot.original_url} download>
           {es ? "Descargar original" : "Download original"}
         </a>
@@ -308,7 +324,10 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         setOrdering(false);
       }} /> : <ol className="production-shots">
       {board.shots.map((shot, index) => <ShotEditor key={shot.key + shot.source.revision + shot.caption + shot.duration_ms}
-        boardId={board.id} shot={shot} index={index} t={t} onSaved={setBoard}
+        boardId={board.id} shot={shot} index={index} t={t} onSaved={(updated, selectedKey) => {
+          setBoard(updated);
+          if (selectedKey) setSelectedShot(selectedKey);
+        }}
         archived={!!initialRevision} arrived={shot.key === selectedShot} />)}
     </ol>}
     {!ordering && board.shots.length === 0 && <p role="status">

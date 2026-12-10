@@ -1505,6 +1505,34 @@
       }
     },
     {
+      "name": "photos_production_duplicate_shot",
+      "description": "Duplicate a shot immediately after its source. Returns the new shot key and board revision.\nKeywords: duplicate storyboard shot, repeat shot, duplicar toma, repetir foto.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "key"
+        ],
+        "title": "photos_production_duplicate_shotArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_restore_revision",
       "description": "Make a retained revision the current production board. All other revisions remain available.\nKeywords: restore storyboard revision, recuperar tablero, restaurar revisión.\n",
       "inputSchema": {

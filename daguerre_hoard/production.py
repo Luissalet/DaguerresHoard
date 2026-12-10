@@ -245,6 +245,20 @@ class ProductionMixin:
             self._save_production_version(conn, board_id, [*ordered, *shots.values()])
         return self.get_production_board(board_id)
 
+    def duplicate_production_shot(self, board_id: str, key: str) -> dict:
+        from .library import NotFoundError
+
+        copied_key = uuid.uuid4().hex
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shots = self._read_production_board(board_id)["shots"]
+            index = next((position for position, shot in enumerate(shots) if shot["key"] == key), None)
+            if index is None:
+                raise NotFoundError("Shot not found.")
+            shots.insert(index + 1, {**shots[index], "key": copied_key})
+            self._save_production_version(conn, board_id, shots)
+        return {**self.get_production_board(board_id), "copied_shot_key": copied_key}
+
     def restore_production_revision(self, board_id: str, revision: str) -> dict:
         saved = self.get_production_board(board_id, revision)
         with self.conn as conn:
