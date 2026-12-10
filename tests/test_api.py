@@ -1061,3 +1061,40 @@ def test_production_comparison_links_each_changed_shot_to_its_revision(client, t
     assert changes[second]["before"]["ref"] == before["shots"][1]["ref"]
     assert changes[second]["after"]["ref"] == after["shots"][0]["ref"]
     assert changes[after["shots"][2]["key"]]["kinds"] == ["added"]
+
+
+def test_production_publication_pins_the_revision_and_its_order(client, tmp_path, monkeypatch):
+    from daguerre_hoard.hoard_link import fam_know
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-board-memory"
+    for index in range(2):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    board = library.create_production_board("Memory board", ids)
+    board_id = board["id"]
+    first, second = [shot["key"] for shot in board["shots"]]
+    library.update_production_shot(board_id, first, caption="First source")
+    library.update_production_shot(board_id, second, caption="Second source")
+    saved = library.reorder_production_shots(board_id, [second, first])
+    calls = []
+
+    def remember(item, *, idempotency_key, timeout_s):
+        calls.append((item, idempotency_key))
+        return {"ok": True}
+
+    monkeypatch.setattr(fam_know, "remember", remember)
+    library.reorder_production_shots(board_id, [], [second])
+    route = f"/api/production/{board_id}/publication"
+    first = client.post(route, params={"revision": saved["revision"]}).raise_for_status().json()
+    second = client.post(route, params={"revision": saved["revision"]}).raise_for_status().json()
+
+    assert first == second and first["ok"]
+    assert first["uri"] == f"hoard://daguerre/board-revision/{board_id}-{saved['revision']}"
+    assert calls[0] == calls[1]
+    item = calls[0][0]
+    assert item["uri"] == first["uri"] and item["title"] == "Memory board"
+    assert item["text"].splitlines() == ["1. Second source", "2. First source"]
+    assert item["source"]["locator"] == saved["revision_ref"]["locator"]

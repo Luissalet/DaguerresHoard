@@ -1,6 +1,7 @@
 import { createElement, useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
+import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
@@ -247,6 +248,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     </div>}
     {exportError && <p className="error-text" role="alert">{exportError}</p>}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}
+    {!ordering && <MemoryPublication key={board.revision} t={t} revision save={() => api.publishProduction(board.id, board.revision)} />}
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
     {!ordering && !!board.shots.length && <div className="production-shot-navigation">
       <label>

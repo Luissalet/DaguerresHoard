@@ -80,3 +80,6 @@
 .production-comparison figure { margin: 8px 0 0; min-width: 0; max-width: 280px; overflow-wrap: anywhere; }
 .production-comparison img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
 .production-comparison figure p { margin: 4px 0; }
+
+.production-publication { margin: 8px 0; }
+.production-publication .btn { min-height: 44px; }

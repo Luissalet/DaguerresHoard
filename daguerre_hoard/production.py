@@ -126,6 +126,23 @@ class ProductionMixin:
         ]
         return board
 
+    def publish_production_revision(self, board_id: str, revision: str | None = None) -> dict:
+        from .hoard_link import fam_know
+
+        board = self._read_production_board(board_id, revision)
+        ref = self._production_ref(board_id, board["revision"])
+        uri = f"hoard://daguerre/board-revision/{board_id}-{ref['revision']}"
+        item = {
+            "uri": uri, "kind": "entity", "title": board["title"],
+            "text": "\n".join(f"{index}. {shot['caption'] or shot['name']}"
+                              for index, shot in enumerate(board["shots"], 1)),
+            "scope": {"sphere": "personal"}, "by_app": "daguerre",
+            "source": {**ref, "record_type": "production-revisions"},
+            "meta": {"entity_type": "board", "revision": ref["revision"], "shot_count": len(board["shots"])},
+        }
+        result = fam_know.remember(item, idempotency_key="daguerre-board-" + fingerprint(item), timeout_s=5)
+        return {"uri": uri, "revision": ref["revision"], "ok": result["ok"], "queued": result.get("queued", False)}
+
     def compare_production_versions(self, board_id: str, revision: str, against: str | None = None) -> dict:
         before = self.get_production_board(board_id, revision)
         after = self.get_production_board(board_id, against)

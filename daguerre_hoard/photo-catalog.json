@@ -1972,6 +1972,41 @@
     }
   },
   {
+    "name": "photos_production_publish",
+    "description": "Publish a production revision to central memory with its title, ordered captions and a direct link.\nKeywords: publish storyboard, remember production revision, publicar revisión en la memoria.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        }
+      },
+      "required": [
+        "board_id"
+      ],
+      "title": "photos_production_publishArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_compare",
     "description": "Compare a saved board revision with the current or another saved revision by shot key.\nKeywords: compare storyboard revisions, comparar revisiones, cambios de tomas.\n",
     "inputSchema": {

@@ -762,6 +762,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def retry_production_delivery(board_id: str, request_id: str):
         return run(lambda: lib.retry_production_delivery(board_id, request_id))
 
+    @app.post("/api/production/{board_id}/publication")
+    def publish_production_revision(board_id: str, revision: str | None = None):
+        return run(lambda: lib.publish_production_revision(board_id, revision))
+
     @app.get("/api/production/{board_id}/compare")
     def compare_production_versions(board_id: str, revision: str, against: str | None = None):
         return run(lambda: lib.compare_production_versions(board_id, revision, against))
@@ -1180,6 +1184,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_append_production(body: AgentProductionAppendBody):
         return run(lambda: lib.append_production_photos(body.board_id, body.photo_ids, body.album_id),
                    tool="photos_production_append", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_publish", dependencies=agent_auth)
+    def agent_publish_production(body: ProductionBoardRef):
+        return run(lambda: lib.publish_production_revision(body.board_id, body.revision), tool="photos_production_publish",
+                   args=body.model_dump())
 
     @app.post("/api/agent/photos_production_compare", dependencies=agent_auth)
     def agent_compare_production(body: ProductionCompareBody):

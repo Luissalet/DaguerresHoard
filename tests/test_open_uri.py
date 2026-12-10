@@ -28,6 +28,7 @@ CASES = [
     ("hoard://daguerre/album/al_1", "/photos/?album=al_1"),
     ("hoard://daguerre/board/b_1", "/photos/?board=b_1"),
     ("hoard://daguerre/board/b_1#revision:r_1", "/photos/?board=b_1&revision=r_1"),
+    ("hoard://daguerre/board-revision/b_1-r_1", "/photos/?board=b_1&revision=r_1"),
     ("hoard://daguerre/board/b_1#revision:r_1/shot:s_2", "/photos/?board=b_1&revision=r_1&shot=s_2"),
     (f"hoard://daguerre/place/{PLACE}", f"/photos/?place={PLACE}"),
 ]
@@ -68,9 +69,10 @@ def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     assert [entry["uri"] for entry in declared] == ["hoard://daguerre/photo/{id}", "hoard://daguerre/album/{id}",
                                                    "hoard://daguerre/board/{id}", "hoard://daguerre/board/{id}",
+                                                   "hoard://daguerre/board-revision/{id}-{revision}",
                                                    "hoard://daguerre/board/{id}", "hoard://daguerre/place/{id}"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 6
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 7
 
 
 def test_each_uri_opens_the_page_that_shows_it(tmp_path):

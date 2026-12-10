@@ -106,6 +106,10 @@
         "path": "/photos/?board={id}&revision={revision}"
       },
       {
+        "uri": "hoard://daguerre/board-revision/{id}-{revision}",
+        "path": "/photos/?board={id}&revision={revision}"
+      },
+      {
         "uri": "hoard://daguerre/board/{id}",
         "path": "/photos/?board={id}"
       },
