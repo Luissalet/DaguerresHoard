@@ -1042,6 +1042,32 @@ def test_set_production_shot_durations_writes_one_revision_for_the_selection(cli
     assert client.get(route, params={"revision": original["revision"]}).raise_for_status().json() == original
 
 
+def test_set_production_shot_captions_updates_only_changed_shots_in_one_revision(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-captions"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    photos = [row["id"] for row in library.list_photos()["results"]]
+    for index, photo in enumerate(photos):
+        library.set_photo_caption(photo, f"Original {index}")
+    original = library.create_production_board("Sample captions", photos)
+    route = f"/api/production/{original['id']}"
+    first, middle, last = original["shots"]
+    changed = client.patch(route + "/captions", json={
+        "captions": {first["key"]: "  Opening  ", last["key"]: ""},
+    }).raise_for_status().json()
+    assert [shot["caption"] for shot in changed["shots"]] == ["Opening", middle["caption"], ""]
+    for before, after in zip(original["shots"], changed["shots"], strict=True):
+        assert (after["key"], after["source"], after["duration_ms"]) == (
+            before["key"], before["source"], before["duration_ms"],
+        )
+    assert len(client.get(route + "/revisions").raise_for_status().json()) == 2
+    assert client.get(route, params={"revision": original["revision"]}).raise_for_status().json() == original
+
+
 def test_production_export_packages_a_saved_revision_with_original_bytes(client, tmp_path):
     from io import BytesIO
     from pathlib import Path

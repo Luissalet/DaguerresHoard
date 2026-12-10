@@ -217,6 +217,14 @@ class AgentProductionShotDurationsBody(ProductionShotDurationsBody):
     board_id: str
 
 
+class ProductionShotCaptionsBody(BaseModel):
+    captions: dict[str, str]
+
+
+class AgentProductionShotCaptionsBody(ProductionShotCaptionsBody):
+    board_id: str
+
+
 class AlbumIdBody(BaseModel):
     album_id: str
 
@@ -859,6 +867,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def set_production_shot_durations(board_id: str, body: ProductionShotDurationsBody):
         return run(lambda: lib.set_production_shot_durations(board_id, **body.model_dump()))
 
+    @app.patch("/api/production/{board_id}/captions")
+    def set_production_shot_captions(board_id: str, body: ProductionShotCaptionsBody):
+        return run(lambda: lib.set_production_shot_captions(board_id, body.captions))
+
     @app.post("/api/production/{board_id}/shots/{key}/copy")
     def duplicate_production_shot(board_id: str, key: str):
         return run(lambda: lib.duplicate_production_shot(board_id, key))
@@ -1337,6 +1349,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_set_production_shot_durations(body: AgentProductionShotDurationsBody):
         return run(lambda: lib.set_production_shot_durations(**body.model_dump()),
                    tool="photos_production_set_durations", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_set_captions", dependencies=agent_auth)
+    def agent_set_production_shot_captions(body: AgentProductionShotCaptionsBody):
+        return run(lambda: lib.set_production_shot_captions(**body.model_dump()),
+                   tool="photos_production_set_captions", args=body.model_dump())
 
     @app.post("/api/agent/photos_album_origin", dependencies=agent_auth)
     def agent_album_origin(body: AlbumIdBody):

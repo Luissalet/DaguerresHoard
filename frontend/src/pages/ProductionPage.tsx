@@ -12,6 +12,7 @@ import ProductionRevisionComparison from "../components/ProductionRevisionCompar
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import ProductionShotDeliveries from "../components/ProductionShotDeliveries";
 import ProductionShotDurations from "../components/ProductionShotDurations";
+import ProductionShotCaptions from "../components/ProductionShotCaptions";
 import ProductionShotNavigation from "../components/ProductionShotNavigation";
 import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath,
   productionShotAddress } from "../components/family-links";
@@ -338,6 +339,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       onSaved={(updated, firstShot) => { setBoard(updated); arriveAtShot(firstShot); }} />}
     {!ordering && !initialRevision && board.shots.length > 1 &&
       <ProductionShotDurations key={"duration-" + board.id} board={board} t={t} onSaved={setBoard} />}
+    {!ordering && !initialRevision && board.shots.length > 1 &&
+      <ProductionShotCaptions key={"captions-" + board.id} board={board} t={t} onSaved={setBoard} />}
     {!ordering && !!board.shots.length && <ProductionBoardSelection key={board.id} board={board} t={t}
       pending={copying} create={(keys, title) => void copyBoard(board, keys, title)} />}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}

@@ -366,6 +366,16 @@ class ProductionMixin:
             revision = self._save_production_version(conn, board_id, shots)
         return self.get_production_board(board_id, revision)
 
+    def set_production_shot_captions(self, board_id: str, captions: dict[str, str]) -> dict:
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shots = self._read_production_board(board_id)["shots"]
+            for shot in shots:
+                if shot["key"] in captions:
+                    shot["caption"] = captions[shot["key"]].strip()
+            revision = self._save_production_version(conn, board_id, shots)
+        return self.get_production_board(board_id, revision)
+
     def export_production_board(self, board_id: str, revision: str | None = None) -> dict:
         from .library import NotFoundError
 

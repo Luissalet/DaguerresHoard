@@ -685,6 +685,15 @@ def photos_production_set_durations(board_id: str, duration_ms: int, shot_keys: 
     }))]
 
 
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_set_captions(board_id: str, captions: dict[str, str]) -> list:
+    """Edit captions by shot key in one new board revision. Use an empty string to clear a caption.
+    Leaves other shots unchanged and returns the saved board.
+    Keywords: batch shot captions, storyboard notes, editar pies de tomas, texto del montaje.
+    """
+    return [_text(_call("photos_production_set_captions", {"board_id": board_id, "captions": captions}))]
+
+
 @mcp.tool(annotations=READ_ONLY)
 def photos_album_origin(album_id: str) -> list:
     """Read the confirmed receipt, originating production and project of a received stills album.

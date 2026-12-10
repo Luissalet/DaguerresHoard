@@ -60,6 +60,8 @@
 .production-shot-selection .btn { min-height: 44px; }
 .production-shot-picker__shortcuts { margin: 4px 0; }
 .production-shot-durations form p { margin: 0; }
+.production-shot-captions label { overflow-wrap: anywhere; }
+.production-shot-captions form p { margin: 0; }
 
 .production-board-search { display: grid; max-width: 420px; gap: 4px; }
 .production-board-search input { min-width: 0; min-height: 44px; }

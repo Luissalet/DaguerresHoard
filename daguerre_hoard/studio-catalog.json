@@ -1725,6 +1725,38 @@
       }
     },
     {
+      "name": "photos_production_set_captions",
+      "description": "Edit captions by shot key in one new board revision. Use an empty string to clear a caption.\nLeaves other shots unchanged and returns the saved board.\nKeywords: batch shot captions, storyboard notes, editar pies de tomas, texto del montaje.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "captions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Captions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "board_id",
+          "captions"
+        ],
+        "title": "photos_production_set_captionsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "title": null,
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "album_from_stills",
       "description": "Receive ordered stills into a native album and return its delivery status.\nEach payload frame has source, at_ms and an Atlas image asset. Reuse request_id and the\nsame envelope to resume. Keywords: receive stills, frames to album, fotogramas a álbum.\n",
       "inputSchema": {
