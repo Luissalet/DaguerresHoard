@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { dict, type Dict } from "../i18n";
 import type { ProductionShot } from "../types";
+import { formatProductionTime } from "./production-time";
 
 export default function ProductionPreview({ shots, t }: { shots: ProductionShot[]; t: Dict }) {
   const es = t === dict.es;
@@ -51,7 +52,6 @@ export default function ProductionPreview({ shots, t }: { shots: ProductionShot[
   }
 
   if (!shot) return null;
-  const seconds = new Intl.NumberFormat(es ? "es" : "en");
   return <section className="production-preview" aria-label={es ? "Previsualización del montaje" : "Storyboard preview"}>
     <figure>
       <img src={shot.preview_url} alt={shot.name} />
@@ -67,7 +67,10 @@ export default function ProductionPreview({ shots, t }: { shots: ProductionShot[
       </button>
       <button className="btn" type="button" disabled={index + 1 === shots.length} onClick={() => select(index + 1)}
         aria-label={es ? "Siguiente toma" : "Next shot"}><ChevronRight size={16} aria-hidden /></button>
-      <span className="muted">{index + 1} / {shots.length} · {seconds.format(shot.duration_ms / 1000)} s</span>
+      <span className="muted">{index + 1} / {shots.length} · {formatProductionTime(shot.duration_ms, t)}</span>
+      <span className="muted production-preview__timing">
+        {formatProductionTime(shot.start_ms, t)} – {formatProductionTime(shot.end_ms, t)}
+      </span>
     </div>
   </section>;
 }

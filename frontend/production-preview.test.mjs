@@ -25,8 +25,8 @@ test("storyboard preview advances using the saved durations and can jump to an e
     const { default: Preview } = await server.ssrLoadModule("/src/components/ProductionPreview.tsx");
     const { dict } = await server.ssrLoadModule("/src/i18n.ts");
     const shots = [
-      { name: "First photo", caption: "First caption", duration_ms: 750, preview_url: "/preview/first" },
-      { name: "Second photo", caption: "Second caption", duration_ms: 1250, preview_url: "/preview/second" },
+      { name: "First photo", caption: "First caption", duration_ms: 750, start_ms: 0, end_ms: 750, preview_url: "/preview/first" },
+      { name: "Second photo", caption: "Second caption", duration_ms: 1250, start_ms: 750, end_ms: 2000, preview_url: "/preview/second" },
     ];
     await act(async () => { view = create(React.createElement(Preview, { t: dict.en, shots })); });
     const button = name => view.root.findAllByType("button").find(item =>

@@ -1034,8 +1034,11 @@ def test_production_duration_is_calculated_for_the_opened_revision(client, tmp_p
     saved = library.update_production_shot(board["id"], key, duration_ms=2750)
     library.reorder_production_shots(board["id"], [], [key])
     route = f"/api/production/{board['id']}"
-    assert client.get(route).raise_for_status().json()["total_duration_ms"] == 2000
-    assert client.get(route, params={"revision": saved["revision"]}).raise_for_status().json()["total_duration_ms"] == 4750
+    current = client.get(route).raise_for_status().json()
+    previous = client.get(route, params={"revision": saved["revision"]}).raise_for_status().json()
+    assert current["total_duration_ms"] == 2000 and previous["total_duration_ms"] == 4750
+    assert [(shot["start_ms"], shot["end_ms"]) for shot in previous["shots"]] == [(0, 2750), (2750, 4750)]
+    assert [(shot["start_ms"], shot["end_ms"]) for shot in current["shots"]] == [(0, 2000)]
 
 
 def test_production_comparison_links_each_changed_shot_to_its_revision(client, tmp_path):

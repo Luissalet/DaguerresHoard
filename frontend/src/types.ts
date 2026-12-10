@@ -229,6 +229,8 @@ export interface ProductionShot {
   name: string;
   caption: string;
   duration_ms: number;
+  start_ms: number;
+  end_ms: number;
   preview_url: string;
 }
 

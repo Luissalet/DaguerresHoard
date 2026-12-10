@@ -5,6 +5,7 @@ import FamilyRelated from "../components/FamilyRelated";
 import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
+import { formatProductionTime } from "../components/production-time";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import { FAMILY, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
@@ -64,13 +65,16 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
     <img className="production-shot__preview" src={shot.preview_url} alt="" loading="lazy" />
     <div>
       <h3 ref={heading} tabIndex={arrived ? -1 : undefined}>{index + 1}. {shot.name}</h3>
+      <p className="muted production-shot__timing">
+        {es ? "En el montaje" : "In the sequence"} · {formatProductionTime(shot.start_ms, t)} – {formatProductionTime(shot.end_ms, t)}
+      </p>
       {shot.frame_origin && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
         <a href={familyReferenceAddress(shot.frame_origin.source)}>
           {es ? "Abrir origen de la toma" : "Open shot source"} · {new Intl.NumberFormat(es ? "es" : "en").format(shot.frame_origin.at_ms / 1000)} s
         </a>)}
       {archived ? <>
         {shot.caption && <p>{shot.caption}</p>}
-        <p className="muted">{new Intl.NumberFormat(es ? "es" : "en").format(shot.duration_ms / 1000)} s</p>
+        <p className="muted">{formatProductionTime(shot.duration_ms, t)}</p>
       </> : <>
         <form className="toolbar production-shot__fields" onSubmit={event => { event.preventDefault(); void update(); }}>
           <label><span>{es ? "Pie de foto" : "Caption"}</span>
@@ -268,11 +272,11 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
           onChange={event => setSelectedShot(event.target.value)}>
           <option value="" disabled>{es ? "Elegir toma" : "Choose a shot"}</option>
           {board.shots.map((shot, index) => <option value={shot.key} key={shot.key}>
-            {index + 1}. {shot.caption || shot.name}
+            {index + 1}. {shot.caption || shot.name} · {formatProductionTime(shot.start_ms, t)}
           </option>)}
         </select>
       </label>
-      <p className="muted">{es ? "Duración total" : "Total duration"} · {new Intl.NumberFormat(es ? "es" : "en").format(board.total_duration_ms / 1000)} s</p>
+      <p className="muted">{es ? "Duración total" : "Total duration"} · {formatProductionTime(board.total_duration_ms, t)}</p>
     </div>}
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
