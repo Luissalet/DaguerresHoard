@@ -5,6 +5,7 @@ import FamilyRelated from "../components/FamilyRelated";
 import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
+import ProductionBoardSelection from "../components/ProductionBoardSelection";
 import { formatProductionTime } from "../components/production-time";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
@@ -230,12 +231,13 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     }
   }
 
-  async function copyBoard(source: ProductionBoard) {
+  async function copyBoard(source: ProductionBoard, shotKeys?: string[], title?: string) {
     setCopying(true);
     setCopyError("");
     try {
       const copy = await api.copyProduction(source.id, {
-        revision: source.revision, title: source.title + (es ? " (copia)" : " (copy)"),
+        revision: source.revision, title: title?.trim() || source.title + (es ? " (copia)" : " (copy)"),
+        shot_keys: shotKeys,
       });
       window.location.assign(productionBoardPath(copy.id, undefined, undefined, query));
     } catch (failure) {
@@ -305,6 +307,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       </button>
     </div>}
     {exportError && <p className="error-text" role="alert">{exportError}</p>}
+    {!ordering && !!board.shots.length && <ProductionBoardSelection key={board.id} board={board} t={t}
+      pending={copying} create={(keys, title) => void copyBoard(board, keys, title)} />}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}
     {!ordering && <MemoryPublication key={board.revision} t={t} revision save={() => api.publishProduction(board.id, board.revision)} />}
     <details className="selection-album production-related" onToggle={event => setRelatedOpen(event.currentTarget.open)}>

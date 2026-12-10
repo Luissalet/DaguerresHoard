@@ -538,11 +538,15 @@ def photos_production_create(title: str, photo_ids: list[str], album_id: str | N
 
 
 @mcp.tool(annotations=CRAFT_WRITE)
-def photos_production_copy(board_id: str, revision: str | None = None, title: str | None = None) -> list:
+def photos_production_copy(board_id: str, revision: str | None = None, title: str | None = None,
+                           shot_keys: list[str] | None = None) -> list:
     """Copy a production board from its current or saved revision. Reuses retained originals, captions and durations.
+    Pass shot_keys to copy only those shots in the order of the source revision.
     Keywords: duplicate storyboard, duplicar tablero, copiar revisión.
     """
-    return [_text(_call("photos_production_copy", {"board_id": board_id, "revision": revision, "title": title}))]
+    return [_text(_call("photos_production_copy", {
+        "board_id": board_id, "revision": revision, "title": title, "shot_keys": shot_keys,
+    }))]
 
 
 @mcp.tool(annotations=ADDITIVE)

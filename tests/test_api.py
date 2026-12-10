@@ -920,7 +920,7 @@ def test_copy_production_from_retained_revision_is_independent(client, tmp_path)
 
     library = client.app.state.library
     folder = tmp_path / "synthetic-copy"
-    for index in range(2):
+    for index in range(3):
         make_image(folder / f"sample-{index}.jpg")
     _index_sync(library, folder)
     ids = [row["id"] for row in library.list_photos()["results"]]
@@ -942,6 +942,17 @@ def test_copy_production_from_retained_revision_is_independent(client, tmp_path)
     assert client.get(copy["shots"][0]["preview_url"].removeprefix("/photos")).status_code == 200
     library.update_production_shot(copy["id"], key, caption="New copy caption")
     assert library.get_production_board(board["id"]) == current
+
+    last = saved["shots"][-1]
+    selection = client.post(f"/api/production/{board['id']}/copy", json={
+        "title": "Editable selection", "revision": saved["revision"], "shot_keys": [last["key"], key],
+    }).raise_for_status().json()
+    assert selection["id"] not in (board["id"], copy["id"])
+    assert [shot["key"] for shot in selection["shots"]] == [key, last["key"]]
+    assert selection["shots"][0]["caption"] == "Saved caption"
+    assert selection["shots"][0]["duration_ms"] == 1500
+    assert selection["shots"][0]["source"] == saved["shots"][0]["source"]
+    assert client.get(selection["shots"][0]["original_url"].removeprefix("/photos")).status_code == 200
 
 
 def test_production_export_packages_a_saved_revision_with_original_bytes(client, tmp_path):

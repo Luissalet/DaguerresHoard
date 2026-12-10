@@ -225,9 +225,18 @@ class ProductionMixin:
     def create_production_board(self, title: str, photo_ids: list[str], album_id: str | None = None) -> dict:
         return self._store_production_board(title, self._capture_production_shots(photo_ids, album_id))
 
-    def copy_production_board(self, board_id: str, revision: str | None = None, title: str | None = None) -> dict:
+    def copy_production_board(self, board_id: str, revision: str | None = None, title: str | None = None,
+                              shot_keys: list[str] | None = None) -> dict:
+        from .library import ValidationError
+
         board = self._read_production_board(board_id, revision)
-        return self._store_production_board(title or f"{board['title']} (copy)", board["shots"])
+        shots = board["shots"]
+        if shot_keys is not None:
+            selected = set(shot_keys)
+            shots = [shot for shot in shots if shot["key"] in selected]
+            if not shots:
+                raise ValidationError("Select at least one shot from this revision.")
+        return self._store_production_board(title or f"{board['title']} (copy)", shots)
 
     def _store_production_board(self, title: str, shots: list[dict]) -> dict:
         board_id = uuid.uuid4().hex

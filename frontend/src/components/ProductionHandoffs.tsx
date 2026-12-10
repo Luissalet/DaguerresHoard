@@ -165,7 +165,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
       {target === "atlas" && <p className="muted">{es ? "Se guardará el ZIP de la revisión completa." : "The ZIP includes the whole revision."}</p>}
       {target !== "atlas" && board.shots.length > 1 && <details className="production-send__selection">
         <summary>{es ? "Tomas del envío" : "Shots to send"} ({selected.length}/{board.shots.length})</summary>
-        {board.shots.map((shot, index) => <label className="production-send__shot" key={shot.key}>
+        {board.shots.map((shot, index) => <label className="production-shot-option" key={shot.key}>
           <input type="checkbox" checked={!excluded.includes(shot.key)} disabled={pending}
             onChange={event => {
               const checked = event.target.checked;

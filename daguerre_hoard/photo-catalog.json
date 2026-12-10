@@ -2258,7 +2258,7 @@
   },
   {
     "name": "photos_production_copy",
-    "description": "Copy a production board from its current or saved revision. Reuses retained originals, captions and durations.\nKeywords: duplicate storyboard, duplicar tablero, copiar revisión.\n",
+    "description": "Copy a production board from its current or saved revision. Reuses retained originals, captions and durations.\nPass shot_keys to copy only those shots in the order of the source revision.\nKeywords: duplicate storyboard, duplicar tablero, copiar revisión.\n",
     "inputSchema": {
       "properties": {
         "board_id": {
@@ -2288,6 +2288,21 @@
           ],
           "default": null,
           "title": "Title"
+        },
+        "shot_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Keys"
         }
       },
       "required": [

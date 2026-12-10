@@ -201,7 +201,7 @@ export const api = {
     post<ProductionBoard>("/photos/api/production", { title, photo_ids, album_id }),
   exportProduction: (id: string, revision: string) =>
     post<{ archive_url: string }>("/photos/api/production/" + encodeURIComponent(id) + "/export?" + qs({ revision })),
-  copyProduction: (id: string, input: { revision: string; title: string }) =>
+  copyProduction: (id: string, input: { revision: string; title: string; shot_keys?: string[] }) =>
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/copy", input),
   appendProductionPhotos: (id: string, photo_ids: string[], album_id?: string) =>
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots", { photo_ids, album_id }),

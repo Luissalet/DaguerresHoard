@@ -148,6 +148,7 @@ class ProductionBoardBody(ProductionPhotosBody):
 class ProductionCopyBody(BaseModel):
     revision: str | None = None
     title: str | None = None
+    shot_keys: list[str] | None = None
 
 
 class ProductionBoardRef(BaseModel):
@@ -161,8 +162,8 @@ class ProductionCompareBody(BaseModel):
     against: str | None = None
 
 
-class AgentProductionCopyBody(ProductionBoardRef):
-    title: str | None = None
+class AgentProductionCopyBody(ProductionCopyBody):
+    board_id: str
 
 
 class ProductionRestoreBody(BaseModel):
