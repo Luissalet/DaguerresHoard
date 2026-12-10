@@ -183,6 +183,10 @@ class ProductionShotRef(BaseModel):
     key: str
 
 
+class ProductionShotDeliveryBody(ProductionShotRef):
+    revision: str | None = None
+
+
 class ProductionShotBody(BaseModel):
     photo_id: str | None = None
     caption: str | None = None
@@ -776,6 +780,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def production_deliveries(board_id: str):
         return run(lambda: lib.production_deliveries(board_id))
 
+    @app.get("/api/production/{board_id}/shots/{key}/deliveries")
+    def production_shot_deliveries(board_id: str, key: str, revision: str | None = None):
+        return run(lambda: lib.production_shot_deliveries(board_id, key, revision))
+
     @app.post("/api/production/{board_id}/send")
     def send_production(board_id: str, body: ProductionSendBody):
         return run(lambda: lib.send_production_board(board_id, body.model_dump(exclude_none=True)))
@@ -1196,6 +1204,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_list_production_deliveries(body: ProductionBoardRef):
         return run(lambda: lib.production_deliveries(body.board_id), tool="photos_production_deliveries",
                    args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_shot_deliveries", dependencies=agent_auth)
+    def agent_list_production_shot_deliveries(body: ProductionShotDeliveryBody):
+        return run(lambda: lib.production_shot_deliveries(**body.model_dump()),
+                   tool="photos_production_shot_deliveries", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_delivery", dependencies=agent_auth)
     def agent_refresh_production_delivery(body: ProductionDeliveryBody):

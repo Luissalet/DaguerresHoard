@@ -20,6 +20,7 @@ import type {
   ProductionRevision,
   ProductionReceipt,
   ProductionSendInput,
+  ProductionShotDelivery,
   Root,
   SearchResult,
   TimelineResult,
@@ -212,6 +213,9 @@ export const api = {
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/restore", { revision }),
   duplicateProductionShot: (id: string, key: string) =>
     post<ProductionBoard & { copied_shot_key: string }>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/copy"),
+  listProductionShotDeliveries: (id: string, key: string, revision?: string) =>
+    request<ProductionShotDelivery[]>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key)
+      + "/deliveries" + (revision ? "?revision=" + encodeURIComponent(revision) : "")),
   restoreProductionShot: (id: string, key: string, revision: string) =>
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/restore", { revision }),
   updateShot: (id: string, key: string, patch: { photo_id?: string; caption?: string; duration_ms?: number }) =>

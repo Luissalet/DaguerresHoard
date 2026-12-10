@@ -221,6 +221,16 @@ export interface ProductionDelivery {
   shots: { key: string; name: string; position: number; source: ProductionRef; ref: ProductionRef; pose: string }[];
 }
 
+export interface ProductionShotDelivery {
+  target: ProductionTarget;
+  request_id: string;
+  destination: ProductionRef;
+  label: string | null;
+  source: ProductionRef;
+  shot: ProductionRef;
+  photo_replaced: boolean;
+}
+
 export interface ProductionShot {
   key: string;
   ref: ProductionRef;

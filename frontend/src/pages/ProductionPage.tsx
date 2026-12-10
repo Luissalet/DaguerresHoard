@@ -9,19 +9,21 @@ import ProductionBoardSelection from "../components/ProductionBoardSelection";
 import { formatProductionTime } from "../components/production-time";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
+import ProductionShotDeliveries from "../components/ProductionShotDeliveries";
 import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionRevision, ProductionShot } from "../types";
 import "./production.css";
 
-function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
+function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived, deliveryChanges }: {
   boardId: string;
   shot: ProductionShot;
   index: number;
   t: Dict;
   archived: boolean;
   arrived: boolean;
+  deliveryChanges?: number;
   onSaved: (board: ProductionBoard, selectedKey?: string) => void;
 }) {
   const es = t === dict.es;
@@ -130,6 +132,8 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
         <CopyFamilyAddress uri={familyReferenceAddress(shot.ref)} t={t}
           label={es ? "Copiar enlace de la toma" : "Copy shot link"} />
       </div>
+      {deliveryChanges !== undefined && <ProductionShotDeliveries boardId={boardId} shotKey={shot.key}
+        savedRevision={archived ? shot.ref.revision : undefined} change={deliveryChanges} t={t} />}
     </div>
   </li>;
 }
@@ -161,7 +165,11 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
   const [historyError, setHistoryError] = useState("");
   const [deliveryChanges, setDeliveryChanges] = useState(0);
-  const refreshHistory = useCallback(() => setDeliveryChanges(changes => changes + 1), []);
+  const [hasShotLinks, setHasShotLinks] = useState(false);
+  const refreshHistory = useCallback((hasDestinations: boolean) => {
+    setHasShotLinks(hasDestinations);
+    setDeliveryChanges(changes => changes + 1);
+  }, []);
   const deliveryLabels = es
     ? { done: "Enviada", pending: "Pendiente", failed: "Fallida", missing: "Sin estado" }
     : { done: "Sent", pending: "Pending", failed: "Failed", missing: "Status unavailable" };
@@ -342,7 +350,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
           setBoard(updated);
           if (selectedKey) setSelectedShot(selectedKey);
         }}
-        archived={!!initialRevision} arrived={shot.key === selectedShot} />)}
+        archived={!!initialRevision} arrived={shot.key === selectedShot}
+        deliveryChanges={hasShotLinks ? deliveryChanges : undefined} />)}
     </ol>}
     {!ordering && board.shots.length === 0 && <p role="status">
       {es ? "Este tablero no tiene tomas." : "This board has no shots."}{!initialRevision && <>{" "}

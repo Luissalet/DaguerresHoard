@@ -695,9 +695,10 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
         calls.append((app, tool, args))
         if app == "seurat":
             return {"ok": True, "result": {"status": "pending", "request_id": args["request_id"], "job_id": "sample-job"}}
+        ref = {"uri": f"hoard://{app}/sample/result", "locator": "slice:2", "revision": "r3"}
+        details = {"uses": [{"position": 2, "label": "Sample shot", "ref": ref}]} if app == "prospero" else {}
         return {"ok": True, "result": {"status": "done", "request_id": args["request_id"],
-                                       "result": {"uri": f"hoard://{app}/sample/result", "locator": "slice:2", "revision": "r3"},
-                                       "outputs": [], "details": {}}}
+                                       "result": ref, "outputs": [], "details": details}}
 
     monkeypatch.setattr(family, "call", fixture)
     shared = {"project": {"uri": "hoard://atlas/project/sample", "revision": "p1"}, "scope": {"sphere": "personal"}}
@@ -736,6 +737,14 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     assert uses["boards"][0]["current"] is False and uses["boards"][0]["shot"] == old_shot["ref"]
     assert uses["deliveries"][0]["destination"] == result["result"]
     assert uses["deliveries"][0]["shot"] == old_shot["ref"]
+    shot_route = path + "/shots/" + old_shot["key"] + "/deliveries"
+    destinations = client.get(shot_route).raise_for_status().json()
+    assert destinations == [{
+        "target": "prospero", "request_id": result["request_id"], "destination": result["result"],
+        "label": "Sample shot", "shot": old_shot["ref"], "source": old_shot["source"], "photo_replaced": True,
+    }]
+    archived = client.get(shot_route, params={"revision": board["revision"]}).raise_for_status().json()
+    assert archived == [{**destinations[0], "photo_replaced": False}]
 
 
 def test_append_production_photos_preserves_prior_revision_and_shot_order(client, tmp_path):

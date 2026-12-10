@@ -102,6 +102,42 @@ class ProductionSendMixin:
             (board_id,),
         )]
 
+    @staticmethod
+    def _recorded_production_use(receipt: dict, shot: dict) -> dict:
+        uses = (receipt.get("details") or {}).get("uses") or []
+        recorded = next((use for use in uses if use.get("key") == shot["key"]), None)
+        if recorded is not None:
+            return recorded
+        return next((use for use in uses if use.get("position") == shot["position"]), {})
+
+    def production_shot_deliveries(self, board_id: str, key: str, revision: str | None = None) -> list[dict]:
+        from .library import NotFoundError
+
+        board = self._read_production_board(board_id, revision)
+        shot = next((shot for shot in board["shots"] if shot["key"] == key), None)
+        if shot is None:
+            raise NotFoundError("Shot not found.")
+        deliveries = []
+        rows = self.conn.execute(
+            "SELECT d.target, d.revision, d.receipt, entry.value AS shot "
+            "FROM production_sends d CROSS JOIN json_each(d.shots) entry "
+            "WHERE d.board_id = ? AND json_extract(entry.value, '$.key') = ? "
+            "AND json_extract(d.receipt, '$.status') = 'done' AND (? IS NULL OR d.revision = ?) "
+            "ORDER BY d.rowid DESC", (board_id, key, revision, revision),
+        )
+        for row in rows:
+            used = json.loads(row["shot"])
+            receipt = json.loads(row["receipt"])
+            recorded = self._recorded_production_use(receipt, used)
+            if recorded.get("ref"):
+                deliveries.append({
+                    "target": row["target"], "request_id": receipt["request_id"],
+                    "destination": recorded["ref"], "label": recorded.get("label"),
+                    "source": used["source"], "shot": self._production_ref(board_id, row["revision"], key),
+                    "photo_replaced": used["source"] != shot["source"],
+                })
+        return deliveries
+
     def production_photo_uses(self, photo_id: str) -> dict:
         photo = self._resolve_photo(photo_id, None)
         uri = "hoard://daguerre/photo/" + quote(photo["id"], safe="")
@@ -133,10 +169,7 @@ class ProductionSendMixin:
         ):
             shot = json.loads(row["shot"])
             receipt = json.loads(row["receipt"])
-            uses = (receipt.get("details") or {}).get("uses") or []
-            recorded = next((use for use in uses if use.get("key") == shot["key"]), None)
-            if recorded is None:
-                recorded = next((use for use in uses if use.get("position") == shot["position"]), {})
+            recorded = self._recorded_production_use(receipt, shot)
             deliveries.append({"board_id": row["id"], "title": row["title"], "key": shot["key"],
                                "position": shot["position"], "target": row["target"],
                                "request_id": receipt["request_id"], "label": recorded.get("label"),

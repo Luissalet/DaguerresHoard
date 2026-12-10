@@ -103,6 +103,11 @@
 
 .production-shot .production-shot__duplicate { min-height: 44px; }
 
+.production-shot-deliveries summary { min-height: 44px; align-content: center; cursor: pointer; }
+.production-shot-deliveries ul { list-style: none; margin: 0; padding: 0; }
+.production-shot-deliveries li { overflow-wrap: anywhere; }
+.production-shot-deliveries a { display: inline-flex; min-height: 44px; align-items: center; }
+
 .album-still-origin .btn { display: inline-flex; min-height: 44px; padding: 9px 16px; }
 
 .production-history__deliveries {

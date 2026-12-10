@@ -499,6 +499,16 @@ def photos_production_deliveries(board_id: str) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_production_shot_deliveries(board_id: str, key: str, revision: str | None = None) -> list:
+    """Find exact confirmed destinations for a shot, including earlier photos used in that shot.
+    Pass revision to limit the results to a saved version. Otherwise includes uses of the shot across revisions.
+    Returns the sent shot, original photo and destination references. Skips receipts without a shot reference.
+    Keywords: open delivered shot, original usage, abrir plano entregado, foto sustituida.
+    """
+    return [_text(_call("photos_production_shot_deliveries", {"board_id": board_id, "key": key, "revision": revision}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_delivery(board_id: str, request_id: str) -> list:
     """Refresh the receipt of a sent board. Keywords: check delivery, consultar envío."""
     return [_text(_call("photos_production_delivery", {"board_id": board_id, "request_id": request_id}))]

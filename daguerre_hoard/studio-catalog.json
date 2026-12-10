@@ -1986,6 +1986,47 @@
       }
     },
     {
+      "name": "photos_production_shot_deliveries",
+      "description": "Find exact confirmed destinations for a shot, including earlier photos used in that shot.\nPass revision to limit the results to a saved version. Otherwise includes uses of the shot across revisions.\nReturns the sent shot, original photo and destination references. Skips receipts without a shot reference.\nKeywords: open delivered shot, original usage, abrir plano entregado, foto sustituida.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "board_id",
+          "key"
+        ],
+        "title": "photos_production_shot_deliveriesArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "title": null,
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_delivery",
       "description": "Refresh the receipt of a sent board. Keywords: check delivery, consultar envío.",
       "inputSchema": {

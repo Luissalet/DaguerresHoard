@@ -14,7 +14,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
   t: Dict;
   revisionOnly?: boolean;
   returnQuery?: string;
-  onDeliveriesChanged: () => void;
+  onDeliveriesChanged: (hasShotLinks: boolean) => void;
 }) {
   const es = t === dict.es;
   const [delivering, setDelivering] = useState(false);
@@ -34,8 +34,11 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
   const [error, setError] = useState("");
   const [projectError, setProjectError] = useState("");
   const deliveryStatuses = deliveries.map(({ receipt }) => receipt.request_id + ":" + receipt.status).join(",");
+  const hasShotLinks = deliveries.some(({ revision, receipt }) =>
+    (!revisionOnly || revision === board.revision) && receipt.status === "done"
+    && Array.isArray(receipt.details?.uses) && receipt.details.uses.some(use => use.ref));
 
-  useEffect(onDeliveriesChanged, [deliveryStatuses, onDeliveriesChanged]);
+  useEffect(() => onDeliveriesChanged(hasShotLinks), [deliveryStatuses, hasShotLinks, onDeliveriesChanged]);
 
   useEffect(() => {
     loadScript("uri-links");
