@@ -1681,6 +1681,50 @@
       }
     },
     {
+      "name": "photos_production_set_durations",
+      "description": "Set a common duration in milliseconds for shots on the current board in one revision.\nPass shot_keys to change a selection, or omit it to change every shot. Returns the saved board and its timings.\nKeywords: batch shot duration, storyboard timing, duración de varias tomas, ajustar montaje.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "shot_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Shot Keys"
+          }
+        },
+        "required": [
+          "board_id",
+          "duration_ms"
+        ],
+        "title": "photos_production_set_durationsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "title": null,
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "album_from_stills",
       "description": "Receive ordered stills into a native album and return its delivery status.\nEach payload frame has source, at_ms and an Atlas image asset. Reuse request_id and the\nsame envelope to resume. Keywords: receive stills, frames to album, fotogramas a álbum.\n",
       "inputSchema": {

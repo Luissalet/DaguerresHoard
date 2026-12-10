@@ -660,6 +660,17 @@ def photos_production_edit(board_id: str, key: str, photo_id: str | None = None,
     }))]
 
 
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_set_durations(board_id: str, duration_ms: int, shot_keys: list[str] | None = None) -> list:
+    """Set a common duration in milliseconds for shots on the current board in one revision.
+    Pass shot_keys to change a selection, or omit it to change every shot. Returns the saved board and its timings.
+    Keywords: batch shot duration, storyboard timing, duración de varias tomas, ajustar montaje.
+    """
+    return [_text(_call("photos_production_set_durations", {
+        "board_id": board_id, "duration_ms": duration_ms, "shot_keys": shot_keys,
+    }))]
+
+
 @mcp.tool(annotations=READ_ONLY)
 def photos_album_origin(album_id: str) -> list:
     """Read the confirmed receipt, originating production and project of a received stills album.

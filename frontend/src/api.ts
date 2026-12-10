@@ -221,6 +221,9 @@ export const api = {
   updateShot: (id: string, key: string, patch: { photo_id?: string; caption?: string; duration_ms?: number }) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key),
       { method: "PATCH", body: JSON.stringify(patch) }),
+  setProductionShotDurations: (id: string, duration_ms: number, shot_keys: string[]) =>
+    request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/duration",
+      { method: "PATCH", body: JSON.stringify({ duration_ms, shot_keys }) }),
   renameAlbum: (id: string, name: string) =>
     request<Album>("/photos/api/albums/" + encodeURIComponent(id), {
       method: "PATCH", body: JSON.stringify({ name }),

@@ -52,10 +52,12 @@
   overflow-wrap: anywhere;
 }
 .production-shot-option img { width: 40px; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
-.production-copy-selection summary { cursor: pointer; min-height: 44px; align-content: center; }
-.production-copy-selection fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
-.production-copy-selection .input,
-.production-copy-selection .btn { min-height: 44px; }
+.production-shot-selection summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-shot-selection fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.production-shot-selection .input,
+.production-shot-selection .btn { min-height: 44px; }
+.production-shot-picker__shortcuts { margin: 4px 0; }
+.production-shot-durations form p { margin: 0; }
 
 .production-board-search { display: grid; max-width: 420px; gap: 4px; }
 .production-board-search input { min-width: 0; min-height: 44px; }

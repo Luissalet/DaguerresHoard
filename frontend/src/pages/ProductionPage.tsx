@@ -10,6 +10,7 @@ import { formatProductionTime } from "../components/production-time";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import ProductionShotDeliveries from "../components/ProductionShotDeliveries";
+import ProductionShotDurations from "../components/ProductionShotDurations";
 import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
@@ -317,6 +318,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       </button>
     </div>}
     {exportError && <p className="error-text" role="alert">{exportError}</p>}
+    {!ordering && !initialRevision && board.shots.length > 1 &&
+      <ProductionShotDurations key={"duration-" + board.id} board={board} t={t} onSaved={setBoard} />}
     {!ordering && !!board.shots.length && <ProductionBoardSelection key={board.id} board={board} t={t}
       pending={copying} create={(keys, title) => void copyBoard(board, keys, title)} />}
     {copyError && <p className="error-text" role="alert">{copyError}</p>}

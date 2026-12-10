@@ -964,6 +964,31 @@ def test_copy_production_from_retained_revision_is_independent(client, tmp_path)
     assert client.get(selection["shots"][0]["original_url"].removeprefix("/photos")).status_code == 200
 
 
+def test_set_production_shot_durations_writes_one_revision_for_the_selection(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-timing"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    photos = [row["id"] for row in library.list_photos()["results"]]
+    original = library.create_production_board("Sample timing", photos)
+    route = f"/api/production/{original['id']}"
+    keys = [shot["key"] for shot in original["shots"]]
+    changed = client.patch(route + "/duration", json={
+        "duration_ms": 1250, "shot_keys": [keys[2], keys[0]],
+    }).raise_for_status().json()
+
+    assert [shot["key"] for shot in changed["shots"]] == keys
+    assert [shot["source"] for shot in changed["shots"]] == [shot["source"] for shot in original["shots"]]
+    assert [shot["duration_ms"] for shot in changed["shots"]] == [1250, 2000, 1250]
+    assert [shot["start_ms"] for shot in changed["shots"]] == [0, 1250, 3250]
+    assert changed["total_duration_ms"] == 4500
+    assert len(client.get(route + "/revisions").raise_for_status().json()) == 2
+    assert client.get(route, params={"revision": original["revision"]}).raise_for_status().json() == original
+
+
 def test_production_export_packages_a_saved_revision_with_original_bytes(client, tmp_path):
     from io import BytesIO
     from pathlib import Path

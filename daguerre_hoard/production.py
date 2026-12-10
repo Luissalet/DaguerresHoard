@@ -197,13 +197,14 @@ class ProductionMixin:
                 changes.append({"key": key, "kinds": kinds, "before": previous, "after": current})
         return {"before": before["revision_ref"], "after": after["revision_ref"], "changes": changes}
 
-    def _save_production_version(self, conn, board_id: str, shots: list[dict]) -> None:
+    def _save_production_version(self, conn, board_id: str, shots: list[dict]) -> str:
         revision = fingerprint(shots)
         conn.execute(
             "INSERT OR IGNORE INTO production_board_versions(board_id, revision, shots) VALUES (?, ?, ?)",
             (board_id, revision, json.dumps(shots, ensure_ascii=False)),
         )
         conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (revision, board_id))
+        return revision
 
     def _capture_production_shots(self, photo_ids: list[str], album_id: str | None = None) -> list[dict]:
         from .library import ValidationError
@@ -325,6 +326,25 @@ class ProductionMixin:
                 shot["duration_ms"] = duration_ms
             self._save_production_version(conn, board_id, board["shots"])
         return self.get_production_board(board_id)
+
+    def set_production_shot_durations(self, board_id: str, duration_ms: int,
+                                      shot_keys: list[str] | None = None) -> dict:
+        from .library import ValidationError
+
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shots = self._read_production_board(board_id)["shots"]
+            if shot_keys is None:
+                selected = shots
+            else:
+                keys = set(shot_keys)
+                selected = [shot for shot in shots if shot["key"] in keys]
+            if not selected:
+                raise ValidationError("Select at least one shot from this board.")
+            for shot in selected:
+                shot["duration_ms"] = duration_ms
+            revision = self._save_production_version(conn, board_id, shots)
+        return self.get_production_board(board_id, revision)
 
     def export_production_board(self, board_id: str, revision: str | None = None) -> dict:
         from .library import NotFoundError
