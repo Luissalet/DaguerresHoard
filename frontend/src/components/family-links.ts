@@ -23,6 +23,13 @@ export function productionBoardPath(id: string, revision?: string, shot?: string
   return "/photos/?" + params.toString();
 }
 
+export function productionShotAddress(address: string, shot: string | null) {
+  const url = new URL(address);
+  if (shot) url.searchParams.set("shot", shot);
+  else url.searchParams.delete("shot");
+  return url.href;
+}
+
 export function loadScript(name: string) {
   const src = `${FAMILY}/${name}.js`;
   if (document.querySelector(`script[src="${src}"]`)) return;

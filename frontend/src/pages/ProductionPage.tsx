@@ -13,7 +13,8 @@ import ProductionHandoffs from "../components/ProductionHandoffs";
 import ProductionShotDeliveries from "../components/ProductionShotDeliveries";
 import ProductionShotDurations from "../components/ProductionShotDurations";
 import ProductionShotNavigation from "../components/ProductionShotNavigation";
-import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
+import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath,
+  productionShotAddress } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionRevision, ProductionShot } from "../types";
@@ -219,9 +220,10 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     window.history.replaceState(window.history.state, "", productionListPath(value));
   }
 
-  function arriveAtShot(key: string) {
+  function arriveAtShot(key: string | null) {
     setSelectedShot(key);
     setArrivalAttempt(attempt => attempt + 1);
+    window.history.replaceState(window.history.state, "", productionShotAddress(window.location.href, key));
   }
 
   async function downloadBoard(source: ProductionBoard) {
@@ -288,7 +290,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     </div>}
     {restoreError && <p className="error-text" role="alert">{restoreError}</p>}
     {initialRevision && <ProductionRevisionComparison board={board} t={t} returnQuery={query} />}
-    {initialShot && !board.shots.some(shot => shot.key === initialShot) && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
+    {selectedShot && !arrivedShot && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
     <details className="selection-album" onToggle={event => setHistoryOpen(event.currentTarget.open)}>
       <summary>{es ? "Historial de revisiones" : "Revision history"}</summary>
       {!history && !historyError && <p className="muted" role="status">{t.loading}</p>}
@@ -356,13 +358,15 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
       removeLabel={es ? "Quitar toma" : "Remove shot"}
       onSave={async (keys, removed) => {
-        setBoard(await api.reorderProduction(board.id, keys, removed));
+        const updated = await api.reorderProduction(board.id, keys, removed);
+        setBoard(updated);
+        if (selectedShot && !updated.shots.some(shot => shot.key === selectedShot)) arriveAtShot(null);
         setOrdering(false);
       }} /> : <ol className="production-shots">
       {board.shots.map((shot, index) => <ShotEditor key={shot.key + shot.source.revision + shot.caption + shot.duration_ms}
         boardId={board.id} shot={shot} index={index} t={t} onSaved={(updated, selectedKey) => {
           setBoard(updated);
-          if (selectedKey) setSelectedShot(selectedKey);
+          if (selectedKey) arriveAtShot(selectedKey);
         }}
         archived={!!initialRevision} arrived={shot.key === selectedShot} arrivalAttempt={arrivalAttempt}
         deliveryChanges={hasShotLinks ? deliveryChanges : undefined} />)}

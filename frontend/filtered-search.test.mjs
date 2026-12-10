@@ -104,7 +104,8 @@ test("production navigation retains the query alongside an exact shot link", asy
   const server = await createServer({ configFile: false, appType: "custom",
     server: { middlewareMode: true, hmr: false, watch: null } });
   try {
-    const { productionBoardPath, productionListPath } = await server.ssrLoadModule("/src/components/family-links.ts");
+    const { productionBoardPath, productionListPath, productionShotAddress } =
+      await server.ssrLoadModule("/src/components/family-links.ts");
     const query = "Producción / primera & segunda";
     const read = path => Object.fromEntries(new URL(path, "https://example.test").searchParams);
     assert.deepEqual(read(productionBoardPath("board-id", "r1", "shot-id", query)), {
@@ -113,6 +114,11 @@ test("production navigation retains the query alongside an exact shot link", asy
     assert.deepEqual(read(productionListPath(query)), { view: "production", q: query });
     assert.deepEqual(read(productionListPath(" ")), { view: "production" });
     assert.deepEqual(read(productionBoardPath("board-id")), { board: "board-id" });
+    const original = new URL(productionBoardPath("board-id", "r1", "shot-id", query), "https://example.test");
+    original.searchParams.set("from", "family");
+    const updated = productionShotAddress(original.href, "another-shot");
+    assert.deepEqual(read(updated), { board: "board-id", revision: "r1", shot: "another-shot", q: query, from: "family" });
+    assert.deepEqual(read(productionShotAddress(updated, null)), { board: "board-id", revision: "r1", q: query, from: "family" });
   } finally {
     await server.close();
   }
