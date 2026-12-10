@@ -32,6 +32,8 @@ export default function ProductionRevisionComparison({ board, t, returnQuery }: 
   const [comparison, setComparison] = useState<ProductionComparison | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -45,11 +47,28 @@ export default function ProductionRevisionComparison({ board, t, returnQuery }: 
     }
   }
 
+  async function restore(key: string) {
+    setRestoring(key);
+    setRestored(false);
+    try {
+      await api.restoreProductionShot(board.id, key, board.revision);
+      setRestored(true);
+      await load();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setRestoring(null);
+    }
+  }
+
   return <details className="selection-album production-comparison" onToggle={event => {
     if (event.currentTarget.open && !loading) void load();
   }}>
     <summary>{es ? "Comparar con el tablero actual" : "Compare with current board"}</summary>
     {loading && <p className="muted" role="status">{t.loading}</p>}
+    {restored && !loading && <p role="status">
+      {es ? "Toma restaurada en el tablero actual." : "Shot restored to the current board."}
+    </p>}
     {error && <p className="error-text" role="alert">{error}{" "}
       <button className="btn" type="button" onClick={() => void load()}>{t.albums_search_retry}</button>
     </p>}
@@ -62,6 +81,11 @@ export default function ProductionRevisionComparison({ board, t, returnQuery }: 
           {change.before && <ShotVersion boardId={board.id} shot={change.before} label={es ? "Antes" : "Before"} lang={lang} returnQuery={returnQuery} />}
           {change.after && <ShotVersion boardId={board.id} shot={change.after} label={es ? "Ahora" : "After"} lang={lang} returnQuery={returnQuery} />}
         </div>
+        {change.before && change.kinds.some(kind => kind !== "moved") &&
+          <button className="btn production-comparison__restore" type="button" disabled={restoring !== null}
+            onClick={() => void restore(change.key)}>
+            {restoring === change.key ? t.loading : (es ? "Restaurar toma anterior" : "Restore previous shot")}
+          </button>}
       </li>)}
     </ul>}
   </details>;

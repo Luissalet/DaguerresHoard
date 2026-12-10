@@ -1098,3 +1098,30 @@ def test_production_publication_pins_the_revision_and_its_order(client, tmp_path
     assert item["uri"] == first["uri"] and item["title"] == "Memory board"
     assert item["text"].splitlines() == ["1. Second source", "2. First source"]
     assert item["source"]["locator"] == saved["revision_ref"]["locator"]
+
+
+def test_production_restore_reuses_original_and_leaves_other_shots_in_order(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-restore"
+    for index in range(4):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    ids = [row["id"] for row in library.list_photos()["results"]]
+    board = library.create_production_board("Restored board", ids[:3])
+    board_id = board["id"]
+    first, middle, last = [shot["key"] for shot in board["shots"]]
+    saved = library.update_production_shot(board_id, middle, caption="Original take", duration_ms=2750)
+    library.update_production_shot(board_id, middle, photo_id=ids[3], duration_ms=1000)
+    library.reorder_production_shots(board_id, [last, middle, first])
+    route = f"/api/production/{board_id}/shots/{middle}/restore"
+    restored = client.post(route, json={"revision": saved["revision"]}).raise_for_status().json()
+    assert [shot["key"] for shot in restored["shots"]] == [last, middle, first]
+    assert restored["shots"][1]["source"] == saved["shots"][1]["source"]
+    assert restored["shots"][1]["caption"] == "Original take"
+    assert restored["shots"][1]["duration_ms"] == 2750
+    library.reorder_production_shots(board_id, [last, first], [middle])
+    reinserted = client.post(route, json={"revision": saved["revision"]}).raise_for_status().json()
+    assert [shot["key"] for shot in reinserted["shots"]] == [last, middle, first]
+    assert restored["revision"] == reinserted["revision"]

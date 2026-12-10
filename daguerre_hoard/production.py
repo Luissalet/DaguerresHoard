@@ -223,6 +223,25 @@ class ProductionMixin:
             self._save_production_version(conn, board_id, [*ordered, *shots.values()])
         return self.get_production_board(board_id)
 
+    def restore_production_shot(self, board_id: str, key: str, revision: str) -> dict:
+        from .library import NotFoundError
+
+        previous = self._read_production_board(board_id, revision)["shots"]
+        match = next(((index, shot) for index, shot in enumerate(previous) if shot["key"] == key), None)
+        if match is None:
+            raise NotFoundError("Shot not found in the selected revision.")
+        position, original = match
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shots = self._read_production_board(board_id)["shots"]
+            current = next((index for index, shot in enumerate(shots) if shot["key"] == key), None)
+            if current is None:
+                shots.insert(position, original)
+            else:
+                shots[current] = original
+            self._save_production_version(conn, board_id, shots)
+        return self.get_production_board(board_id)
+
     def update_production_shot(self, board_id: str, key: str, *, photo_id: str | None = None,
                                caption: str | None = None, duration_ms: int | None = None) -> dict:
         from .library import NotFoundError

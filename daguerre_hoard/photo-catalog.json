@@ -1504,6 +1504,39 @@
     }
   },
   {
+    "name": "photos_production_restore",
+    "description": "Restore one shot from a saved revision into the current board with its original and metadata.\nKeywords: restore shot, recover old photo, restaurar toma, recuperar foto anterior.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "board_id",
+        "key",
+        "revision"
+      ],
+      "title": "photos_production_restoreArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_edit",
     "description": "Update a shot in place and retain the prior revision. Supply a photo ID to replace its original.\nKeywords: replace shot, change caption, sustituir toma, cambiar pie de foto\n",
     "inputSchema": {

@@ -83,3 +83,5 @@
 
 .production-publication { margin: 8px 0; }
 .production-publication .btn { min-height: 44px; }
+
+.production-comparison__restore { margin-top: 8px; min-height: 44px; }

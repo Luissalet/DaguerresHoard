@@ -206,6 +206,8 @@ export const api = {
   reorderProduction: (id: string, keys: string[], remove_keys: string[]) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/order",
       { method: "PUT", body: JSON.stringify({ keys, remove_keys }) }),
+  restoreProductionShot: (id: string, key: string, revision: string) =>
+    post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/restore", { revision }),
   updateShot: (id: string, key: string, patch: { photo_id?: string; caption?: string; duration_ms?: number }) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key),
       { method: "PATCH", body: JSON.stringify(patch) }),

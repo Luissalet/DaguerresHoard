@@ -595,6 +595,14 @@ def photos_production_get(board_id: str, revision: str | None = None) -> list:
     return [_text(_call("photos_production_get", {"board_id": board_id, "revision": revision}))]
 
 
+@mcp.tool(annotations=ADDITIVE)
+def photos_production_restore(board_id: str, key: str, revision: str) -> list:
+    """Restore one shot from a saved revision into the current board with its original and metadata.
+    Keywords: restore shot, recover old photo, restaurar toma, recuperar foto anterior.
+    """
+    return [_text(_call("photos_production_restore", {"board_id": board_id, "key": key, "revision": revision}))]
+
+
 @mcp.tool(annotations=CRAFT_WRITE)
 def photos_production_edit(board_id: str, key: str, photo_id: str | None = None,
                            caption: str | None = None, duration_ms: int | None = None) -> list:
