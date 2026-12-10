@@ -704,11 +704,13 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     shared = {"project": {"uri": "hoard://atlas/project/sample", "revision": "p1"}, "scope": {"sphere": "personal"}}
     path = f"/api/production/{board['id']}"
     old_shot = board["shots"][1]
-    result = client.post(path + "/send", json={**shared, "target": "prospero"}).raise_for_status().json()
-    assert client.post(path + "/send", json={**shared, "target": "prospero"}).json() == result
+    with_style = {**shared, "target": "prospero", "style": old_shot["ref"]}
+    result = client.post(path + "/send", json=with_style).raise_for_status().json()
+    assert client.post(path + "/send", json=with_style).json() == result
     assert len(calls) == 1
     assert [shot["source"] for shot in calls[0][2]["payload"]["shots"]] == [shot["source"] for shot in board["shots"]]
     assert calls[0][2]["origin"] == board["ref"]
+    assert calls[0][2]["payload"]["style"] == old_shot["ref"]
 
     replacement = library.update_production_shot(board["id"], old_shot["key"], photo_id=ids[3])
     design = {"uri": "hoard://vitruvius/project/sample", "revision": "d1"}
@@ -731,6 +733,7 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
 
     original_use = client.get(path + "/deliveries").raise_for_status().json()[-1]
     assert original_use["receipt"]["result"] == result["result"]
+    assert original_use["style"] == old_shot["ref"]
     assert original_use["revision"] == board["revision"]
     assert original_use["shots"][1]["source"] == old_shot["source"]
     assert original_use["shots"][1]["key"] == replacement["shots"][1]["key"]
@@ -751,6 +754,7 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
 
     def pending(app, tool, args):
         if tool == "production_from_board":
+            calls.append((app, tool, args))
             return {"ok": True, "result": {"status": "pending", "request_id": args["request_id"], "job_id": "later-job"}}
         return fixture(app, tool, args)
 
@@ -760,6 +764,10 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     }).raise_for_status()
     history = client.get(path + "/revisions").raise_for_status().json()
     assert history[1]["deliveries"] == [{"target": "prospero", "status": "pending", "result": result["result"]}]
+    client.post(path + "/deliveries/" + result["request_id"] + "/resend").raise_for_status()
+    assert calls[-1][2]["origin"] == replacement["ref"]
+    assert calls[-1][2]["payload"]["style"] == old_shot["ref"]
+    assert client.get(path + "/deliveries").raise_for_status().json()[0]["style"] == old_shot["ref"]
 
 
 def test_append_production_photos_preserves_prior_revision_and_shot_order(client, tmp_path):

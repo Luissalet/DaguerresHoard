@@ -24,10 +24,12 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
   const [projectUri, setProjectUri] = useState("");
   const [designUri, setDesignUri] = useState("");
   const [frameRate, setFrameRate] = useState("24");
+  const [styleShotKey, setStyleShotKey] = useState("");
   const [unit, setUnit] = useState("m");
   const [poses, setPoses] = useState<Record<string, string>>({});
   const [excluded, setExcluded] = useState<string[]>([]);
   const selected = board.shots.filter(shot => !excluded.includes(shot.key));
+  const style = board.shots.find(shot => shot.key === styleShotKey)?.ref;
   const [deliveries, setDeliveries] = useState<ProductionDelivery[]>([]);
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
       await api.sendProduction(board.id, {
         target, project: project.ref, scope: project.scope, revision: board.revision,
         ...(target !== "atlas" && selected.length !== board.shots.length && { shot_keys: selected.map(shot => shot.key) }),
-        ...(target === "prospero" && { frame_rate: Number(frameRate) }),
+        ...(target === "prospero" && { frame_rate: Number(frameRate), style }),
         ...(target === "vitruvius" && { design_project: design?.ref }),
         ...(target === "seurat" && { unit, poses: selected.map(shot => poses[shot.key]?.trim() || shot.name) }),
       });
@@ -155,10 +157,20 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
           {projects?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
         </select>
       </label>
-      {target === "prospero" && <label>{es ? "Fotogramas por segundo" : "Frames per second"}
-        <input className="input" type="number" step="any" min="1" required
-          value={frameRate} onChange={event => setFrameRate(event.target.value)} />
-      </label>}
+      {target === "prospero" && <>
+        <label>{es ? "Fotogramas por segundo" : "Frames per second"}
+          <input className="input" type="number" step="any" min="1" required
+            value={frameRate} onChange={event => setFrameRate(event.target.value)} />
+        </label>
+        <label className="production-send__style">{es ? "Estilo de referencia" : "Style reference"}
+          <select className="input" value={style ? styleShotKey : ""} onChange={event => setStyleShotKey(event.target.value)}>
+            <option value="">{es ? "Sin referencia de estilo" : "No style reference"}</option>
+            {board.shots.map((shot, index) => <option value={shot.key} key={shot.key}>
+              {index + 1}. {shot.caption || shot.name}
+            </option>)}
+          </select>
+        </label>
+      </>}
       {target === "vitruvius" && <label>{es ? "Proyecto de Vitruvius" : "Vitruvius project"}
         <select className="input" value={designUri} onChange={event => setDesignUri(event.target.value)} required>
           <option value="">{designs ? (es ? "Seleccionar proyecto" : "Select project") : t.loading}</option>
@@ -202,7 +214,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
     {visible.length > 0 && <section>
       <h3>{es ? "Entregas" : "Deliveries"}</h3>
       <ul className="production-receipts">
-        {visible.map(({ target: destination, receipt, revision, shots, has_settings: hasSettings }) => {
+        {visible.map(({ target: destination, receipt, revision, shots, has_settings: hasSettings, style: sentStyle }) => {
           const uses = Array.isArray(receipt.details?.uses) ? receipt.details.uses : [];
           const byKey = new Map(uses.flatMap(use => use.key ? [[use.key, use] as const] : []));
           const byPosition = new Map(uses.flatMap(use => use.position === undefined ? [] : [[use.position, use] as const]));
@@ -215,6 +227,9 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
           });
           return <li key={receipt.request_id}>
             <strong>{PRODUCTION_APP_NAMES[destination]}</strong>
+            {sentStyle && <p className="production-receipts__style">
+              {destinationLink(sentStyle, es ? "Abrir referencia de estilo" : "Open style reference", es)}
+            </p>}
             {receipt.status === "done" && receipt.result && <div>
               <div className="toolbar">
                 {destinationLink(receipt.result, destination === "atlas" ? (es ? "Abrir archivo" : "Open file")

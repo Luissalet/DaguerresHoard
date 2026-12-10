@@ -97,8 +97,10 @@ class ProductionSendMixin:
             ],
             "receipt": json.loads(row["receipt"]),
             "has_settings": bool(row["settings"]),
+            **({"style": json.loads(row["style"])} if row["style"] else {}),
         } for row in self.conn.execute(
-            "SELECT target, revision, shots, receipt, settings FROM production_sends WHERE board_id = ? ORDER BY rowid DESC",
+            "SELECT target, revision, shots, receipt, settings, json_extract(settings, '$.style') AS style "
+            "FROM production_sends WHERE board_id = ? ORDER BY rowid DESC",
             (board_id,),
         )]
 

@@ -197,6 +197,7 @@ export interface ProductionSendInput {
   scope: ProductionScope;
   revision: string;
   frame_rate?: number;
+  style?: ProductionRef;
   shot_keys?: string[];
   design_project?: ProductionRef;
   poses?: string[];
@@ -218,6 +219,7 @@ export interface ProductionDelivery {
   revision: string;
   receipt: ProductionReceipt;
   has_settings: boolean;
+  style?: ProductionRef;
   shots: { key: string; name: string; position: number; source: ProductionRef; ref: ProductionRef; pose: string }[];
 }
 
