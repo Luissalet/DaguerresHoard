@@ -4,7 +4,12 @@ import { dict, type Dict } from "../i18n";
 import type { ProductionShot } from "../types";
 import { formatProductionTime } from "./production-time";
 
-export default function ProductionPreview({ shots, t }: { shots: ProductionShot[]; t: Dict }) {
+export default function ProductionPreview({ shots, t, archived, onJump }: {
+  shots: ProductionShot[];
+  t: Dict;
+  archived: boolean;
+  onJump: (key: string) => void;
+}) {
   const es = t === dict.es;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -71,6 +76,9 @@ export default function ProductionPreview({ shots, t }: { shots: ProductionShot[
       <span className="muted production-preview__timing">
         {formatProductionTime(shot.start_ms, t)} – {formatProductionTime(shot.end_ms, t)}
       </span>
+      <button className="btn" type="button" onClick={() => onJump(shot.key)}>
+        {archived ? (es ? "Ver esta toma" : "View this shot") : (es ? "Editar esta toma" : "Edit this shot")}
+      </button>
     </div>
   </section>;
 }

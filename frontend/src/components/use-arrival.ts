@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export function useArrival(active: boolean) {
+export function useArrival(active: boolean, attempt = 0) {
   const target = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const node = target.current;
@@ -13,6 +13,6 @@ export function useArrival(active: boolean) {
       window.clearTimeout(timer);
       delete node.dataset.hoardArrived;
     };
-  }, [active]);
+  }, [active, attempt]);
   return target;
 }

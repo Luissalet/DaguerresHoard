@@ -25,10 +25,13 @@ test("storyboard preview advances using the saved durations and can jump to an e
     const { default: Preview } = await server.ssrLoadModule("/src/components/ProductionPreview.tsx");
     const { dict } = await server.ssrLoadModule("/src/i18n.ts");
     const shots = [
-      { name: "First photo", caption: "First caption", duration_ms: 750, start_ms: 0, end_ms: 750, preview_url: "/preview/first" },
-      { name: "Second photo", caption: "Second caption", duration_ms: 1250, start_ms: 750, end_ms: 2000, preview_url: "/preview/second" },
+      { key: "first", name: "First photo", caption: "First caption", duration_ms: 750, start_ms: 0, end_ms: 750, preview_url: "/preview/first" },
+      { key: "second", name: "Second photo", caption: "Second caption", duration_ms: 1250, start_ms: 750, end_ms: 2000, preview_url: "/preview/second" },
     ];
-    await act(async () => { view = create(React.createElement(Preview, { t: dict.en, shots })); });
+    const jumped = [];
+    await act(async () => { view = create(React.createElement(Preview, {
+      t: dict.en, shots, archived: false, onJump: key => jumped.push(key),
+    })); });
     const button = name => view.root.findAllByType("button").find(item =>
       item.props["aria-label"] === name || item.children.includes(name));
     const advance = async duration => {
@@ -42,6 +45,8 @@ test("storyboard preview advances using the saved durations and can jump to an e
     await advance(750);
     assert.equal(view.root.findByType("img").props.src, "/preview/second");
     assert.equal(view.root.findByType("figcaption").children[0], "Second caption");
+    await act(async () => button("Edit this shot").props.onClick());
+    assert.deepEqual(jumped, ["second"]);
     await advance(1250);
     assert.ok(button("Play again"));
     assert.equal(timers.size, 0);

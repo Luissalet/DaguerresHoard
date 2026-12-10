@@ -16,18 +16,19 @@ import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionRevision, ProductionShot } from "../types";
 import "./production.css";
 
-function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived, deliveryChanges }: {
+function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived, arrivalAttempt, deliveryChanges }: {
   boardId: string;
   shot: ProductionShot;
   index: number;
   t: Dict;
   archived: boolean;
   arrived: boolean;
+  arrivalAttempt: number;
   deliveryChanges?: number;
   onSaved: (board: ProductionBoard, selectedKey?: string) => void;
 }) {
   const es = t === dict.es;
-  const heading = useArrival(arrived);
+  const heading = useArrival(arrived, arrivalAttempt);
   const [caption, setCaption] = useState(shot.caption);
   const [seconds, setSeconds] = useState(String(shot.duration_ms / 1000));
   const [replacing, setReplacing] = useState(false);
@@ -162,6 +163,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [ordering, setOrdering] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [selectedShot, setSelectedShot] = useState(initialShot);
+  const [arrivalAttempt, setArrivalAttempt] = useState(0);
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
   const [historyError, setHistoryError] = useState("");
   const [deliveryChanges, setDeliveryChanges] = useState(0);
@@ -323,7 +325,12 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       <summary>{es ? "Relacionado" : "Related"}</summary>
       {relatedOpen && <FamilyRelated key={board.revision_uri} uri={board.revision_uri} title={board.title} t={t} />}
     </details>
-    {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} />}
+    {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} archived={!!initialRevision}
+      onJump={key => {
+        setPreviewing(false);
+        setSelectedShot(key);
+        setArrivalAttempt(attempt => attempt + 1);
+      }} />}
     {!ordering && !!board.shots.length && <div className="production-shot-navigation">
       <label>
         <span>{es ? "Ir a una toma" : "Go to a shot"}</span>
@@ -350,7 +357,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
           setBoard(updated);
           if (selectedKey) setSelectedShot(selectedKey);
         }}
-        archived={!!initialRevision} arrived={shot.key === selectedShot}
+        archived={!!initialRevision} arrived={shot.key === selectedShot} arrivalAttempt={arrivalAttempt}
         deliveryChanges={hasShotLinks ? deliveryChanges : undefined} />)}
     </ol>}
     {!ordering && board.shots.length === 0 && <p role="status">
