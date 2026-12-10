@@ -60,3 +60,39 @@ test("storyboard preview advances using the saved durations and can jump to an e
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   }
 });
+
+test("shot navigation finds captions and filenames and opens the original position", async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const server = await createServer({ configFile: false, appType: "custom",
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, watch: null },
+    ssr: { external: ["react", "react-dom"] } });
+  let view;
+  try {
+    const { default: Navigation } = await server.ssrLoadModule("/src/components/ProductionShotNavigation.tsx");
+    const { dict } = await server.ssrLoadModule("/src/i18n.ts");
+    const board = { total_duration_ms: 6000, shots: [
+      { key: "first", name: "sample-a.jpg", caption: "Lago", start_ms: 0 },
+      { key: "second", name: "sample-b.jpg", caption: "Árbol", start_ms: 2000 },
+      { key: "third", name: "sample-c.jpg", caption: "Puerta", start_ms: 4000 },
+    ] };
+    const selected = [];
+    await act(async () => { view = create(React.createElement(Navigation, {
+      board, selected: null, t: dict.es, onSelect: key => selected.push(key),
+    })); });
+    const search = view.root.findByType("input");
+    await act(async () => search.props.onChange({ target: { value: "ARBOL sample-b" } }));
+    const options = view.root.findAllByType("option");
+    assert.deepEqual(options.map(option => option.props.value), ["", "second"]);
+    assert.match(options[1].children.join(""), /^2\. Árbol/);
+    await act(async () => search.props.onKeyDown({ key: "Enter", preventDefault() {} }));
+    assert.deepEqual(selected, ["second"]);
+    await act(async () => search.props.onChange({ target: { value: "No matches" } }));
+    assert.ok(view.root.findByType("select").props.disabled);
+    assert.equal(view.root.findByProps({ role: "status" }).children[0], "No hay tomas que coincidan.");
+  } finally {
+    if (view) await act(async () => view.unmount());
+    await server.close();
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
+});

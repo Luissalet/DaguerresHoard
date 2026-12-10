@@ -11,6 +11,7 @@ import ProductionRevisionComparison from "../components/ProductionRevisionCompar
 import ProductionHandoffs from "../components/ProductionHandoffs";
 import ProductionShotDeliveries from "../components/ProductionShotDeliveries";
 import ProductionShotDurations from "../components/ProductionShotDurations";
+import ProductionShotNavigation from "../components/ProductionShotNavigation";
 import { FAMILY, PRODUCTION_APP_NAMES, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
@@ -217,6 +218,11 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     window.history.replaceState(window.history.state, "", productionListPath(value));
   }
 
+  function arriveAtShot(key: string) {
+    setSelectedShot(key);
+    setArrivalAttempt(attempt => attempt + 1);
+  }
+
   async function downloadBoard(source: ProductionBoard) {
     setExporting(true);
     setExportError("");
@@ -338,22 +344,10 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     {previewing && <ProductionPreview key={board.revision} shots={board.shots} t={t} archived={!!initialRevision}
       onJump={key => {
         setPreviewing(false);
-        setSelectedShot(key);
-        setArrivalAttempt(attempt => attempt + 1);
+        arriveAtShot(key);
       }} />}
-    {!ordering && !!board.shots.length && <div className="production-shot-navigation">
-      <label>
-        <span>{es ? "Ir a una toma" : "Go to a shot"}</span>
-        <select className="input" value={arrivedShot ? selectedShot ?? "" : ""}
-          onChange={event => setSelectedShot(event.target.value)}>
-          <option value="" disabled>{es ? "Elegir toma" : "Choose a shot"}</option>
-          {board.shots.map((shot, index) => <option value={shot.key} key={shot.key}>
-            {index + 1}. {shot.caption || shot.name} · {formatProductionTime(shot.start_ms, t)}
-          </option>)}
-        </select>
-      </label>
-      <p className="muted">{es ? "Duración total" : "Total duration"} · {formatProductionTime(board.total_duration_ms, t)}</p>
-    </div>}
+    {!ordering && !!board.shots.length && <ProductionShotNavigation board={board} selected={selectedShot}
+      onSelect={arriveAtShot} t={t} />}
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
       t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
