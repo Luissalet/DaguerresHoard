@@ -9,10 +9,17 @@ export function familyReferenceAddress(ref: { uri: string; locator?: string }) {
   return ref.uri + (ref.locator ? "#" + encodeURIComponent(ref.locator) : "");
 }
 
-export function productionBoardPath(id: string, revision?: string, shot?: string) {
+export function productionListPath(query = "") {
+  const params = new URLSearchParams({ view: "production" });
+  if (query.trim()) params.set("q", query);
+  return "/photos/?" + params.toString();
+}
+
+export function productionBoardPath(id: string, revision?: string, shot?: string, returnQuery = "") {
   const params = new URLSearchParams({ board: id });
   if (revision) params.set("revision", revision);
   if (shot) params.set("shot", shot);
+  if (returnQuery.trim()) params.set("q", returnQuery);
   return "/photos/?" + params.toString();
 }
 

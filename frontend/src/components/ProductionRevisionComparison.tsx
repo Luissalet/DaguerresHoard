@@ -11,20 +11,22 @@ const labels = {
     caption: "Caption changed", duration: "Duration changed", origin: "Source changed" },
 };
 
-function ShotVersion({ boardId, shot, label, lang }: {
-  boardId: string; shot: ProductionShotVersion; label: string; lang: "es" | "en";
+function ShotVersion({ boardId, shot, label, lang, returnQuery }: {
+  boardId: string; shot: ProductionShotVersion; label: string; lang: "es" | "en"; returnQuery: string;
 }) {
   return <figure>
     <img src={shot.preview_url} alt="" loading="lazy" />
     <figcaption>
-      <a href={productionBoardPath(boardId, shot.ref.revision, shot.key)}>{label} · {shot.position}. {shot.name}</a>
+      <a href={productionBoardPath(boardId, shot.ref.revision, shot.key, returnQuery)}>{label} · {shot.position}. {shot.name}</a>
       {shot.caption && <p>{shot.caption}</p>}
       <span className="muted">{new Intl.NumberFormat(lang).format(shot.duration_ms / 1000)} s</span>
     </figcaption>
   </figure>;
 }
 
-export default function ProductionRevisionComparison({ board, t }: { board: ProductionBoard; t: Dict }) {
+export default function ProductionRevisionComparison({ board, t, returnQuery }: {
+  board: ProductionBoard; t: Dict; returnQuery: string;
+}) {
   const lang = t === dict.es ? "es" : "en";
   const es = lang === "es";
   const [comparison, setComparison] = useState<ProductionComparison | null>(null);
@@ -57,8 +59,8 @@ export default function ProductionRevisionComparison({ board, t }: { board: Prod
       {comparison.changes.map(change => <li key={change.key}>
         <strong>{change.kinds.map(kind => labels[lang][kind]).join(" · ")}</strong>
         <div className="production-comparison__versions">
-          {change.before && <ShotVersion boardId={board.id} shot={change.before} label={es ? "Antes" : "Before"} lang={lang} />}
-          {change.after && <ShotVersion boardId={board.id} shot={change.after} label={es ? "Ahora" : "After"} lang={lang} />}
+          {change.before && <ShotVersion boardId={board.id} shot={change.before} label={es ? "Antes" : "Before"} lang={lang} returnQuery={returnQuery} />}
+          {change.after && <ShotVersion boardId={board.id} shot={change.after} label={es ? "Ahora" : "After"} lang={lang} returnQuery={returnQuery} />}
         </div>
       </li>)}
     </ul>}

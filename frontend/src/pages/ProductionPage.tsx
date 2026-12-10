@@ -6,7 +6,7 @@ import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
 import ProductionRevisionComparison from "../components/ProductionRevisionComparison";
 import ProductionHandoffs from "../components/ProductionHandoffs";
-import { FAMILY, familyReferenceAddress, productionBoardPath } from "../components/family-links";
+import { FAMILY, familyReferenceAddress, productionBoardPath, productionListPath } from "../components/family-links";
 import { useArrival } from "../components/use-arrival";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoard, ProductionBoardSummary, ProductionRevision, ProductionShot } from "../types";
@@ -118,7 +118,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const es = t === dict.es;
   const [board, setBoard] = useState<ProductionBoard | null>(null);
   const [boards, setBoards] = useState<ProductionBoardSummary[] | null>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const [listError, setListError] = useState("");
   const [listAttempt, setListAttempt] = useState(0);
   const [error, setError] = useState("");
@@ -168,6 +168,11 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     return () => { active = false; };
   }, [boardId, revision, historyOpen]);
 
+  function changeQuery(value: string) {
+    setQuery(value);
+    window.history.replaceState(window.history.state, "", productionListPath(value));
+  }
+
   async function downloadBoard(source: ProductionBoard) {
     setExporting(true);
     setExportError("");
@@ -188,7 +193,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       const copy = await api.copyProduction(source.id, {
         revision: source.revision, title: source.title + (es ? " (copia)" : " (copy)"),
       });
-      window.location.assign(productionBoardPath(copy.id));
+      window.location.assign(productionBoardPath(copy.id, undefined, undefined, query));
     } catch (failure) {
       setCopying(false);
       setCopyError(errorText(failure));
@@ -197,13 +202,13 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
 
   if (error) return <div>
     <p className="error-text" role="alert">{error}</p>
-    {initialId && initialRevision && <a className="btn" href={productionBoardPath(initialId)}>
+    {initialId && initialRevision && <a className="btn" href={productionBoardPath(initialId, undefined, undefined, query)}>
       {es ? "Ver tablero actual" : "View current board"}
     </a>}
   </div>;
   if (board) return <section>
     <div className="toolbar">
-      <a className="btn" href="/photos/?view=production">{t.nav_production}</a>
+      <a className="btn" href={productionListPath(query)}>{t.nav_production}</a>
       <h2 className="section-title" ref={titleRef} tabIndex={-1}>{board.title}</h2>
       {initialRevision
         ? <CopyFamilyAddress uri={familyReferenceAddress(board.revision_ref)} t={t}
@@ -212,9 +217,9 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     </div>
     {initialRevision && <div className="toolbar">
       <span>{es ? "Revisión guardada" : "Saved revision"}</span>
-      <a className="btn" href={productionBoardPath(board.id)}>{es ? "Ver tablero actual" : "View current board"}</a>
+      <a className="btn" href={productionBoardPath(board.id, undefined, undefined, query)}>{es ? "Ver tablero actual" : "View current board"}</a>
     </div>}
-    {initialRevision && <ProductionRevisionComparison board={board} t={t} />}
+    {initialRevision && <ProductionRevisionComparison board={board} t={t} returnQuery={query} />}
     {initialShot && !board.shots.some(shot => shot.key === initialShot) && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
     <details className="selection-album" onToggle={event => setHistoryOpen(event.currentTarget.open)}>
       <summary>{es ? "Historial de revisiones" : "Revision history"}</summary>
@@ -222,7 +227,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       {historyError && <p className="error-text" role="alert">{historyError}</p>}
       {!!history?.length && <ul>
         {history.map(item => <li key={item.ref.revision}>
-          <a href={productionBoardPath(board.id, item.ref.revision)}>
+          <a href={productionBoardPath(board.id, item.ref.revision, undefined, query)}>
             {es ? "Revisión" : "Revision"} {item.ref.revision.slice(0, 8)}
           </a>
           {" · "}{t.photos_count(item.shot_count)}{item.current && (es ? " · Actual" : " · Current")}
@@ -280,13 +285,13 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
         <a href="/photos/">{es ? "Elegir fotos de la biblioteca" : "Choose photos from the library"}</a>
       </>}
     </p>}
-    <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} />
+    <ProductionHandoffs board={board} t={t} revisionOnly={!!initialRevision} returnQuery={query} />
   </section>;
   if (initialId) return <p className="muted" role="status">{t.loading}</p>;
   return <section>
     <label className="production-board-search">
       <span>{es ? "Buscar tablero" : "Find a board"}</span>
-      <input className="input" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+      <input className="input" type="search" value={query} onChange={event => changeQuery(event.target.value)} />
     </label>
     {listError && <p className="error-text" role="alert">{listError}{" "}
       <button className="btn" type="button" onClick={() => setListAttempt(attempt => attempt + 1)}>{t.albums_search_retry}</button>
@@ -298,7 +303,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     </p>}
     {!!boards?.length && <ul className="production-board-list">
       {boards.map(item => <li key={item.id}>
-        <a href={productionBoardPath(item.id)}>
+        <a href={productionBoardPath(item.id, undefined, undefined, query)}>
           {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true" />}
           <span><strong>{item.title}</strong><br />
             <span className="muted">{item.shot_count} {es ? (item.shot_count === 1 ? "toma" : "tomas") : (item.shot_count === 1 ? "shot" : "shots")}</span>

@@ -9,10 +9,11 @@ function destinationLink(ref: ProductionRef, label: string, es: boolean) {
     <a href={familyReferenceAddress(ref)}>{label}</a>);
 }
 
-export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
+export default function ProductionHandoffs({ board, t, revisionOnly = false, returnQuery = "" }: {
   board: ProductionBoard;
   t: Dict;
   revisionOnly?: boolean;
+  returnQuery?: string;
 }) {
   const es = t === dict.es;
   const [delivering, setDelivering] = useState(false);
@@ -195,7 +196,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
               <div className="toolbar">
                 {destinationLink(receipt.result, destination === "atlas" ? (es ? "Abrir archivo" : "Open file")
                   : (es ? "Abrir entrega" : "Open delivery"), es)}
-                <a href={productionBoardPath(board.id, revision)}>{es ? "Ver revisión enviada" : "View sent revision"}</a>
+                <a href={productionBoardPath(board.id, revision, undefined, returnQuery)}>{es ? "Ver revisión enviada" : "View sent revision"}</a>
               </div>
               {!!sent.length && <details className="production-uses" open={sent.some(shot => shot.status) || undefined}>
                 <summary>{es ? "Dónde se usó" : "Where it was used"} ({sent.length})</summary>
@@ -209,7 +210,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false }: {
                     return <li key={used.key}>
                       {actual?.ref ? destinationLink(actual.ref, label, es) : label} · {used.name}
                       {status && <span className="muted"> · {status}</span>}
-                      <div><a href={productionBoardPath(board.id, used.ref.revision, used.key)}>{es ? "Ver toma enviada" : "View sent shot"}</a></div>
+                      <div><a href={productionBoardPath(board.id, used.ref.revision, used.key, returnQuery)}>{es ? "Ver toma enviada" : "View sent shot"}</a></div>
                     </li>;
                   })}
                 </ol>

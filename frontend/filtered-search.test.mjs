@@ -98,3 +98,22 @@ test("a saved search runs its stored filters and can be removed", async () => {
     else delete globalThis.localStorage;
   }
 });
+
+
+test("production navigation retains the query alongside an exact shot link", async () => {
+  const server = await createServer({ configFile: false, appType: "custom",
+    server: { middlewareMode: true, hmr: false, watch: null } });
+  try {
+    const { productionBoardPath, productionListPath } = await server.ssrLoadModule("/src/components/family-links.ts");
+    const query = "Producción / primera & segunda";
+    const read = path => Object.fromEntries(new URL(path, "https://example.test").searchParams);
+    assert.deepEqual(read(productionBoardPath("board-id", "r1", "shot-id", query)), {
+      board: "board-id", revision: "r1", shot: "shot-id", q: query,
+    });
+    assert.deepEqual(read(productionListPath(query)), { view: "production", q: query });
+    assert.deepEqual(read(productionListPath(" ")), { view: "production" });
+    assert.deepEqual(read(productionBoardPath("board-id")), { board: "board-id" });
+  } finally {
+    await server.close();
+  }
+});
