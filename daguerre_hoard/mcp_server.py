@@ -604,6 +604,14 @@ def photos_production_get(board_id: str, revision: str | None = None) -> list:
 
 
 @mcp.tool(annotations=ADDITIVE)
+def photos_production_restore_revision(board_id: str, revision: str) -> list:
+    """Make a retained revision the current production board. All other revisions remain available.
+    Keywords: restore storyboard revision, recuperar tablero, restaurar revisión.
+    """
+    return [_text(_call("photos_production_restore_revision", {"board_id": board_id, "revision": revision}))]
+
+
+@mcp.tool(annotations=ADDITIVE)
 def photos_production_restore(board_id: str, key: str, revision: str) -> list:
     """Restore one shot from a saved revision into the current board with its original and metadata.
     Keywords: restore shot, recover old photo, restaurar toma, recuperar foto anterior.

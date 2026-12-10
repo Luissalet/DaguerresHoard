@@ -90,3 +90,5 @@
 
 .production-shot__timing { margin: 0 0 6px; }
 .production-preview__timing { font-variant-numeric: tabular-nums; }
+
+.production-revision-actions .btn { min-height: 44px; }

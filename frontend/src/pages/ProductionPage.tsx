@@ -131,6 +131,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [exportError, setExportError] = useState("");
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState("");
+  const [restoringRevision, setRestoringRevision] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
@@ -192,6 +194,18 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     }
   }
 
+  async function restoreRevision(source: ProductionBoard) {
+    setRestoringRevision(true);
+    setRestoreError("");
+    try {
+      await api.restoreProductionRevision(source.id, source.revision);
+      window.location.assign(productionBoardPath(source.id, undefined, undefined, query));
+    } catch (failure) {
+      setRestoreError(errorText(failure));
+      setRestoringRevision(false);
+    }
+  }
+
   async function copyBoard(source: ProductionBoard) {
     setCopying(true);
     setCopyError("");
@@ -221,10 +235,14 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
             label={es ? "Copiar enlace de la revisión" : "Copy revision link"} />
         : <CopyFamilyAddress uri={board.ref.uri} t={t} />}
     </div>
-    {initialRevision && <div className="toolbar">
+    {initialRevision && <div className="toolbar production-revision-actions">
       <span>{es ? "Revisión guardada" : "Saved revision"}</span>
       <a className="btn" href={productionBoardPath(board.id, undefined, undefined, query)}>{es ? "Ver tablero actual" : "View current board"}</a>
+      <button className="btn" type="button" disabled={restoringRevision} onClick={() => void restoreRevision(board)}>
+        {restoringRevision ? t.loading : (es ? "Recuperar como tablero actual" : "Restore as current board")}
+      </button>
     </div>}
+    {restoreError && <p className="error-text" role="alert">{restoreError}</p>}
     {initialRevision && <ProductionRevisionComparison board={board} t={t} returnQuery={query} />}
     {initialShot && !board.shots.some(shot => shot.key === initialShot) && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
     <details className="selection-album" onToggle={event => setHistoryOpen(event.currentTarget.open)}>

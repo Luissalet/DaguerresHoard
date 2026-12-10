@@ -1505,6 +1505,34 @@
       }
     },
     {
+      "name": "photos_production_restore_revision",
+      "description": "Make a retained revision the current production board. All other revisions remain available.\nKeywords: restore storyboard revision, recuperar tablero, restaurar revisión.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "revision"
+        ],
+        "title": "photos_production_restore_revisionArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_restore",
       "description": "Restore one shot from a saved revision into the current board with its original and metadata.\nKeywords: restore shot, recover old photo, restaurar toma, recuperar foto anterior.\n",
       "inputSchema": {

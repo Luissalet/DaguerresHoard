@@ -1154,3 +1154,24 @@ def test_production_related_reads_captions_of_the_exact_revision(client, tmp_pat
     assert captured["title"] == "Related board" and captured["text"] == "Boreal garden"
     assert captured["uri"] == saved["revision_uri"] and captured["exclude_app"] == "daguerre"
     assert response["items"][0]["uri"] == "hoard://prospero/production/sample#time%3A2"
+
+
+def test_production_restore_revision_makes_the_saved_composition_current(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-restore-board"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    board = library.create_production_board("Restored composition", [row["id"] for row in library.list_photos()["results"]])
+    board_id = board["id"]
+    first, middle, last = [shot["key"] for shot in board["shots"]]
+    saved = library.update_production_shot(board_id, middle, caption="Source caption", duration_ms=3800)
+    later = library.reorder_production_shots(board_id, [last, first], [middle])
+    route = f"/api/production/{board_id}"
+    recovered = client.post(route + "/restore", json={"revision": saved["revision"]}).raise_for_status().json()
+    assert recovered == saved == client.get(route).raise_for_status().json()
+    assert client.get(route, params={"revision": later["revision"]}).raise_for_status().json() == later
+    history = client.get(route + "/revisions").raise_for_status().json()
+    assert [entry["ref"] for entry in history if entry["current"]] == [saved["revision_ref"]]

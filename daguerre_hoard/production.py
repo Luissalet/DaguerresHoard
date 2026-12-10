@@ -244,6 +244,12 @@ class ProductionMixin:
             self._save_production_version(conn, board_id, [*ordered, *shots.values()])
         return self.get_production_board(board_id)
 
+    def restore_production_revision(self, board_id: str, revision: str) -> dict:
+        saved = self.get_production_board(board_id, revision)
+        with self.conn as conn:
+            conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (saved["revision"], board_id))
+        return saved
+
     def restore_production_shot(self, board_id: str, key: str, revision: str) -> dict:
         from .library import NotFoundError
 

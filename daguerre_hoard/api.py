@@ -165,8 +165,11 @@ class ProductionRestoreBody(BaseModel):
     revision: str
 
 
-class AgentProductionRestoreBody(ProductionRestoreBody):
+class AgentProductionRevisionRestoreBody(ProductionRestoreBody):
     board_id: str
+
+
+class AgentProductionRestoreBody(AgentProductionRevisionRestoreBody):
     key: str
 
 
@@ -779,6 +782,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def compare_production_versions(board_id: str, revision: str, against: str | None = None):
         return run(lambda: lib.compare_production_versions(board_id, revision, against))
 
+    @app.post("/api/production/{board_id}/restore")
+    def restore_production_revision(board_id: str, body: ProductionRestoreBody):
+        return run(lambda: lib.restore_production_revision(board_id, body.revision))
+
     @app.get("/api/production/{board_id}/revisions")
     def list_production_revisions(board_id: str):
         return run(lambda: lib.list_production_revisions(board_id))
@@ -1227,6 +1234,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_get_production(body: ProductionBoardRef):
         return run(lambda: lib.get_production_board(body.board_id, body.revision),
                    tool="photos_production_get", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_restore_revision", dependencies=agent_auth)
+    def agent_restore_production_revision(body: AgentProductionRevisionRestoreBody):
+        return run(lambda: lib.restore_production_revision(body.board_id, body.revision),
+                   tool="photos_production_restore_revision", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_restore", dependencies=agent_auth)
     def agent_restore_production_shot(body: AgentProductionRestoreBody):
