@@ -96,3 +96,35 @@ test("shot navigation finds captions and filenames and opens the original positi
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   }
 });
+
+test("order editor moves selected shots together without changing their relative order", async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const server = await createServer({ configFile: false, appType: "custom",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    ssr: { external: ["react", "react-dom", "lucide-react"] } });
+  let view;
+  try {
+    const { default: OrderList } = await server.ssrLoadModule("/src/components/OrderList.tsx");
+    const { dict } = await server.ssrLoadModule("/src/i18n.ts");
+    const items = ["A", "B", "C", "D"].map(key => ({ key, name: key, preview: "/sample.jpg" }));
+    const saves = [];
+    await act(async () => { view = create(React.createElement(OrderList, {
+      items, t: dict.en, label: "Order shots", removeLabel: "Remove", batchMove: true,
+      onSave: async (keys, removed) => { saves.push({ keys, removed }); },
+    })); });
+    const button = name => view.root.findAllByType("button").find(item => item.children.includes(name));
+    const labels = () => view.root.findAllByType("label").map(item => item.findByType("span").children.join(""));
+    assert.ok(button("Move to start").props.disabled);
+    await act(async () => view.root.findAllByType("input")[3].props.onChange({ target: { checked: true } }));
+    await act(async () => view.root.findAllByType("input")[1].props.onChange({ target: { checked: true } }));
+    await act(async () => button("Move to start").props.onClick());
+    assert.deepEqual(labels(), ["1. B", "2. D", "3. A", "4. C"]);
+    await act(async () => button("Move to end").props.onClick());
+    await act(async () => button("Save").props.onClick());
+    assert.deepEqual(saves, [{ keys: ["A", "C", "B", "D"], removed: [] }]);
+  } finally {
+    if (view) await act(async () => view.unmount());
+    await server.close();
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
+});

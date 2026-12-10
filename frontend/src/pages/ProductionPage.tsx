@@ -370,6 +370,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     {ordering ? <OrderList
       items={board.shots.map(shot => ({ key: shot.key, name: shot.name, preview: shot.preview_url }))}
       t={t} label={es ? "Ordenar tomas" : "Order shots"} onCancel={() => setOrdering(false)}
+      batchMove
       removeLabel={es ? "Quitar toma" : "Remove shot"}
       onSave={async (keys, removed) => {
         const updated = await api.reorderProduction(board.id, keys, removed);

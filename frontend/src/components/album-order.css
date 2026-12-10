@@ -9,6 +9,9 @@
 .album-order img { width: 48px; height: 40px; object-fit: cover; border-radius: 4px; }
 .album-order .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
 .album-order__name { overflow-wrap: anywhere; }
+.album-order__batch .btn { min-height: 44px; }
+.album-order__pick { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.album-order__pick input { flex-shrink: 0; }
 .album-order--with-remove li { grid-template-columns: 48px minmax(0, 1fr) repeat(3, 44px); }
 @media (max-width: 520px) {
   .album-order--with-remove li { grid-template-columns: minmax(0, 1fr) repeat(3, 44px); gap: 6px; }

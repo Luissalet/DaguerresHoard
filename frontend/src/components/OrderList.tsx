@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { errorText } from "../api";
-import type { Dict } from "../i18n";
+import { dict, type Dict } from "../i18n";
 import "./album-order.css";
 
 interface OrderItem {
@@ -16,14 +16,19 @@ interface Props {
   label: string;
   onCancel: () => void;
   removeLabel?: string;
+  batchMove?: boolean;
   onSave: (keys: string[], removed: string[]) => Promise<void>;
 }
 
-export default function OrderList({ items, t, label, onCancel, onSave, removeLabel }: Props) {
+export default function OrderList({ items, t, label, onCancel, onSave, removeLabel, batchMove = false }: Props) {
+  const es = t === dict.es;
   const [ordered, setOrdered] = useState(items);
+  const [picked, setPicked] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const changed = ordered.length !== items.length || ordered.some((item, index) => items[index]?.key !== item.key);
+  const selected = new Set(picked);
+  const canMoveGroup = ordered.some(item => selected.has(item.key));
 
   function move(index: number, offset: number) {
     setOrdered(current => {
@@ -31,6 +36,14 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
       const next = index + offset;
       [updated[index], updated[next]] = [updated[next], updated[index]];
       return updated;
+    });
+  }
+
+  function moveGroup(toStart: boolean) {
+    setOrdered(current => {
+      const group = current.filter(item => selected.has(item.key));
+      const rest = current.filter(item => !selected.has(item.key));
+      return toStart ? [...group, ...rest] : [...rest, ...group];
     });
   }
 
@@ -49,10 +62,24 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
 
   return <section aria-label={label}>
     {ordered.length === 0 && <p className="muted" role="status">{t.photos_count(0)}</p>}
+    {batchMove && ordered.length > 1 && <div className="toolbar album-order__batch">
+      <button className="btn" type="button" disabled={pending || !canMoveGroup} onClick={() => moveGroup(true)}>
+        {es ? "Mover al principio" : "Move to start"}
+      </button>
+      <button className="btn" type="button" disabled={pending || !canMoveGroup} onClick={() => moveGroup(false)}>
+        {es ? "Mover al final" : "Move to end"}
+      </button>
+    </div>}
     <ol className={removeLabel ? "album-order album-order--with-remove" : "album-order"}>
       {ordered.map(({ key, name, preview }, index) => <li key={key}>
           <img src={preview} alt="" loading="lazy" />
-          <span className="album-order__name">{index + 1}. {name}</span>
+          {batchMove && ordered.length > 1 ? <label className="album-order__name album-order__pick">
+            <input type="checkbox" checked={selected.has(key)} disabled={pending} onChange={event => {
+              const checked = event.target.checked;
+              setPicked(current => checked ? [...current, key] : current.filter(item => item !== key));
+            }} />
+            <span>{index + 1}. {name}</span>
+          </label> : <span className="album-order__name">{index + 1}. {name}</span>}
           <button className="btn" type="button" aria-label={t.album_order_up + ": " + name}
             disabled={pending || index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
           <button className="btn" type="button" aria-label={t.album_order_down + ": " + name}
