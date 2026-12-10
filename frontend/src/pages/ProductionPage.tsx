@@ -107,6 +107,9 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived }: {
         {error && <p className="error-text" role="alert">{error}</p>}
       </>}
       <div className="toolbar production-shot__address">
+        <a className="btn production-shot__download" href={shot.original_url} download>
+          {es ? "Descargar original" : "Download original"}
+        </a>
         <CopyFamilyAddress uri={familyReferenceAddress(shot.ref)} t={t}
           label={es ? "Copiar enlace de la toma" : "Copy shot link"} />
       </div>

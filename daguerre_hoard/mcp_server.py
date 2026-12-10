@@ -605,7 +605,7 @@ def photos_production_export(board_id: str, revision: str | None = None) -> list
 
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_get(board_id: str, revision: str | None = None) -> list:
-    """Read the current or a retained board revision, including stable shot keys.
+    """Read the current or a retained board revision, including stable shot keys and original download URLs.
     Keywords: read board revision, abrir tablero, revisión de producción
     """
     return [_text(_call("photos_production_get", {"board_id": board_id, "revision": revision}))]

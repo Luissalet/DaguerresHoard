@@ -826,6 +826,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def export_production_board(board_id: str, revision: str | None = None):
         return run(lambda: lib.export_production_board(board_id, revision))
 
+    @app.get("/api/production/{board_id}/shots/{key}/original")
+    def download_production_original(board_id: str, key: str, revision: str | None = None):
+        path, filename, mime = run(lambda: lib.production_shot_file(board_id, key, revision))
+        return FileResponse(path, filename=filename, media_type=mime)
+
     @app.get("/api/production/{board_id}/shots/{key}/preview")
     def production_preview(board_id: str, key: str, revision: str | None = None):
         image = run(lambda: lib.production_preview(board_id, key, revision))

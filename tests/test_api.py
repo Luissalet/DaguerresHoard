@@ -618,6 +618,7 @@ def test_production_board_retains_order_originals_and_prior_shot_revision(client
 
     assert result["revision"] != original["revision"]
     assert result["shots"][0] == {**original["shots"][0], "preview_url": result["shots"][0]["preview_url"],
+                                  "original_url": original["shots"][0]["original_url"].replace(original["revision"], result["revision"]),
                                   "ref": result["shots"][0]["ref"]}
     assert result["shots"][1]["key"] == shot["key"]
     assert result["shots"][1]["source"]["uri"].endswith(ids[0])
@@ -1215,3 +1216,24 @@ def test_production_resend_uses_the_new_order_and_existing_poses(client, tmp_pat
     assert received[1]["payload"]["poses"] == [last["name"], "Close", "Left"]
     assert client.post(resend).json() == updated and len(received) == 2
     assert client.get(route + "/deliveries").raise_for_status().json()[-1]["receipt"] == original
+
+
+def test_production_download_gets_the_original_bytes_of_the_requested_revision(client, tmp_path):
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-shot-download"
+    source = make_image(folder / "older.jpg")
+    replacement = make_image(folder / "newer.jpg", color=(43, 62, 92))
+    original_bytes = source.read_bytes()
+    _index_sync(library, folder)
+    ids = {row["path"]: row["id"] for row in library.list_photos()["results"]}
+    board = library.create_production_board("Download board", [ids[str(source)]])
+    key = board["shots"][0]["key"]
+    current = library.update_production_shot(board["id"], key, photo_id=ids[str(replacement)])
+    source.unlink()
+    url = board["shots"][0]["original_url"].removeprefix("/photos")
+    download = client.get(url).raise_for_status()
+    assert download.content == original_bytes
+    assert "older.jpg" in download.headers["Content-Disposition"]
+    assert client.get(current["shots"][0]["original_url"].removeprefix("/photos")).content == replacement.read_bytes()

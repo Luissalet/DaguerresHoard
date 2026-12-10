@@ -94,3 +94,5 @@
 .production-revision-actions .btn { min-height: 44px; }
 
 .production-receipts .production-receipts__resend { min-height: 44px; max-width: 100%; margin-block: 6px; white-space: normal; }
+
+.production-shot .production-shot__download { min-height: 44px; }

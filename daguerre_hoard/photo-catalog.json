@@ -1470,7 +1470,7 @@
   },
   {
     "name": "photos_production_get",
-    "description": "Read the current or a retained board revision, including stable shot keys.\nKeywords: read board revision, abrir tablero, revisión de producción\n",
+    "description": "Read the current or a retained board revision, including stable shot keys and original download URLs.\nKeywords: read board revision, abrir tablero, revisión de producción\n",
     "inputSchema": {
       "properties": {
         "board_id": {

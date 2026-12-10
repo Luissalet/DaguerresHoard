@@ -73,13 +73,13 @@ class ProductionMixin:
                 continue
             item = dict(row)
             key = item.pop("cover_key")
-            item["cover_url"] = self._production_preview_url(row["id"], key, row["revision"]) if key else None
+            item["cover_url"] = self._production_asset_url(row["id"], key, row["revision"], "preview") if key else None
             result.append(item)
         return result
 
     @staticmethod
-    def _production_preview_url(board_id: str, key: str, revision: str) -> str:
-        return f"/photos/api/production/{board_id}/shots/{key}/preview?revision={revision}"
+    def _production_asset_url(board_id: str, key: str, revision: str, asset: str) -> str:
+        return f"/photos/api/production/{board_id}/shots/{key}/{asset}?revision={revision}"
 
     def _read_production_board(self, board_id: str, revision: str | None = None) -> dict:
         from .library import NotFoundError
@@ -130,7 +130,8 @@ class ProductionMixin:
             shots.append({
                 **{key: value for key, value in shot.items() if key != "original"},
                 "start_ms": start, "end_ms": elapsed,
-                "preview_url": self._production_preview_url(board_id, shot["key"], revision),
+                "preview_url": self._production_asset_url(board_id, shot["key"], revision, "preview"),
+                "original_url": self._production_asset_url(board_id, shot["key"], revision, "original"),
                 "ref": self._production_ref(board_id, revision, shot["key"]),
             })
         board["total_duration_ms"] = elapsed
@@ -327,14 +328,21 @@ class ProductionMixin:
         return {"id": export_id, "board": ref, "shot_count": len(board["shots"]),
                 "archive_url": f"/photos/api/exports/{export_id}/board.zip"}
 
-    def production_preview(self, board_id: str, key: str, revision: str | None = None) -> bytes:
+    def production_shot_file(self, board_id: str, key: str, revision: str | None = None) -> tuple[Path, str, str]:
         from .library import NotFoundError
 
         board = self._read_production_board(board_id, revision)
         shot = next((entry for entry in board["shots"] if entry["key"] == key), None)
         if shot is None:
             raise NotFoundError("Shot not found.")
-        with Image.open(self.settings.data_dir / "production-originals" / shot["original"]) as source:
+        path = self.settings.data_dir / "production-originals" / shot["original"]
+        if not path.is_file():
+            raise NotFoundError("The retained original is not reachable.")
+        return path, shot["name"], shot["mime"]
+
+    def production_preview(self, board_id: str, key: str, revision: str | None = None) -> bytes:
+        path, _, _ = self.production_shot_file(board_id, key, revision)
+        with Image.open(path) as source:
             image = ImageOps.exif_transpose(source)
             image.thumbnail((360, 360))
             result = io.BytesIO()

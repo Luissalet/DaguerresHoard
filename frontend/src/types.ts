@@ -232,6 +232,7 @@ export interface ProductionShot {
   start_ms: number;
   end_ms: number;
   preview_url: string;
+  original_url: string;
 }
 
 export interface ProductionBoardSummary {
