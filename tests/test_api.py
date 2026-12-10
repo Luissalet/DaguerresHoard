@@ -1038,7 +1038,8 @@ def test_set_production_shot_durations_writes_one_revision_for_the_selection(cli
     assert [shot["duration_ms"] for shot in changed["shots"]] == [1250, 2000, 1250]
     assert [shot["start_ms"] for shot in changed["shots"]] == [0, 1250, 3250]
     assert changed["total_duration_ms"] == 4500
-    assert len(client.get(route + "/revisions").raise_for_status().json()) == 2
+    history = client.get(route + "/revisions").raise_for_status().json()
+    assert [item["duration_ms"] for item in history] == [4500, 6000]
     assert client.get(route, params={"revision": original["revision"]}).raise_for_status().json() == original
 
 

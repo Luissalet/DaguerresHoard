@@ -294,6 +294,7 @@ export interface ProductionRevision {
   ref: ProductionRef;
   current: boolean;
   shot_count: number;
+  duration_ms: number;
   deliveries: { target: ProductionTarget; status: ProductionReceipt["status"]; result?: ProductionRef }[];
 }
 

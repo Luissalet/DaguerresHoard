@@ -127,3 +127,5 @@
 }
 .production-history__delivery { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .production-history__delivery a { display: inline-flex; min-height: 44px; align-items: center; }
+.production-history__filter { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+.production-history__duration { font-variant-numeric: tabular-nums; }

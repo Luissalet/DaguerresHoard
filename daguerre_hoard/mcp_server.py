@@ -616,7 +616,7 @@ def photos_production_compare(board_id: str, revision: str, against: str | None 
 
 @mcp.tool(annotations=READ_ONLY)
 def photos_production_revisions(board_id: str) -> list:
-    """List retained revisions with exact family references, shot counts and latest status by destination.
+    """List retained revisions with exact family references, shot counts, durations in milliseconds and latest status by destination.
     Each destination includes its last confirmed result when available, even if a newer attempt is pending.
     Keywords: production history, abrir revisión, historial del tablero.
     """

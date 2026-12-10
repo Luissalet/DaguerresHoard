@@ -164,12 +164,14 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   const [restoringRevision, setRestoringRevision] = useState(false);
   const [restoreError, setRestoreError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [confirmedOnly, setConfirmedOnly] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [selectedShot, setSelectedShot] = useState(initialShot);
   const [arrivalAttempt, setArrivalAttempt] = useState(0);
   const [history, setHistory] = useState<ProductionRevision[] | null>(null);
+  const visibleHistory = confirmedOnly ? history?.filter(item => item.deliveries.some(delivery => delivery.result)) : history;
   const [historyError, setHistoryError] = useState("");
   const [deliveryChanges, setDeliveryChanges] = useState(0);
   const [hasShotLinks, setHasShotLinks] = useState(false);
@@ -296,12 +298,21 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       <summary>{es ? "Historial de revisiones" : "Revision history"}</summary>
       {!history && !historyError && <p className="muted" role="status">{t.loading}</p>}
       {historyError && <p className="error-text" role="alert">{historyError}</p>}
-      {!!history?.length && <ul>
-        {history.map(item => <li key={item.ref.revision}>
+      {history && <label className="production-history__filter">
+        <input type="checkbox" checked={confirmedOnly} onChange={event => setConfirmedOnly(event.target.checked)} />
+        {es ? "Solo con entrega confirmada" : "Only with a confirmed delivery"}
+      </label>}
+      {confirmedOnly && visibleHistory?.length === 0 && <p role="status">
+        {es ? "Todavía no hay revisiones con entregas confirmadas." : "No revisions have confirmed deliveries yet."}
+      </p>}
+      {!!visibleHistory?.length && <ul>
+        {visibleHistory.map(item => <li key={item.ref.revision}>
           <a href={productionBoardPath(board.id, item.ref.revision, undefined, query)}>
             {es ? "Revisión" : "Revision"} {item.ref.revision.slice(0, 8)}
           </a>
-          {" · "}{t.photos_count(item.shot_count)}{item.current && (es ? " · Actual" : " · Current")}
+          {" · "}{t.photos_count(item.shot_count)}{" · "}
+          <span className="production-history__duration">{formatProductionTime(item.duration_ms, t)}</span>
+          {item.current && (es ? " · Actual" : " · Current")}
           {item.deliveries.length > 0 && <ul className="production-history__deliveries">
             {item.deliveries.map(delivery => {
               const status = PRODUCTION_APP_NAMES[delivery.target] + " · " + deliveryLabels[delivery.status];

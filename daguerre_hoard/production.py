@@ -125,9 +125,11 @@ class ProductionMixin:
         return [{
             "ref": self._production_ref(board_id, row["revision"]),
             "shot_count": row["shot_count"], "current": bool(row["current"]),
+            "duration_ms": row["duration_ms"],
             "deliveries": list(deliveries.get(row["revision"], {}).values()),
         } for row in self.conn.execute(
-            "SELECT v.revision, json_array_length(v.shots) AS shot_count, (b.revision = v.revision) AS current "
+            "SELECT v.revision, json_array_length(v.shots) AS shot_count, (b.revision = v.revision) AS current, "
+            "COALESCE((SELECT SUM(json_extract(value, '$.duration_ms')) FROM json_each(v.shots)), 0) AS duration_ms "
             "FROM production_board_versions v JOIN production_boards b ON b.id = v.board_id "
             "WHERE v.board_id = ? ORDER BY v.rowid DESC", (board_id,),
         )]
