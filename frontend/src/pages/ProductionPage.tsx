@@ -293,9 +293,16 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
           </a>
           {" · "}{t.photos_count(item.shot_count)}{item.current && (es ? " · Actual" : " · Current")}
           {item.deliveries.length > 0 && <ul className="production-history__deliveries">
-            {item.deliveries.map(delivery => <li className="production-history__delivery" key={delivery.target}>
-              {PRODUCTION_APP_NAMES[delivery.target]} · {deliveryLabels[delivery.status]}
-            </li>)}
+            {item.deliveries.map(delivery => {
+              const status = PRODUCTION_APP_NAMES[delivery.target] + " · " + deliveryLabels[delivery.status];
+              return <li className="production-history__delivery" key={delivery.target}>
+                {(!delivery.result || delivery.status !== "done") && <span>{status}</span>}
+                {delivery.result && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+                  <a href={familyReferenceAddress(delivery.result)}>
+                    {delivery.status === "done" ? status : (es ? "Abrir última entrega" : "Open last delivery")}
+                  </a>)}
+              </li>;
+            })}
           </ul>}
         </li>)}
       </ul>}

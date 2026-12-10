@@ -712,7 +712,9 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
 
     replacement = library.update_production_shot(board["id"], old_shot["key"], photo_id=ids[3])
     design = {"uri": "hoard://vitruvius/project/sample", "revision": "d1"}
-    client.post(path + "/send", json={**shared, "target": "vitruvius", "design_project": design}).raise_for_status()
+    design_receipt = client.post(path + "/send", json={
+        **shared, "target": "vitruvius", "design_project": design,
+    }).raise_for_status().json()
     client.post(path + "/send", json={**shared, "target": "seurat", "poses": ["A", "B", "C"]}).raise_for_status()
     assert [tool for _, tool, _ in calls] == ["production_from_board", "design_from_references", "voxel_reference_set"]
     assert calls[1][2]["payload"]["origins"][1] == replacement["shots"][1]["source"]
@@ -721,10 +723,11 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     history = client.get(path + "/revisions").raise_for_status().json()
     assert history[0]["ref"]["revision"] == replacement["revision"]
     assert history[0]["deliveries"] == [
-        {"target": "seurat", "status": "pending"}, {"target": "vitruvius", "status": "done"},
+        {"target": "seurat", "status": "pending"},
+        {"target": "vitruvius", "status": "done", "result": design_receipt["result"]},
     ]
     assert history[1]["ref"]["revision"] == board["revision"]
-    assert history[1]["deliveries"] == [{"target": "prospero", "status": "done"}]
+    assert history[1]["deliveries"] == [{"target": "prospero", "status": "done", "result": result["result"]}]
 
     original_use = client.get(path + "/deliveries").raise_for_status().json()[-1]
     assert original_use["receipt"]["result"] == result["result"]
@@ -745,6 +748,18 @@ def test_production_sends_keep_confirmed_uses_when_a_shot_is_replaced(client, tm
     }]
     archived = client.get(shot_route, params={"revision": board["revision"]}).raise_for_status().json()
     assert archived == [{**destinations[0], "photo_replaced": False}]
+
+    def pending(app, tool, args):
+        if tool == "production_from_board":
+            return {"ok": True, "result": {"status": "pending", "request_id": args["request_id"], "job_id": "later-job"}}
+        return fixture(app, tool, args)
+
+    monkeypatch.setattr(family, "call", pending)
+    client.post(path + "/send", json={
+        **shared, "target": "prospero", "revision": board["revision"], "frame_rate": 30,
+    }).raise_for_status()
+    history = client.get(path + "/revisions").raise_for_status().json()
+    assert history[1]["deliveries"] == [{"target": "prospero", "status": "pending", "result": result["result"]}]
 
 
 def test_append_production_photos_preserves_prior_revision_and_shot_order(client, tmp_path):

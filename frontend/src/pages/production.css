@@ -120,3 +120,5 @@
   margin: 4px 0 8px;
   padding: 0;
 }
+.production-history__delivery { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.production-history__delivery a { display: inline-flex; min-height: 44px; align-items: center; }

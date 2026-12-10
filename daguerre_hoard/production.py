@@ -109,11 +109,14 @@ class ProductionMixin:
         self._read_production_board(board_id)
         deliveries = {}
         for row in self.conn.execute(
-            "SELECT revision, target, json_extract(receipt, '$.status') AS status "
+            "SELECT revision, target, json_extract(receipt, '$.status') AS status, "
+            "json_extract(receipt, '$.result') AS result "
             "FROM production_sends WHERE board_id = ? ORDER BY rowid DESC", (board_id,),
         ):
             by_target = deliveries.setdefault(row["revision"], {})
-            by_target.setdefault(row["target"], {"target": row["target"], "status": row["status"]})
+            delivery = by_target.setdefault(row["target"], {"target": row["target"], "status": row["status"]})
+            if row["status"] == "done" and row["result"] and "result" not in delivery:
+                delivery["result"] = json.loads(row["result"])
 
         return [{
             "ref": self._production_ref(board_id, row["revision"]),
