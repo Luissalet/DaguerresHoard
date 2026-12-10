@@ -1175,3 +1175,43 @@ def test_production_restore_revision_makes_the_saved_composition_current(client,
     assert client.get(route, params={"revision": later["revision"]}).raise_for_status().json() == later
     history = client.get(route + "/revisions").raise_for_status().json()
     assert [entry["ref"] for entry in history if entry["current"]] == [saved["revision_ref"]]
+
+
+def test_production_resend_uses_the_new_order_and_existing_poses(client, tmp_path, monkeypatch):
+    from daguerre_hoard.production_delivery import family
+    from tests.test_library import _index_sync
+
+    library = client.app.state.library
+    folder = tmp_path / "synthetic-resend-board"
+    for index in range(3):
+        make_image(folder / f"sample-{index}.jpg")
+    _index_sync(library, folder)
+    board = library.create_production_board("Repeated delivery", [row["id"] for row in library.list_photos()["results"]])
+    board_id = board["id"]
+    first, middle, last = board["shots"]
+    received = []
+
+    def relay(app, tool, args):
+        if app == "atlas":
+            return {"ok": True, "result": {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}}}
+        assert (app, tool) == ("seurat", "voxel_reference_set")
+        received.append(args)
+        return {"ok": True, "result": {"status": "done", "request_id": args["request_id"],
+                                       "result": {"uri": "hoard://seurat/model/sample", "revision": str(len(received))}}}
+
+    monkeypatch.setattr(family, "call", relay)
+    route = f"/api/production/{board_id}"
+    original = client.post(route + "/send", json={
+        "target": "seurat", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "scope": {"sphere": "personal"}, "unit": "cm", "poses": ["Left", "Close"],
+        "shot_keys": [first["key"], middle["key"]],
+    }).raise_for_status().json()
+    current = library.reorder_production_shots(board_id, [last["key"], middle["key"], first["key"]])
+    resend = route + "/deliveries/" + original["request_id"] + "/resend"
+    updated = client.post(resend).raise_for_status().json()
+    assert updated["request_id"] != original["request_id"] and updated["status"] == "done"
+    assert received[1]["project"] == received[0]["project"] and received[1]["scope"] == received[0]["scope"]
+    assert received[1]["origin"] == current["ref"] and received[1]["payload"]["unit"] == "cm"
+    assert received[1]["payload"]["poses"] == [last["name"], "Close", "Left"]
+    assert client.post(resend).json() == updated and len(received) == 2
+    assert client.get(route + "/deliveries").raise_for_status().json()[-1]["receipt"] == original

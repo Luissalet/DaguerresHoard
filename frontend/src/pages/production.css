@@ -92,3 +92,5 @@
 .production-preview__timing { font-variant-numeric: tabular-nums; }
 
 .production-revision-actions .btn { min-height: 44px; }
+
+.production-receipts .production-receipts__resend { min-height: 44px; max-width: 100%; margin-block: 6px; white-space: normal; }

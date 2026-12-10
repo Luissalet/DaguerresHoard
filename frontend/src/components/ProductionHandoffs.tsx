@@ -105,6 +105,19 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
     }
   }
 
+  async function sendCurrentRevision(requestId: string) {
+    setChecking(requestId);
+    setError("");
+    try {
+      await api.resendProductionDelivery(board.id, requestId, board.revision);
+      setDeliveries(await api.listProductionDeliveries(board.id));
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setChecking(null);
+    }
+  }
+
   const visible = revisionOnly ? deliveries.filter(item => item.revision === board.revision) : deliveries;
 
   const currentShots = new Map(board.shots.map(shot => [shot.key, shot.source]));
@@ -198,6 +211,12 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
                   : (es ? "Abrir entrega" : "Open delivery"), es)}
                 <a href={productionBoardPath(board.id, revision, undefined, returnQuery)}>{es ? "Ver revisión enviada" : "View sent revision"}</a>
               </div>
+              {!revisionOnly && revision !== board.revision && hasSettings && !!board.shots.length &&
+                <button className="btn production-receipts__resend" type="button" disabled={checking !== null}
+                  onClick={() => void sendCurrentRevision(receipt.request_id)}>
+                  {checking === receipt.request_id ? t.loading
+                    : (es ? "Enviar revisión actual al mismo destino" : "Send current revision to the same destination")}
+                </button>}
               {!!sent.length && <details className="production-uses" open={sent.some(shot => shot.status) || undefined}>
                 <summary>{es ? "Dónde se usó" : "Where it was used"} ({sent.length})</summary>
                 <ol>

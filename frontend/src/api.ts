@@ -184,6 +184,8 @@ export const api = {
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/send", input),
   refreshProductionDelivery: (id: string, requestId: string) =>
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId)),
+  resendProductionDelivery: (id: string, requestId: string, revision: string) =>
+    post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId) + "/resend?" + qs({ revision })),
   retryProductionDelivery: (id: string, requestId: string) =>
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId) + "/retry"),
   listProduction: (q = "") => request<ProductionBoardSummary[]>("/photos/api/production" + (q ? "?" + qs({ q }) : "")),

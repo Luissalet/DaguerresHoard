@@ -2005,6 +2005,46 @@
     }
   },
   {
+    "name": "photos_production_resend",
+    "description": "Send a complete board revision to a previous delivery destination with its saved project and options.\nKeywords: send updated storyboard, same destination, enviar revisión actual, repetir destino.\n",
+    "inputSchema": {
+      "properties": {
+        "board_id": {
+          "title": "Board Id",
+          "type": "string"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        }
+      },
+      "required": [
+        "board_id",
+        "request_id"
+      ],
+      "title": "photos_production_resendArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_retry",
     "description": "Retry a retained delivery with its original board revision and request ID.\nChecks the destination for an existing receipt first. Keywords: retry delivery, reintentar entrega.\n",
     "inputSchema": {

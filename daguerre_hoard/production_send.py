@@ -187,6 +187,24 @@ class ProductionSendMixin:
         settings = {**json.loads(row["settings"]), "request_id": request_id, "revision": row["revision"]}
         return self.send_production_board(board_id, settings)
 
+    def resend_production_delivery(self, board_id: str, request_id: str, revision: str | None = None) -> dict:
+        row = self.conn.execute(
+            "SELECT settings, shots FROM production_sends WHERE board_id = ? AND request_id = ?",
+            (board_id, request_id),
+        ).fetchone()
+        if row is None:
+            return {"status": "missing", "request_id": request_id}
+        if not row["settings"]:
+            return failed(request_id, "delivery_settings_unavailable", retryable=False)
+        board = self._read_production_board(board_id, revision)
+        settings = json.loads(row["settings"])
+        settings["revision"] = board["revision"]
+        settings.pop("shot_keys", None)
+        if settings["target"] == "seurat":
+            poses = {shot["key"]: shot["pose"] for shot in json.loads(row["shots"])}
+            settings["poses"] = [poses.get(shot["key"], shot["name"]) for shot in board["shots"]]
+        return self.send_production_board(board_id, settings)
+
     def send_production_board(self, board_id: str, settings: dict) -> dict:
         from .library import NotFoundError, ValidationError
 

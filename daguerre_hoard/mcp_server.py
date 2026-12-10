@@ -505,6 +505,14 @@ def photos_production_delivery(board_id: str, request_id: str) -> list:
 
 
 @mcp.tool(annotations=ADDITIVE)
+def photos_production_resend(board_id: str, request_id: str, revision: str | None = None) -> list:
+    """Send a complete board revision to a previous delivery destination with its saved project and options.
+    Keywords: send updated storyboard, same destination, enviar revisión actual, repetir destino.
+    """
+    return [_text(_call("photos_production_resend", {"board_id": board_id, "request_id": request_id, "revision": revision}))]
+
+
+@mcp.tool(annotations=ADDITIVE)
 def photos_production_retry(board_id: str, request_id: str) -> list:
     """Retry a retained delivery with its original board revision and request ID.
     Checks the destination for an existing receipt first. Keywords: retry delivery, reintentar entrega.
