@@ -36,6 +36,11 @@ def copy_with_digest(source: Path, destination: Path) -> tuple[str, int]:
 
 
 class ProductionMixin:
+    def suggest_production_photos(self, photo_ids: list[str]) -> dict:
+        from .production_picks import suggest
+
+        return suggest(self, photo_ids)
+
     def _production_original(self, photo_id: str) -> dict:
         from .library import NotFoundError
 

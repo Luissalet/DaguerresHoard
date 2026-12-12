@@ -531,6 +531,16 @@ def photos_production_retry(board_id: str, request_id: str) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_production_picks(photo_ids: list[str]) -> list:
+    """Suggest shots before creating or extending a board. Pass 1–250 distinct indexed still IDs in sequence order.
+    Groups adjacent similar previews. Skips rejected shots, prefers stars then detail adjusted for clipped tones.
+    Returns ordered photo_ids and groups of alternatives with reasons and measurements. No ratings or files change.
+    Keywords: burst, sharpness, storyboard, ráfagas, nitidez, preselección para montaje.
+    """
+    return [_text(_call("photos_production_picks", {"photo_ids": photo_ids}))]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_list(q: str = "") -> list:
     """List saved production boards with shot counts, durations in milliseconds and cover previews. Pass q to find titles.
     Keywords: production boards, search boards, tableros de producción, buscar tablero.

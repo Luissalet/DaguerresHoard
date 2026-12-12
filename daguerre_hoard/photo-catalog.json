@@ -1393,6 +1393,32 @@
     }
   },
   {
+    "name": "photos_production_picks",
+    "description": "Suggest shots before creating or extending a board. Pass 1–250 distinct indexed still IDs in sequence order.\nGroups adjacent similar previews. Skips rejected shots, prefers stars then detail adjusted for clipped tones.\nReturns ordered photo_ids and groups of alternatives with reasons and measurements. No ratings or files change.\nKeywords: burst, sharpness, storyboard, ráfagas, nitidez, preselección para montaje.\n",
+    "inputSchema": {
+      "properties": {
+        "photo_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Photo Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "photo_ids"
+      ],
+      "title": "photos_production_picksArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_list",
     "description": "List saved production boards with shot counts, durations in milliseconds and cover previews. Pass q to find titles.\nKeywords: production boards, search boards, tableros de producción, buscar tablero.\n",
     "inputSchema": {

@@ -108,6 +108,15 @@ function qs(params: Params): string {
   return q.toString();
 }
 
+export interface ProductionPick {
+  photo_id: string;
+  rating: number;
+  selected: boolean;
+  reason: "unique" | "rating" | "quality" | "alternative" | "rejected" | "unmeasured" | "eligible" | "first";
+  detail: number | null;
+  clipped_pct: number | null;
+}
+
 export const api = {
   fileSelectionPdf: (ids: string[], title: string) =>
     post<{ ok: boolean; uri?: string; created?: boolean; pages: number; omitted: string[] }>(
@@ -189,6 +198,8 @@ export const api = {
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId) + "/resend?" + qs({ revision })),
   retryProductionDelivery: (id: string, requestId: string) =>
     post<ProductionReceipt>("/photos/api/production/" + encodeURIComponent(id) + "/deliveries/" + encodeURIComponent(requestId) + "/retry"),
+  suggestProductionPhotos: (photo_ids: string[]) =>
+    post<{ photo_ids: string[]; groups: ProductionPick[][] }>("/photos/api/production-picks", { photo_ids }),
   listProduction: (q = "") => request<ProductionBoardSummary[]>("/photos/api/production" + (q ? "?" + qs({ q }) : "")),
   getProduction: (id: string, revision?: string) =>
     request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + (revision ? "?" + qs({ revision }) : "")),

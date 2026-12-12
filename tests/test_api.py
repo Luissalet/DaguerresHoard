@@ -33,6 +33,29 @@ def _wait_job(client, job_id, timeout=10.0):
     raise TimeoutError("job did not finish")
 
 
+def test_production_picks_are_optional_and_keep_ratings(client, tmp_path):
+    folder = tmp_path / "candidates"
+    for name in ("first", "second", "third"):
+        make_image(folder / f"{name}.jpg", color=(205, 25, 30))
+    root = client.post("/api/roots", json={"path": str(folder)}).json()
+    _wait_job(client, client.post("/api/scan", json={"root_id": root["id"]}).json()["job_id"])
+    lib = client.app.state.library
+    ids = [row["id"] for row in lib.list_photos()["results"]]
+    lib.set_edits(ids[0], {"rating": -1})
+    lib.set_edits(ids[1], {"rating": 5})
+    original = [lib.get_edits(i) for i in ids]
+    payload = {"photo_ids": ids}
+    ui = client.post("/api/production-picks", json=payload)
+    assert ui.status_code == 200 and ui.json()["photo_ids"] == [ids[1]]
+    assert client.post("/api/agent/photos_production_picks", json=payload).json() == ui.json()
+    assert [lib.get_edits(i) for i in ids] == original
+    assert lib.list_production_boards() == []
+    assert client.post("/api/production-picks", json={"photo_ids": [ids[0], ids[0]]}).status_code == 400
+    assert client.post("/api/production-picks", json={"photo_ids": [ids[0]]}).json()["photo_ids"] == []
+    manual = client.post("/api/production", json={"title": "Sequence", "photo_ids": ids}).json()
+    assert len(manual["shots"]) == len(ids)
+
+
 def test_health(client):
     resp = client.get("/api/health")
     assert resp.status_code == 200

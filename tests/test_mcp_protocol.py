@@ -97,7 +97,7 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             tools = await session.list_tools()
             names = {t.name for t in tools.tools}
             photo_names = {
-                "photos_search", "photos_similar", "photos_show", "photos_describe",
+                "photos_search", "photos_similar", "photos_show", "photos_describe", "photos_production_picks",
                 "photos_duplicates", "photos_timeline", "photos_library", "videos_list", "videos_describe", "videos_export_clip",
                 "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "craft_engines",
                 "photos_edits", "photos_set_edits", "photos_sidecar",
@@ -156,6 +156,9 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             assert "contact_sheet_jpeg_base64" not in payload
             assert payload["returned"] == payload["indexed_total"] == len(payload["results"])
             photo_id = payload["results"][0]["id"]
+            picks = await session.call_tool("photos_production_picks", {"photo_ids": [photo_id]})
+            assert not picks.isError
+            assert json.loads(picks.content[0].text)["photo_ids"] == [photo_id]
 
             # Only a call that explicitly asks for it (a multimodal turn) gets one.
             with_sheet = await session.call_tool(

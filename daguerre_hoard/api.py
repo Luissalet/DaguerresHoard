@@ -123,6 +123,10 @@ class AgentProductionResendBody(ProductionDeliveryBody):
     revision: str | None = None
 
 
+class ProductionPicksBody(BaseModel):
+    photo_ids: list[str]
+
+
 class ProductionPhotosBody(BaseModel):
     photo_ids: list[str]
     album_id: str | None = None
@@ -791,6 +795,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def stills_delivery(request_id: str):
         return run(lambda: lib.family_delivery_get(request_id))
 
+    @app.post("/api/production-picks")
+    def suggest_production_photos(body: ProductionPicksBody):
+        return run(lambda: lib.suggest_production_photos(body.photo_ids))
+
     @app.get("/api/production")
     def list_production_boards(q: str = ""):
         return lib.list_production_boards(q)
@@ -1263,6 +1271,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def agent_retry_production_delivery(body: ProductionDeliveryBody):
         return run(lambda: lib.retry_production_delivery(body.board_id, body.request_id),
                    tool="photos_production_retry", args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_picks", dependencies=agent_auth)
+    def agent_suggest_production_photos(body: ProductionPicksBody):
+        return run(lambda: lib.suggest_production_photos(body.photo_ids),
+                   tool="photos_production_picks", args=body.model_dump())
 
     @app.post("/api/agent/photos_production_list", dependencies=agent_auth)
     def agent_list_production(body: ProductionListBody | None = None):
