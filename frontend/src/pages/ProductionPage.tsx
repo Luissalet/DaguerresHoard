@@ -5,6 +5,7 @@ import FamilyRelated from "../components/FamilyRelated";
 import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
 import ProductionPreview from "../components/ProductionPreview";
+import ProductionFraming from "../components/ProductionFraming";
 import ProductionBoardSelection from "../components/ProductionBoardSelection";
 import ProductionBoardAppend from "../components/ProductionBoardAppend";
 import { formatProductionTime } from "../components/production-time";
@@ -135,12 +136,17 @@ function ShotEditor({ boardId, shot, index, t, onSaved, archived, arrived, arriv
         <a className="btn production-shot__download" href={shot.original_url} download>
           {es ? "Descargar original" : "Download original"}
         </a>
+        {shot.frame_url && <a className="btn production-shot__download" href={shot.frame_url} download>
+          {es ? "Descargar recorte" : "Download crop"} · {shot.framing?.format}
+        </a>}
         <CopyFamilyAddress uri={familyReferenceAddress(shot.ref)} t={t}
           label={es ? "Copiar enlace de la toma" : "Copy shot link"} />
       </div>
       {deliveryChanges !== undefined && <ProductionShotDeliveries boardId={boardId} shotKey={shot.key}
         savedRevision={archived ? shot.ref.revision : undefined} change={deliveryChanges} t={t} />}
     </div>
+    {!archived && <ProductionFraming key={shot.ref.revision} boardId={boardId} shot={shot} es={es}
+      onSaved={onSaved} />}
   </li>;
 }
 

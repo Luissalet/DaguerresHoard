@@ -4,6 +4,9 @@ import type {
   AgentCall,
   BackendConfigInput,
   BackendStatus,
+  FrameFormat,
+  FramePlacement,
+  FrameReport,
   DuplicatesResult,
   Job,
   LibraryStatus,
@@ -225,6 +228,13 @@ export const api = {
     post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/restore", { revision }),
   duplicateProductionShot: (id: string, key: string) =>
     post<ProductionBoard & { copied_shot_key: string }>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/copy"),
+  compareFrames: (id: string, key: string, revision: string, subject: number[]) =>
+    post<FrameReport>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/framing",
+      { revision, subject }),
+  setShotFrame: (id: string, key: string, revision: string, format: FrameFormat | "original",
+    subject: number[], placement: FramePlacement) =>
+    post<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id) + "/shots/" + encodeURIComponent(key) + "/frame",
+      { revision, format, subject, placement }),
   appendProductionBoard: (id: string, input: { source_id: string; source_revision: string; shot_keys: string[] }) =>
     post<ProductionBoard & { appended_shot_keys: string[] }>(
       "/photos/api/production/" + encodeURIComponent(id) + "/shots/from-board", input),

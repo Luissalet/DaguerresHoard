@@ -98,6 +98,7 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             names = {t.name for t in tools.tools}
             photo_names = {
                 "photos_search", "photos_similar", "photos_show", "photos_describe", "photos_production_picks",
+                "photos_production_framing", "photos_production_set_frame",
                 "photos_duplicates", "photos_timeline", "photos_library", "videos_list", "videos_describe", "videos_export_clip",
                 "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "craft_engines",
                 "photos_edits", "photos_set_edits", "photos_sidecar",
@@ -113,6 +114,7 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
                 assert tool.annotations.destructiveHint is False, tool.name
             read_only = {t.name for t in tools.tools if t.name in photo_names and t.annotations.readOnlyHint}
             assert read_only == photo_names - {
+                "photos_production_set_frame",
                 "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "craft_call", "videos_export_clip",
                 "photos_set_edits", "photos_sidecar",
                 "craft_develop_photo", "craft_create_layered_document", "craft_create_layered_photo", "craft_import_compositor",
@@ -159,6 +161,17 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             picks = await session.call_tool("photos_production_picks", {"photo_ids": [photo_id]})
             assert not picks.isError
             assert json.loads(picks.content[0].text)["photo_ids"] == [photo_id]
+            made = await session.call_tool("photos_production_create", {"title": "Framing", "photo_ids": [photo_id]})
+            board = json.loads(made.content[0].text)
+            frame = {"board_id": board["id"], "key": board["shots"][0]["key"],
+                     "revision": board["revision"], "subject": [0.8, 0.1, 0.98, 0.6]}
+            preview = await session.call_tool("photos_production_framing", frame)
+            assert not preview.isError
+            assert len(json.loads(preview.content[0].text)["choices"]) == 4
+            saved = await session.call_tool("photos_production_set_frame", {**frame, "format": "9:16"})
+            assert not saved.isError
+            shot = json.loads(saved.content[0].text)["shots"][0]
+            assert "frame.png" in shot["frame_url"] and not shot["framing"]["clipped"]
 
             # Only a call that explicitly asks for it (a multimodal turn) gets one.
             with_sheet = await session.call_tool(

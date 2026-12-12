@@ -33,6 +33,62 @@ def _wait_job(client, job_id, timeout=10.0):
     raise TimeoutError("job did not finish")
 
 
+def test_framing_uses_retained_photo_and_keeps_versioned_original(client, tmp_path):
+    import io
+    import zipfile
+    from pathlib import Path
+
+    from PIL import ImageOps
+    from tests.test_library import _index_sync
+
+    lib = client.app.state.library
+    root = tmp_path / "frames"
+    make_image(root / "other.jpg")
+    image = Image.new("RGB", (800, 1600), "blue")
+    image.paste("red", (0, 0, 800, 200))
+    exif = Image.Exif()
+    exif[274] = 6
+    path = root / "rotated.jpg"
+    image.save(path, exif=exif)
+    original = path.read_bytes()
+    _index_sync(lib, root)
+    ids = {Path(row["path"]).name: row["id"] for row in lib.list_photos()["results"]}
+    board = lib.create_production_board("Scenes", [ids["rotated.jpg"], ids["other.jpg"]])
+    key = board["shots"][0]["key"]
+    ref = {"board_id": board["id"], "key": key}
+    route = f"/api/production/{board['id']}/shots/{key}"
+    args = {"revision": board["revision"], "subject": [.875, 0, 1, 1]}
+    report = client.post(route + "/framing", json=args).raise_for_status().json()
+    assert client.post("/api/agent/photos_production_framing", json={**ref, **args}).json() == report
+    assert report["choices"][-1]["subject"]["lost_pct"] == 0
+    assert lib.get_production_board(board["id"]) == board
+    cropped = client.post("/api/agent/photos_production_set_frame",
+                          json={**ref, **args, "format": "9:16"}).raise_for_status().json()
+    shot = cropped["shots"][0]
+    assert "framing" not in cropped["shots"][1]
+    assert shot["framing"]["box"] == [1150, 0, 1600, 800]
+    assert lib.compare_production_versions(board["id"], board["revision"])["changes"][0]["kinds"] == ["framing"]
+    assert client.post(route + "/frame", json={**args, "format": "1:1"}).status_code == 400
+    assert client.get(route + "/frame.png", params={"revision": board["revision"]}).status_code == 404
+    png = client.get(shot["frame_url"].removeprefix("/photos")).raise_for_status().content
+    upright = ImageOps.exif_transpose(Image.open(io.BytesIO(original)))
+    assert Image.open(io.BytesIO(png)).tobytes() == upright.crop((1150, 0, 1600, 800)).tobytes()
+    assert client.get(shot["original_url"].removeprefix("/photos")).content == original == path.read_bytes()
+    package = lib.export_production_board(board["id"])
+    with zipfile.ZipFile(io.BytesIO(client.get(package["archive_url"].removeprefix("/photos")).content)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert archive.read(manifest["shots"][0]["file"]) == original
+        assert archive.read(manifest["shots"][0]["frame_file"]) == png
+        assert "frame_file" not in manifest["shots"][1]
+    cleared = client.post(route + "/frame", json={"revision": cropped["revision"], "format": "original"})
+    assert cleared.raise_for_status().json() == board
+    restored = lib.restore_production_shot(board["id"], key, cropped["revision"])
+    assert restored["shots"][0]["framing"] == shot["framing"]
+    changed = lib.update_production_shot(board["id"], key, photo_id=ids["other.jpg"])
+    assert "framing" not in changed["shots"][0]
+    assert client.get(shot["frame_url"].removeprefix("/photos")).content == png
+
+
 def test_production_picks_are_optional_and_keep_ratings(client, tmp_path):
     folder = tmp_path / "candidates"
     for name in ("first", "second", "third"):

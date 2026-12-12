@@ -166,6 +166,8 @@ class ProductionMixin:
                 **{key: value for key, value in shot.items() if key != "original"},
                 "start_ms": start, "end_ms": elapsed,
                 "preview_url": self._production_asset_url(board_id, shot["key"], revision, "preview"),
+                **({"frame_url": self._production_asset_url(board_id, shot["key"], revision, "frame.png")}
+                   if "framing" in shot else {}),
                 "original_url": self._production_asset_url(board_id, shot["key"], revision, "original"),
                 "ref": self._production_ref(board_id, revision, shot["key"]),
             })
@@ -217,7 +219,7 @@ class ProductionMixin:
         later = {shot["key"]: {**shot, "position": index} for index, shot in enumerate(after["shots"], 1)}
         changes = []
         fields = {"position": "moved", "source": "photo", "caption": "caption", "duration_ms": "duration",
-                  "frame_origin": "origin"}
+                  "frame_origin": "origin", "framing": "framing"}
         for key in dict.fromkeys([*later, *prior]):
             previous, current = prior.get(key), later.get(key)
             if previous is None:
@@ -373,6 +375,7 @@ class ProductionMixin:
                 raise NotFoundError("Shot not found.")
             if replacement and replacement["source"] != shot["source"]:
                 shot.pop("frame_origin", None)
+                shot.pop("framing", None)
             shot.update(replacement)
             if caption is not None:
                 shot["caption"] = caption.strip()
@@ -427,8 +430,14 @@ class ProductionMixin:
                             original = originals / shot["original"]
                             filename = f"originals/{position:04d}{original.suffix}"
                             package.write(original, filename)
+                            derivative = {}
+                            if "framing" in shot:
+                                framed = f"frames/{position:04d}.png"
+                                package.writestr(framed, self._render_shot(original, shot["framing"], preview=False))
+                                derivative["frame_file"] = framed
                             manifest["shots"].append({
                                 **{key: value for key, value in shot.items() if key != "original"},
+                                **derivative,
                                 "ref": self._production_ref(board_id, revision, shot["key"]), "file": filename,
                             })
                         package.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
@@ -443,7 +452,7 @@ class ProductionMixin:
         return {"id": export_id, "board": ref, "shot_count": len(board["shots"]),
                 "archive_url": f"/photos/api/exports/{export_id}/board.zip"}
 
-    def production_shot_file(self, board_id: str, key: str, revision: str | None = None) -> tuple[Path, str, str]:
+    def _production_asset(self, board_id: str, key: str, revision: str | None) -> tuple[Path, dict]:
         from .library import NotFoundError
 
         board = self._read_production_board(board_id, revision)
@@ -453,13 +462,68 @@ class ProductionMixin:
         path = self.settings.data_dir / "production-originals" / shot["original"]
         if not path.is_file():
             raise NotFoundError("The retained original is not reachable.")
+        return path, shot
+
+    def production_shot_file(self, board_id: str, key: str, revision: str | None = None) -> tuple[Path, str, str]:
+        path, shot = self._production_asset(board_id, key, revision)
         return path, shot["name"], shot["mime"]
 
-    def production_preview(self, board_id: str, key: str, revision: str | None = None) -> bytes:
+    def production_framing(self, board_id: str, key: str, revision: str, subject: list[float]) -> dict:
+        from .production_framing import measure
+
         path, _, _ = self.production_shot_file(board_id, key, revision)
+        return {**measure(path, subject), "ref": self._production_ref(board_id, revision, key)}
+
+    def set_production_frame(self, board_id: str, key: str, revision: str, format: str,
+                             subject: list[float] | None = None, placement: str = "subject") -> dict:
+        from .library import NotFoundError, ValidationError
+
+        framing = None
+        if format != "original":
+            report = self.production_framing(board_id, key, revision, subject or [])
+            choice = next((item for item in report["choices"] if item["format"] == format), None)
+            if not choice or placement not in ("center", "subject"):
+                raise ValidationError("Choose an available format and a center or subject placement.")
+            framing = {"format": format, "placement": placement, "subject": subject,
+                       "size": report["size"], **choice[placement]}
+        with self.conn as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            board = self._read_production_board(board_id)
+            if board["revision"] != revision:
+                raise ValidationError("The board changed. Reopen the current shot before saving a frame.")
+            shot = next((s for s in board["shots"] if s["key"] == key), None)
+            if shot is None:
+                raise NotFoundError("Shot not found.")
+            if framing:
+                shot["framing"] = framing
+            else:
+                shot.pop("framing", None)
+            saved = self._save_production_version(conn, board_id, board["shots"])
+        return self.get_production_board(board_id, saved)
+
+    @staticmethod
+    def _render_shot(path: Path, framing: dict | None, *, preview: bool) -> bytes:
         with Image.open(path) as source:
             image = ImageOps.exif_transpose(source)
-            image.thumbnail((360, 360))
+            if framing:
+                image = image.crop(framing["box"])
             result = io.BytesIO()
-            image.convert("RGB").save(result, format="JPEG", quality=83)
+            if preview:
+                image.thumbnail((360, 360))
+                image.convert("RGB").save(result, format="JPEG", quality=83)
+            else:
+                mode = "RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB"
+                output = image.convert(mode)
+                output.info.clear()
+                output.save(result, format="PNG")
         return result.getvalue()
+
+    def production_preview(self, board_id: str, key: str, revision: str | None = None,
+                           *, full: bool = False, frame: bool = False) -> bytes:
+        from .library import NotFoundError
+
+        path, shot = self._production_asset(board_id, key, revision)
+        framing = shot.get("framing")
+        if frame and framing is None:
+            raise NotFoundError("The shot has no saved frame.")
+        return self._render_shot(path, None if full else framing, preview=not frame)

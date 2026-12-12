@@ -1643,6 +1643,116 @@
       }
     },
     {
+      "name": "photos_production_framing",
+      "description": "Compare centered and subject-aware crops of a retained shot without saving anything.\nPass the board revision and a subject rectangle [left, top, right, bottom] from 0 to 1 in the full upright photo.\nReturns oriented dimensions, crop boxes in pixels and the percentage of the marked area lost in each format.\nKeywords: compare crops, protect subject, encuadre vertical, recorte de una toma, proteger motivo.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "subject": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Subject",
+            "type": "array"
+          }
+        },
+        "required": [
+          "board_id",
+          "key",
+          "revision",
+          "subject"
+        ],
+        "title": "photos_production_framingArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_production_set_frame",
+      "description": "Save a shot crop on the current revision and return the board with frame_url for the PNG derivative.\nPass the same normalized [left, top, right, bottom] subject used in photos_production_framing. Placement\nsubject centers on the marked rectangle as far as the image allows. Use original to remove the crop.\nRetains original bytes, previous revisions and delivery sources. The ZIP includes the framed PNG separately.\nKeywords: set shot frame, export crop, guardar encuadre, descargar recorte, restaurar foto completa.\n",
+      "inputSchema": {
+        "properties": {
+          "board_id": {
+            "title": "Board Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "16:9",
+              "1:1",
+              "4:5",
+              "9:16",
+              "original"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Subject"
+          },
+          "placement": {
+            "default": "subject",
+            "enum": [
+              "center",
+              "subject"
+            ],
+            "title": "Placement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "key",
+          "revision",
+          "format"
+        ],
+        "title": "photos_production_set_frameArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "photos_production_edit",
       "description": "Update a shot in place and retain the prior revision. Supply a photo ID to replace its original.\nKeywords: replace shot, change caption, sustituir toma, cambiar pie de foto\n",
       "inputSchema": {

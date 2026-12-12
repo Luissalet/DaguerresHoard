@@ -6,9 +6,9 @@ import { productionBoardPath } from "./family-links";
 
 const labels = {
   es: { added: "Añadida", removed: "Retirada", moved: "Cambio de orden", photo: "Foto sustituida",
-    caption: "Cambio de pie", duration: "Cambio de duración", origin: "Cambio de origen" },
+    caption: "Cambio de pie", duration: "Cambio de duración", origin: "Cambio de origen", framing: "Cambio de encuadre" },
   en: { added: "Added", removed: "Removed", moved: "Order changed", photo: "Photo replaced",
-    caption: "Caption changed", duration: "Duration changed", origin: "Source changed" },
+    caption: "Caption changed", duration: "Duration changed", origin: "Source changed", framing: "Frame changed" },
 };
 
 function ShotVersion({ boardId, shot, label, lang, returnQuery }: {

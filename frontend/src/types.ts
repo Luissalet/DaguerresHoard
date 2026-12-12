@@ -233,11 +233,25 @@ export interface ProductionShotDelivery {
   photo_replaced: boolean;
 }
 
+export type FrameFormat = "16:9" | "1:1" | "4:5" | "9:16";
+export type FramePlacement = "center" | "subject";
+export interface FrameCrop {
+  box: [number, number, number, number];
+  clipped: boolean;
+  lost_pct: number;
+}
+export interface FrameReport {
+  size: [number, number];
+  choices: { format: FrameFormat; center: FrameCrop; subject: FrameCrop }[];
+}
+
 export interface ProductionShot {
   key: string;
   ref: ProductionRef;
   source: ProductionRef;
   frame_origin?: { source: ProductionRef; at_ms: number };
+  framing?: FrameCrop & { format: FrameFormat; placement: FramePlacement; subject: number[] };
+  frame_url?: string;
   name: string;
   caption: string;
   duration_ms: number;
@@ -283,7 +297,7 @@ export interface ProductionPhotoUses {
   })[];
 }
 
-export type ProductionChangeKind = "added" | "removed" | "moved" | "photo" | "caption" | "duration" | "origin";
+export type ProductionChangeKind = "added" | "removed" | "moved" | "photo" | "caption" | "duration" | "origin" | "framing";
 export type ProductionShotVersion = ProductionShot & { position: number };
 export interface ProductionComparison {
   before: ProductionRef;

@@ -212,6 +212,26 @@ class AgentProductionShotBody(ProductionShotBody):
     key: str
 
 
+class FramingBody(BaseModel):
+    revision: str
+    subject: list[float] = Field(min_length=4, max_length=4)
+
+
+class SetFrameBody(BaseModel):
+    revision: str
+    format: Literal["16:9", "1:1", "4:5", "9:16", "original"]
+    subject: list[float] | None = None
+    placement: Literal["center", "subject"] = "subject"
+
+
+class AgentFramingBody(FramingBody, ProductionShotRef):
+    pass
+
+
+class AgentSetFrameBody(SetFrameBody, ProductionShotRef):
+    pass
+
+
 class ProductionShotDurationsBody(BaseModel):
     duration_ms: int = Field(ge=0)
     shot_keys: list[str] | None = None
@@ -900,9 +920,22 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         path, filename, mime = run(lambda: lib.production_shot_file(board_id, key, revision))
         return FileResponse(path, filename=filename, media_type=mime)
 
+    @app.post("/api/production/{board_id}/shots/{key}/framing")
+    def production_framing(board_id: str, key: str, body: FramingBody):
+        return run(lambda: lib.production_framing(board_id, key, **body.model_dump()))
+
+    @app.post("/api/production/{board_id}/shots/{key}/frame")
+    def set_production_frame(board_id: str, key: str, body: SetFrameBody):
+        return run(lambda: lib.set_production_frame(board_id, key, **body.model_dump()))
+
+    @app.get("/api/production/{board_id}/shots/{key}/frame.png")
+    def production_frame(board_id: str, key: str, revision: str | None = None):
+        image = run(lambda: lib.production_preview(board_id, key, revision, frame=True))
+        return Response(image, media_type="image/png", headers={"Content-Disposition": 'attachment; filename="frame.png"'})
+
     @app.get("/api/production/{board_id}/shots/{key}/preview")
-    def production_preview(board_id: str, key: str, revision: str | None = None):
-        image = run(lambda: lib.production_preview(board_id, key, revision))
+    def production_preview(board_id: str, key: str, revision: str | None = None, full: bool = False):
+        image = run(lambda: lib.production_preview(board_id, key, revision, full=full))
         return Response(image, media_type="image/jpeg")
 
     @app.get("/api/albums")
@@ -1350,6 +1383,16 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/photos_production_restore", dependencies=agent_auth)
     def agent_restore_production_shot(body: AgentProductionRestoreBody):
         return run(lambda: lib.restore_production_shot(**body.model_dump()), tool="photos_production_restore",
+                   args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_framing", dependencies=agent_auth)
+    def agent_production_framing(body: AgentFramingBody):
+        return run(lambda: lib.production_framing(**body.model_dump()), tool="photos_production_framing",
+                   args=body.model_dump())
+
+    @app.post("/api/agent/photos_production_set_frame", dependencies=agent_auth)
+    def agent_set_production_frame(body: AgentSetFrameBody):
+        return run(lambda: lib.set_production_frame(**body.model_dump()), tool="photos_production_set_frame",
                    args=body.model_dump())
 
     @app.post("/api/agent/photos_production_edit", dependencies=agent_auth)

@@ -673,6 +673,35 @@ def photos_production_restore(board_id: str, key: str, revision: str) -> list:
     return [_text(_call("photos_production_restore", {"board_id": board_id, "key": key, "revision": revision}))]
 
 
+@mcp.tool(annotations=READ_ONLY)
+def photos_production_framing(board_id: str, key: str, revision: str, subject: list[float]) -> list:
+    """Compare centered and subject-aware crops of a retained shot without saving anything.
+    Pass the board revision and a subject rectangle [left, top, right, bottom] from 0 to 1 in the full upright photo.
+    Returns oriented dimensions, crop boxes in pixels and the percentage of the marked area lost in each format.
+    Keywords: compare crops, protect subject, encuadre vertical, recorte de una toma, proteger motivo.
+    """
+    return [_text(_call("photos_production_framing", {
+        "board_id": board_id, "key": key, "revision": revision, "subject": subject,
+    }))]
+
+
+@mcp.tool(annotations=CRAFT_WRITE)
+def photos_production_set_frame(board_id: str, key: str, revision: str,
+                                format: Literal["16:9", "1:1", "4:5", "9:16", "original"],
+                                subject: list[float] | None = None,
+                                placement: Literal["center", "subject"] = "subject") -> list:
+    """Save a shot crop on the current revision and return the board with frame_url for the PNG derivative.
+    Pass the same normalized [left, top, right, bottom] subject used in photos_production_framing. Placement
+    subject centers on the marked rectangle as far as the image allows. Use original to remove the crop.
+    Retains original bytes, previous revisions and delivery sources. The ZIP includes the framed PNG separately.
+    Keywords: set shot frame, export crop, guardar encuadre, descargar recorte, restaurar foto completa.
+    """
+    return [_text(_call("photos_production_set_frame", {
+        "board_id": board_id, "key": key, "revision": revision, "subject": subject,
+        "format": format, "placement": placement,
+    }))]
+
+
 @mcp.tool(annotations=CRAFT_WRITE)
 def photos_production_edit(board_id: str, key: str, photo_id: str | None = None,
                            caption: str | None = None, duration_ms: int | None = None) -> list:
