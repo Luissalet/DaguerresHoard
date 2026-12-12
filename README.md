@@ -136,6 +136,21 @@ Agents can add library folders and albums. The Photos interface handles removal 
 
 **Floating assistant.** The shared Hoard Link launcher opens the Faustus panel. In Photos, the panel can receive context from the open photo, album, video or supported form, including unsaved edits. Supported views refresh in place after a turn and keep locally edited fields.
 
+## Check exposure
+
+Open an indexed JPEG, PNG or WebP still and choose **Check exposure**. Move the
+slider from −2 to +2 EV and select **Compare**. The two RGB histograms use the
+same logarithmic scale. **Show clipping** marks areas reaching 0 in cyan, 255
+in red and both in magenta. The tables count visible pixels at full resolution.
+**Download PNG** checks the source fingerprint and reopens the new copy to
+verify its pixels, alpha and histogram. The original and editing recipe stay
+untouched.
+
+The check uses an upright, rendered 8-bit sRGB image and adjusts exposure in
+linear light. It cannot restore sensor data or apply other recipe settings.
+Single frames up to 32 MP and 96 MiB are supported. The exported PNG omits
+source metadata.
+
 ## Ratings, retouch recipes and .xmp sidecars
 
 Daguerre stores edits in its database and keeps the photo file intact. Use the viewer (**Rating and retouch**), `PUT /photos/api/photos/{photo_id}/edits`, or `photos_set_edits`.

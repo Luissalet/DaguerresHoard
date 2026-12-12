@@ -98,7 +98,7 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             names = {t.name for t in tools.tools}
             photo_names = {
                 "photos_search", "photos_similar", "photos_show", "photos_describe", "photos_production_picks",
-                "photos_production_framing", "photos_production_set_frame",
+                "photos_production_framing", "photos_production_set_frame", "photos_exposure",
                 "photos_duplicates", "photos_timeline", "photos_library", "videos_list", "videos_describe", "videos_export_clip",
                 "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "craft_engines",
                 "photos_edits", "photos_set_edits", "photos_sidecar",
@@ -158,6 +158,12 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             assert "contact_sheet_jpeg_base64" not in payload
             assert payload["returned"] == payload["indexed_total"] == len(payload["results"])
             photo_id = payload["results"][0]["id"]
+            measured = await session.call_tool("photos_exposure", {"photo_id": photo_id, "ev": 1})
+            assert not measured.isError and len(measured.content) == 1
+            assert json.loads(measured.content[0].text)["after"]["visible"] > 0
+            masked = await session.call_tool("photos_exposure", {"photo_id": photo_id, "previews": True})
+            assert not masked.isError and len(masked.content) == 4
+            assert all(item.mimeType == "image/png" for item in masked.content[1:])
             picks = await session.call_tool("photos_production_picks", {"photo_ids": [photo_id]})
             assert not picks.isError
             assert json.loads(picks.content[0].text)["photo_ids"] == [photo_id]

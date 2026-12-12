@@ -18,6 +18,24 @@ export interface Photo {
   video_name?: string;
 }
 
+type ChannelCounts = { r: number; g: number; b: number; any: number };
+export interface ExposureStats {
+  low: ChannelCounts;
+  high: ChannelCounts;
+  visible: number;
+  both: number;
+  histogram: Record<"r" | "g" | "b", number[]>;
+}
+export interface ExposureReport {
+  ev: number;
+  width: number;
+  height: number;
+  before: ExposureStats;
+  after: ExposureStats;
+  download_url: string;
+  previews: Record<"before" | "after" | "mask", string>;
+}
+
 export interface PhotoDetail extends Photo {
   make?: string;
   model?: string;

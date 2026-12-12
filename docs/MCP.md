@@ -25,6 +25,29 @@ Interface actions use separate routes.
 
 ## Operaciones de fototeca
 
+### Comprobar exposición
+
+`photos_exposure(photo_id, ev=0, previews=false, verify=false)` lee una foto
+JPEG, PNG o WebP de la biblioteca, de hasta 32 MP y 96 MiB. Usa el original
+orientado, convertido a sRGB con el perfil ICC incorporado cuando existe.
+Multiplica la luz lineal por 2 elevado a ev, entre −2 y +2, y cuantiza a 8 bits.
+Esta prueba no aplica otras recetas ni recupera información del sensor.
+
+En `before` y `after`, `histogram` contiene 256 recuentos por canal. `visible`
+excluye píxeles con alfa cero. `low` y `high` cuentan los valores 0 y 255 de
+cada canal. `any` representa su unión sin duplicados y `both` cuenta píxeles
+con ambos extremos. Con visión, `previews=true` añade tres imágenes PNG en
+orden de original, ajuste y máscara. En la máscara, el cian indica 0, el rojo
+255 y el magenta ambos extremos dentro de la misma celda de la vista reducida.
+
+`GET /photos/api/photos/{photo_id}/exposure` acepta los mismos parámetros.
+`POST /api/agent/photos_exposure` recibe el objeto completo con autenticación.
+`verify=true` añade `verified_png_sha256` tras comprobar los píxeles, alfa e
+histograma del PNG codificado y abierto de nuevo. La descarga mediante
+`download_url` siempre realiza esa comprobación y devuelve la huella en
+`X-Content-SHA256`. Si cambia el original, vuelve a comparar antes de descargar.
+La operación no escribe en las carpetas de la biblioteca.
+
 photos_production_send envía un tablero a Prospero, Vitruvius o Seurat. Con target=atlas guarda el ZIP de la revisión completa y devuelve la referencia confirmada del archivo. Con shot_keys envía solo las tomas elegidas en el orden del tablero. Si pasas poses para Seurat, ordénalas como las tomas elegidas. Usa photos_production_projects para elegir el proyecto de Atlas o de Vitruvius. photos_production_deliveries devuelve la referencia exacta de cada toma original en shots[].ref y las referencias que el destino haya confirmado en receipt.details.uses. photos_production_uses abre los usos de una foto en tableros y entregas confirmadas. photos_production_resend usa un recibo para enviar la revisión completa con las mismas opciones de destino. photos_production_retry usa los datos guardados para reintentar la misma petición. photos_production_delivery actualiza el recibo de un tablero enviado (board_id y request_id).
 
 album_from_stills recibe un sobre de familia v1 con fotogramas de Atlas y devuelve el estado. family_delivery_get recupera el recibo de esa petición.

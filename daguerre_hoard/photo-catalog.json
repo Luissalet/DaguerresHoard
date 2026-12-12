@@ -1642,6 +1642,44 @@
     }
   },
   {
+    "name": "photos_exposure",
+    "description": "Compare rendered 8-bit sRGB endpoints (0/255) before and after a linear-light EV shift from -2 to +2.\nPass an indexed JPEG, PNG or WebP still ID. Counts exclude fully transparent pixels. No RAW recovery.\nReturns counts by RGB channel, any and both, and a source-bound PNG download URL. verify=true encodes,\nreopens and checks the full PNG in memory and returns its SHA-256. Never edits the original.\nOnly with vision, set previews=true for three images: before, after, and a mask of the result\n(cyan low, red high, magenta both within a preview cell).\nKeywords: exposure, clipped highlights, shadows, exposición, luces quemadas, recorte de canales.\n",
+    "inputSchema": {
+      "properties": {
+        "photo_id": {
+          "title": "Photo Id",
+          "type": "string"
+        },
+        "ev": {
+          "default": 0,
+          "title": "Ev",
+          "type": "number"
+        },
+        "previews": {
+          "default": false,
+          "title": "Previews",
+          "type": "boolean"
+        },
+        "verify": {
+          "default": false,
+          "title": "Verify",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "photo_id"
+      ],
+      "title": "photos_exposureArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "photos_production_framing",
     "description": "Compare centered and subject-aware crops of a retained shot without saving anything.\nPass the board revision and a subject rectangle [left, top, right, bottom] from 0 to 1 in the full upright photo.\nReturns oriented dimensions, crop boxes in pixels and the percentage of the marked area lost in each format.\nKeywords: compare crops, protect subject, encuadre vertical, recorte de una toma, proteger motivo.\n",
     "inputSchema": {

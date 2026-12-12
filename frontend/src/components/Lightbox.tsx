@@ -17,6 +17,7 @@ import PhotoPublication from "./PhotoPublication";
 import CaptionEditor from "./CaptionEditor";
 import CopyFamilyAddress from "./CopyFamilyAddress";
 import PhotoProductionUses from "./PhotoProductionUses";
+import PhotoExposure from "./PhotoExposure";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
 
@@ -111,6 +112,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (document.querySelector("dialog.photo-exposure[open]")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") go(-1);
@@ -307,6 +309,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
             relatedRef.current?.scrollIntoView({ block: "nearest" });
           }}>{t === dict.es ? "Relacionado" : "Related"}</button>
         </div>}
+        {photoUri && <PhotoExposure key={"ev-" + photo.id} id={photo.id} t={t} />}
         {photoUri && <PhotoProductionUses key={"production-" + photo.id} id={photo.id} t={t} />}
         {photoUri && <PhotoPublication key={photo.id} id={photo.id} t={t} />}
         <section className="side-section">

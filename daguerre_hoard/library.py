@@ -1167,6 +1167,31 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
             return None
         return base64.b64encode(render_contact_sheet(items, cols=cols, cell=cell)).decode("ascii")
 
+    def photo_exposure(self, photo_id: str, ev: float = 0, previews: bool = False,
+                       verify: bool = False, *, download_sha256: str | None = None):
+        """Only read an indexed still, serving freshly verified bytes on download."""
+        from PIL import Image, ImageCms
+        from .exposure import render
+
+        row = self._resolve_photo(photo_id, None)
+        if row["video_id"]:
+            raise ValidationError("Select a still photo.")
+        try:
+            report, png = render(Path(row["path"]), ev, previews=previews,
+                                 verify=verify or download_sha256 is not None, expected=download_sha256)
+        except FileNotFoundError:
+            raise NotFoundError("The original is unavailable.") from None
+        except (Image.DecompressionBombError, ImageCms.PyCMSError, OSError):
+            raise ValidationError("Cannot decode this image. Select a JPEG, PNG or WebP up to 32 MP.") from None
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from None
+        if download_sha256 is not None:
+            return png, report["verified_png_sha256"]
+        report["photo_id"] = row["id"]
+        report["download_url"] = (f"/photos/api/photos/{row['id']}/exposure.png"
+                                  f"?ev={ev}&sha256={report['source_sha256']}")
+        return report
+
     def render_preview(self, photo_id: str, size: int = 1600, max_bytes: int | None = None) -> bytes:
         """A JPEG of the original, orientation-corrected, long side <= size.
         Reads the original; never writes it."""

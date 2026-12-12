@@ -212,6 +212,13 @@ class AgentProductionShotBody(ProductionShotBody):
     key: str
 
 
+class ExposureBody(BaseModel):
+    photo_id: str
+    ev: float = Field(default=0, ge=-2, le=2)
+    previews: bool = False
+    verify: bool = False
+
+
 class FramingBody(BaseModel):
     revision: str
     subject: list[float] = Field(min_length=4, max_length=4)
@@ -655,6 +662,20 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         if not p.exists():
             raise ApiError(404, "not_found", "thumbnail not ready")
         return FileResponse(p, media_type="image/webp", headers={"Cache-Control": "private, max-age=3600"})
+
+    @app.get("/api/photos/{photo_id}/exposure")
+    def exposure(photo_id: str, ev: float = 0, previews: bool = False, verify: bool = False):
+        _check_id(photo_id)
+        return run(lambda: lib.photo_exposure(photo_id, ev, previews, verify))
+
+    @app.get("/api/photos/{photo_id}/exposure.png")
+    def download_exposure(photo_id: str, ev: float, sha256: str):
+        _check_id(photo_id)
+        data, digest = run(lambda: lib.photo_exposure(photo_id, ev, download_sha256=sha256))
+        return Response(data, media_type="image/png", headers={
+            "Cache-Control": "no-store", "X-Content-SHA256": digest,
+            "Content-Disposition": f'attachment; filename="exposure-{photo_id}-{ev:+.2f}EV.png"',
+        })
 
     @app.get("/api/photos/{photo_id}/preview")
     def get_preview(photo_id: str, size: int = 1600):
@@ -1383,6 +1404,11 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     @app.post("/api/agent/photos_production_restore", dependencies=agent_auth)
     def agent_restore_production_shot(body: AgentProductionRestoreBody):
         return run(lambda: lib.restore_production_shot(**body.model_dump()), tool="photos_production_restore",
+                   args=body.model_dump())
+
+    @app.post("/api/agent/photos_exposure", dependencies=agent_auth)
+    def agent_exposure(body: ExposureBody):
+        return run(lambda: lib.photo_exposure(**body.model_dump()), tool="photos_exposure",
                    args=body.model_dump())
 
     @app.post("/api/agent/photos_production_framing", dependencies=agent_auth)

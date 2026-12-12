@@ -674,6 +674,22 @@ def photos_production_restore(board_id: str, key: str, revision: str) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
+def photos_exposure(photo_id: str, ev: float = 0, previews: bool = False, verify: bool = False) -> list:
+    """Compare rendered 8-bit sRGB endpoints (0/255) before and after a linear-light EV shift from -2 to +2.
+    Pass an indexed JPEG, PNG or WebP still ID. Counts exclude fully transparent pixels. No RAW recovery.
+    Returns counts by RGB channel, any and both, and a source-bound PNG download URL. verify=true encodes,
+    reopens and checks the full PNG in memory and returns its SHA-256. Never edits the original.
+    Only with vision, set previews=true for three images: before, after, and a mask of the result
+    (cyan low, red high, magenta both within a preview cell).
+    Keywords: exposure, clipped highlights, shadows, exposición, luces quemadas, recorte de canales.
+    """
+    result = _call("photos_exposure", {"photo_id": photo_id, "ev": ev, "previews": previews, "verify": verify})
+    images = result.pop("previews", {})
+    return [_text(result), *[Image(data=base64.b64decode(images[key]), format="png")
+                             for key in ("before", "after", "mask") if key in images]]
+
+
+@mcp.tool(annotations=READ_ONLY)
 def photos_production_framing(board_id: str, key: str, revision: str, subject: list[float]) -> list:
     """Compare centered and subject-aware crops of a retained shot without saving anything.
     Pass the board revision and a subject rectangle [left, top, right, bottom] from 0 to 1 in the full upright photo.

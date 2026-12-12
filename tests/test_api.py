@@ -33,6 +33,34 @@ def _wait_job(client, job_id, timeout=10.0):
     raise TimeoutError("job did not finish")
 
 
+def test_exposure_download_is_bound_to_original(client, tmp_path):
+    import hashlib
+    import io
+    from tests.test_library import _index_sync
+
+    lib = client.app.state.library
+    root = tmp_path / "source"
+    path = root / "photo.jpg"
+    make_image(path)
+    original = path.read_bytes()
+    _index_sync(lib, root)
+    photo_id = lib.list_photos()["results"][0]["id"]
+    endpoint = f"/api/photos/{photo_id}/exposure"
+    assert client.get(endpoint + "?ev=2.1").status_code == 400
+    ev = .412345637
+    result = client.get(endpoint, params={"ev": ev, "verify": True}).json()
+    agent = client.post("/api/agent/photos_exposure", json={
+        "photo_id": photo_id, "ev": ev, "verify": True,
+    })
+    assert agent.json() == result and "previews" not in result
+    url = result["download_url"].removeprefix("/photos")
+    response = client.get(url)
+    assert response.status_code == 200 and Image.open(io.BytesIO(response.content)).format == "PNG"
+    assert hashlib.sha256(response.content).hexdigest() == result["verified_png_sha256"]
+    assert path.read_bytes() == original
+    assert client.get(url.replace(result["source_sha256"], "0" * 64)).status_code == 400
+
+
 def test_framing_uses_retained_photo_and_keeps_versioned_original(client, tmp_path):
     import io
     import zipfile

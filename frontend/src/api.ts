@@ -12,6 +12,7 @@ import type {
   LibraryStatus,
   ModelStatus,
   PhotoDetail,
+  ExposureReport,
   PhotoEdits,
   PhotoListResult,
   ProductionBoard,
@@ -148,6 +149,8 @@ export const api = {
     ),
   listPhotos: (params: Params) => request<PhotoListResult>(`/photos/api/photos?${qs(params)}`),
   getPhoto: (id: string) => request<PhotoDetail>(`/photos/api/photos/${id}`),
+  exposure: (id: string, ev: number) =>
+    request<ExposureReport>(`/photos/api/photos/${id}/exposure?previews=true&ev=${ev}`),
   caption: (id: string) => post<PhotoDetail>(`/photos/api/photos/${id}/caption`),
   setPhotoCaption: (id: string, caption: string) =>
     request<PhotoDetail>(`/photos/api/photos/${encodeURIComponent(id)}/caption`, {

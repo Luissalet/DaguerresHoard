@@ -135,6 +135,22 @@ Los agentes pueden añadir carpetas y álbumes a la biblioteca. Desde la interfa
 
 **Asistente flotante.** El lanzador compartido de Hoard Link abre el panel de Faustus. En Fotos, el panel puede recibir contexto de la foto, el álbum, el vídeo o el formulario compatible que tengas abierto, incluidos los cambios sin guardar. Las vistas compatibles se actualizan en el sitio tras cada turno y conservan los campos que hayas editado.
 
+## Comprobar exposición
+
+Abre una foto JPEG, PNG o WebP de la biblioteca y pulsa **Comprobar exposición**.
+Mueve el control entre −2 y +2 EV y pulsa **Comparar**. Los dos histogramas RGB
+comparten escala logarítmica. **Ver recortes** marca en cian las zonas con
+canales a 0, en rojo las que llegan a 255 y en magenta las que presentan ambos
+extremos. Las tablas cuentan los píxeles visibles a resolución completa.
+**Descargar PNG** comprueba la huella del archivo de partida y vuelve a abrir
+la copia para verificar los píxeles, la transparencia y el histograma. El
+original y la receta de retoque se conservan intactos.
+
+La prueba parte de una foto ya revelada, orientada en sRGB de 8 bits, y ajusta
+la exposición en luz lineal. No recupera datos del sensor ni aplica otros
+ajustes de la receta. Admite imágenes fijas de hasta 32 MP y 96 MiB. El PNG
+se entrega sin los metadatos de origen.
+
 ## Valoraciones, recetas de retoque y archivos .xmp
 
 Daguerre guarda las ediciones en su base de datos y conserva intacto el archivo de la foto. Usa el visor (**Valoración y retoque**), `PUT /photos/api/photos/{photo_id}/edits` o `photos_set_edits`.

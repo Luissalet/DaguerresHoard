@@ -99,6 +99,15 @@ Para encontrar un tablero existente, usa photos_production_list y pasa q con par
 
 Para archivar en Kafka un PDF con una página por foto, usa `visual_selection_file_pdf(photo_ids, title)`. Conserva el orden y comprueba si hubo fotos omitidas.
 
+## Check exposure before export
+
+Use `photos_exposure(photo_id, ev, verify=true)` to compare a rendered still
+with a −2 to +2 EV adjustment and check a lossless PNG copy. Report the change
+in `high.any` and `low.any` among visible pixels. Channel endpoints alone do
+not show what a sensor recorded. Only use `previews=true` when you can see
+images. The third image marks areas reaching 0 in cyan, 255 in red and both
+in magenta. Use `download_url` for the separate copy.
+
 ## Ratings, keywords and retouch recipes
 
 En `photos_search`, usa `rating="4"` para cuatro estrellas o más, `rating="unrated"` para fotos sin estrellas y `rating="rejected"` para descartes.
