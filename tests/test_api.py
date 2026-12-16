@@ -1060,8 +1060,10 @@ def test_production_from_stills_keeps_the_media_reference_separate_from_photo_by
     assert sent["source"] == source_ref
     assert sent["image"]["sha256"] == shot["source"]["revision"]
     assert library._production_payload("vitruvius", review, {**settings, "design_project": source_ref})["origins"] == [source_ref]
+    library.update_production_shot(created["id"], shot["key"], caption="The written line")
     changed = library.update_production_shot(created["id"], shot["key"], photo_id=other_id)
     assert "frame_origin" not in changed["shots"][0]
+    assert changed["shots"][0]["caption"] == "The written line"
 
 
 def test_production_remove_shots_keeps_their_history_and_new_additions(client, tmp_path):

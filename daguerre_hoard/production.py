@@ -376,7 +376,8 @@ class ProductionMixin:
             if replacement and replacement["source"] != shot["source"]:
                 shot.pop("frame_origin", None)
                 shot.pop("framing", None)
-            shot.update(replacement)
+            # The caption belongs to the shot: a new photo only brings its own when the shot had none.
+            shot.update({**replacement, "caption": shot.get("caption") or replacement.get("caption", "")} if replacement else {})
             if caption is not None:
                 shot["caption"] = caption.strip()
             if duration_ms is not None:
