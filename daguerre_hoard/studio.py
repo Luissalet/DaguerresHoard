@@ -500,7 +500,9 @@ class Studio:
             return await self.copilot(scope,receive,send)
         if path=='/api/health':
             return await self.json(send,{'service':'daguerres-hoard','name':"Daguerre's Hoard",'status':'ok','demo':self.demo,
-                'modules':[m.status() for m in self.modules.values()]})
+                'modules':[m.status() for m in self.modules.values()],
+                # An active module was turned on by hand and would come back off: the app stays loaded meanwhile.
+                **({'busy':True} if any(m.phase!='off' for m in self.modules.values()) else {})})
         if path in ('/api/agent/tools','/api/studio/catalog'):
             return await self.json(send,{'app':'daguerre','tools':sum(self.catalogs.values(),[])})
         if path.startswith('/api/family/things') or path=='/api/family/material' or path.startswith('/api/family/proposals'):

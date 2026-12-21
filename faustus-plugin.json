@@ -83,6 +83,7 @@
     "optional_env": []
   },
   "x-family": {
+    "hosted": true,
     "handoffs": [
       {
         "v": 1,
