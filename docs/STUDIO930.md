@@ -81,23 +81,7 @@ model load or QA conversation is used. Unavailable, stale and truncated response
 errors. Effective service deployment and live inference remain external acceptance
 requirements; inert transport tests are not a live-model certification.
 
-Current evidence is recorded under `tasks/`: cold discovery, lifecycle, exact global
-pins, reference matching and causal cancellation/drain checks. Initial full photo suite:
-250 pass, five contract failures, ten skips, one model deselection in120.24s while native
-Rust builds ran. Follow-up contract verification passed31 tests; the final general suite
-passed258 with13 skips and one model deselection in115.33s. Both results are preserved.
-The vector CLI and editor were built from this checkout; six actual headless checks pass
-against its production `native/bin`, including full schema/command parity, historical
-copy/edit/undo/redo/reopen, SVG/PNG/PDF exports and real photo/vector/photo transfer.
-Real owner stdio MCP also passes that complete transfer, reopen, OFF and retained PNG
-Range206 download. No native editor window was opened. Layers/Develop release builds
-and all30 original optional photo/compositor checks now pass, including actual Develop
-exposure/export and original-byte preservation. Explicit metadata discovery of owned
-production binaries matches all18 Layers and243 Develop schemas. The final general
-suite passes265 with15 skips and one model deselection in92.10s; real-factory regressions
-verify failed close retry and retained resources. Browser behaviour, GUI save dialogues
-and real data continuity are not established by these CPU tests. The migration
-inventory is `MIGRATION930.json`; it records expectations rather than a migration receipt.
+The migration inventory is `MIGRATION930.json`.
 
 ## Installed Windows package
 

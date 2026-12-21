@@ -27,3 +27,14 @@ test-results/
 .playwright-mcp/
 .hoard-integration.json
 .impeccable/
+
+# Local notes, run output and databases: never published
+OBJETIVOS.md
+PENDIENTES.md
+/logs/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+/tasks/

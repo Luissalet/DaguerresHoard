@@ -150,9 +150,3 @@ Vector receives a native document containing the retained image; Layers receives
 - **Don't** present raster copies as semantic diagram reconstruction.
 - **Don't** fetch the origin or activate a destination as a side effect of importing or inspecting a capture.
 - **Don't** turn the scoped finish verdict into certification of every inherited surface or native editor.
-
-### Evidence and scope
-
-The finish review at `D:/LocalAI/research-inbox/expansiones-fusiones-20261020/daguerre1061-finish.txt` returns `ship` for the added flow. Documentation inspected all eight supplied captures under its `qa1061/` directory: four figure/theme/width views, two inspector views and two native-result project views. They show synthetic test projects and the same retained test image; they are QA evidence, not new shipping raster assets.
-
-The author's `cold-results.json` and `cold-native.json` report exact complete-source/PNG retention, atomic invalid import, both modules off, source download, keyboard inspection, draft preservation, deduplication, reopening, no browser errors and no page overflow across both widths and themes. `native-target-results.json` reports exact source and pixels through both native copies and reopening; `native-ui-result.json` reports two browser copy actions, no errors/overflow and modules off at completion. These receipts were read for this record; the documenter did not repeat their tests or start applications. Full-suite validation and integration belong to the task owner.
