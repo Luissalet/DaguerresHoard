@@ -70,9 +70,10 @@ def test_open_patterns_are_valid_for_the_hub(tmp_path):
     assert [entry["uri"] for entry in declared] == ["hoard://daguerre/photo/{id}", "hoard://daguerre/album/{id}",
                                                    "hoard://daguerre/board/{id}", "hoard://daguerre/board/{id}",
                                                    "hoard://daguerre/board-revision/{id}-{revision}",
-                                                   "hoard://daguerre/board/{id}", "hoard://daguerre/place/{id}"]
+                                                   "hoard://daguerre/board/{id}", "hoard://daguerre/place/{id}",
+                                                   "hoard://daguerre/video/{id}"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 7
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 8
 
 
 def test_each_uri_opens_the_page_that_shows_it(tmp_path):
