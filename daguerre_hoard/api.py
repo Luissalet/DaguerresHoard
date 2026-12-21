@@ -317,6 +317,16 @@ class DescribeBody(BaseModel):
     caption: bool = False
 
 
+class ProductionTitleBody(BaseModel):
+    title: str
+
+
+class ProductionVideoBody(BaseModel):
+    revision: str | None = None
+    captions: bool = True
+    format: str = "16:9"
+
+
 class ExportBody(BaseModel):
     ids: list[str]
     title: str = "Photo selection"
@@ -880,6 +890,34 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
     def publish_production_revision(board_id: str, revision: str | None = None):
         return run(lambda: lib.publish_production_revision(board_id, revision))
 
+    @app.patch("/api/production/{board_id}")
+    def rename_production_board(board_id: str, body: ProductionTitleBody):
+        return run(lambda: lib.rename_production_board(board_id, body.title))
+
+    @app.post("/api/production/{board_id}/video")
+    def production_video(board_id: str, body: ProductionVideoBody):
+        return run(lambda: lib.production_video(board_id, body.revision, captions=body.captions, format=body.format))
+
+    @app.get("/api/photos/{photo_id}/palette")
+    def photo_palette(photo_id: str, colors: int = 6):
+        return run(lambda: lib.photo_palette(photo_id, colors))
+
+    @app.post("/api/photos/import")
+    async def import_photo(request: Request, name: str, album_id: str | None = None, board_id: str | None = None,
+                           source_uri: str = "", source_revision: str = ""):
+        """One file dropped on the page: its bytes are the body."""
+        from tempfile import TemporaryDirectory
+
+        from starlette.concurrency import run_in_threadpool
+
+        with TemporaryDirectory(prefix="drop-", dir=settings.data_dir) as folder:
+            path = Path(folder) / (Path(name.replace("\\", "/")).name or "image")
+            with path.open("wb") as out:
+                async for chunk in request.stream():
+                    out.write(chunk)
+            return await run_in_threadpool(run, lambda: lib.import_files(
+                [str(path)], album_id=album_id, board_id=board_id, source_uri=source_uri, source_revision=source_revision, created_by="user"))
+
     @app.get("/api/production/{board_id}/compare")
     def compare_production_versions(board_id: str, revision: str, against: str | None = None):
         return run(lambda: lib.compare_production_versions(board_id, revision, against))
@@ -1135,7 +1173,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.get("/api/exports/{export_id}/{filename}")
     def export_file(export_id: str, filename: str):
-        if not ID_RE.fullmatch(export_id) or filename not in {"gallery.html", "manifest.json", "contact-sheet.jpg", "clip.mp4", "board.zip"}:
+        if not ID_RE.fullmatch(export_id) or filename not in {"gallery.html", "manifest.json", "contact-sheet.jpg", "clip.mp4", "board.zip", "montage.mp4"}:
             raise ApiError(404, "not_found", "Export file not found")
         folder = (settings.data_dir / "exports").resolve()
         path = (folder / export_id / filename).resolve()

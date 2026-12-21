@@ -38,6 +38,7 @@ from .formats import HEIF_AVAILABLE
 from .geocode import GEOCODER_VERSION, ReverseGeocoder, download_geonames
 from .hashing import content_hash
 from .hoard_link import BackendError, Unavailable
+from .imports import ImportsMixin
 from .jobs import JobHandle, JobManager
 from .production import ProductionMixin
 from .production_delivery import StillDeliveryMixin
@@ -198,7 +199,7 @@ class _Prepared:
     error: str | None = None
 
 
-class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, ProductionSendMixin):
+class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, ProductionSendMixin, ImportsMixin):
     def __init__(self, settings: Settings, conn: sqlite3.Connection | None = None, embedder: Embedder | None = None,
                  *, automatic: bool = True):
         settings.ensure_dirs()
@@ -296,6 +297,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
             marks = ",".join("?" * len(chunk))
             c.execute(f"DELETE FROM album_photos WHERE photo_id IN ({marks})", chunk)
             c.execute(f"DELETE FROM photo_edits WHERE photo_id IN ({marks})", chunk)
+            c.execute(f"DELETE FROM photo_origins WHERE photo_id IN ({marks})", chunk)
             c.execute(
                 f"DELETE FROM photos_fts WHERE rowid IN (SELECT rowid FROM photos WHERE id IN ({marks}))", chunk
             )
@@ -364,7 +366,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
             managed_root = self.settings.data_dir.resolve()
             resolved_root = root_path.resolve()
             own_results = (
-                resolved_root in {managed_root / "document-pages", managed_root / "received-stills"}
+                resolved_root in {managed_root / "document-pages", managed_root / "received-stills", managed_root / "imports"}
                 or (resolved_root.is_relative_to(managed_root / "studio-artifacts") and root_path.name == "photo-results")
             )
             for path in walk_images(root_path, json.loads(root["excluded_globs"]), skip_dirs=self._skip_dirs,
@@ -1356,6 +1358,9 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
             edits = self.edits_summary(row)
             if edits:
                 out["edits"] = edits
+            origin = self.photo_origin(row["id"])
+            if origin:
+                out["origin"] = origin
         return out
 
     def set_photo_caption(self, photo_id: str, text: str) -> dict:

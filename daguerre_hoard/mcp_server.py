@@ -15,6 +15,7 @@ import base64
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
@@ -105,10 +106,25 @@ mcp = FastMCP(
 )
 
 
+_SESSION = os.environ.get("HOARD_AGENT_SESSION", "").strip() or uuid.uuid4().hex
+
+
+def _headers() -> dict:
+    """The token, and who is calling: proposal_open keeps the writes of this session apart until the person decides."""
+    out = {"X-Agent-Session": _SESSION}
+    for name, header in (("HOARD_AGENT_ID", "X-Agent-Id"), ("HOARD_AGENT_MODE", "X-Hoard-Mode"), ("HOARD_PROPOSAL", "X-Hoard-Proposal")):
+        value = "".join(c for c in os.environ.get(name, "") if " " <= c <= "~").strip()[:80]
+        if value:
+            out[header] = value
+    token = _token()
+    if token:
+        out["Authorization"] = f"Bearer {token}"
+    return out
+
+
 def _call(tool: str, payload: dict) -> dict:
     try:
-        token = _token()
-        resp = _client.post(f"/api/agent/{tool}", json=payload, headers={"Authorization": f"Bearer {token}"} if token else {})
+        resp = _client.post(f"/api/agent/{tool}", json=payload, headers=_headers())
     except httpx.TimeoutException as exc:
         raise ToolError(
             f"daguerre_timeout: {APP_NAME} did not answer {tool} in time (a large scan or model "
@@ -1105,7 +1121,7 @@ def _install_visual_catalog():
         try:
             async with httpx.AsyncClient(base_url=APP_URL,timeout=600,trust_env=False) as client:
                 response=await client.post('/api/agent/call',json={'name':name,'arguments':arguments},
-                    headers={'Authorization':'Bearer '+_token()})
+                    headers=_headers())
             if response.status_code>=500:
                 raise ToolError('outcome_unknown: native operation may have completed. Inspect saved state before retrying.')
             if response.status_code>=400: raise ToolError(response.text)

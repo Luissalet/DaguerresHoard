@@ -126,6 +126,13 @@ CREATE TABLE IF NOT EXISTS production_board_versions (
     PRIMARY KEY (board_id, revision)
 );
 
+CREATE TABLE IF NOT EXISTS photo_origins (
+    photo_id TEXT PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+    uri TEXT NOT NULL DEFAULT '',
+    revision TEXT NOT NULL DEFAULT '',
+    arrived_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS production_sends (
     board_id TEXT NOT NULL REFERENCES production_boards(id),
     request_id TEXT PRIMARY KEY,
@@ -203,6 +210,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     album_photo_cols = {r["name"] for r in conn.execute("PRAGMA table_info(album_photos)")}
     if "position" not in album_photo_cols:
         conn.execute("ALTER TABLE album_photos ADD COLUMN position INTEGER")
+    board_cols = {r["name"] for r in conn.execute("PRAGMA table_info(production_boards)")}
+    if "updated_at" not in board_cols:
+        conn.execute("ALTER TABLE production_boards ADD COLUMN updated_at TEXT")
     send_cols = {r["name"] for r in conn.execute("PRAGMA table_info(production_sends)")}
     if "settings" not in send_cols:
         conn.execute("ALTER TABLE production_sends ADD COLUMN settings TEXT")

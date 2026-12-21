@@ -238,7 +238,9 @@ class ProductionMixin:
             "INSERT OR IGNORE INTO production_board_versions(board_id, revision, shots) VALUES (?, ?, ?)",
             (board_id, revision, json.dumps(shots, ensure_ascii=False)),
         )
-        conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (revision, board_id))
+        from .library import _now
+
+        conn.execute("UPDATE production_boards SET revision = ?, updated_at = ? WHERE id = ?", (revision, _now(), board_id))
         return revision
 
     def _capture_production_shots(self, photo_ids: list[str], album_id: str | None = None) -> list[dict]:
@@ -340,7 +342,9 @@ class ProductionMixin:
     def restore_production_revision(self, board_id: str, revision: str) -> dict:
         saved = self.get_production_board(board_id, revision)
         with self.conn as conn:
-            conn.execute("UPDATE production_boards SET revision = ? WHERE id = ?", (saved["revision"], board_id))
+            from .library import _now
+
+            conn.execute("UPDATE production_boards SET revision = ?, updated_at = ? WHERE id = ?", (saved["revision"], _now(), board_id))
         return saved
 
     def restore_production_shot(self, board_id: str, key: str, revision: str) -> dict:

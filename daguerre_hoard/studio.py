@@ -11,6 +11,7 @@ from .studio_lifecycle import Module
 from .studio_projects import Projects
 from .studio_response import NativeResponse
 
+from .hoard_link.fam_proposals import COMMON_TOOLS
 from .resources import ROOT
 VECTOR = Path(__file__).with_name('studio_native')/'durer'
 
@@ -79,6 +80,23 @@ TOOLS = [
         {'album_id': {'type': 'string'}}, ['album_id'], read=True),
     tool('visual_album_publish', 'Publish an existing album title and address to central memory. Returns whether saved or queued. Keywords: share album, central memory, publicar álbum, memoria central',
         {'album_id': {'type': 'string'}}, ['album_id']),
+    tool('photo_import', 'Add pictures or videos made somewhere else to the photo library, from their local paths. Copies each file, indexes it and returns photo_id and uri; a picture that is already there is used as it is. Can put them in an album (album_id, or album = its name) or at the end of a production board (board_id). Give source_uri when they come from another app. Keywords: import image, add picture, traer imagen, añadir foto a la biblioteca',
+        {'path': {'type': 'string', 'description': 'Absolute path of one file.'}, 'paths': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 200},
+         'title': {'type': 'string', 'description': 'Name for the copy; the file name by default.'}, 'caption': {'type': 'string'},
+         'keywords': {'type': 'array', 'items': {'type': 'string'}}, 'album_id': {'type': 'string'}, 'album': {'type': 'string'}, 'board_id': {'type': 'string'},
+         'source_uri': {'type': 'string', 'description': 'hoard:// address of what it was made from.'}, 'source_revision': {'type': 'string'}}),
+    tool('photo_palette', 'The main colours of a photo with their share, names in Spanish and English, and as a style/json palette. Keywords: palette, main colours, paleta, colores de una foto',
+        {'photo_id': {'type': 'string'}, 'colors': {'type': 'integer', 'minimum': 2, 'maximum': 16, 'default': 6}}, ['photo_id'], read=True),
+    tool('board_video', 'Turn a production board into an MP4: every shot for its own time, with its framing and its caption. Returns the path. Keywords: animatic, montage video, vídeo del montaje, storyboard',
+        {'board_id': {'type': 'string'}, 'revision': {'type': 'string'}, 'captions': {'type': 'boolean', 'default': True},
+         'format': {'type': 'string', 'enum': ['16:9', '9:16', '1:1', '4:5'], 'default': '16:9'}}, ['board_id']),
+    tool('board_rename', 'Change the title of a production board. Keywords: rename board, cambiar título del tablero',
+        {'board_id': {'type': 'string'}, 'title': {'type': 'string'}}, ['board_id', 'title']),
+    tool('board_from_album', 'Make a production board with every photo of an album, in its order. Keywords: storyboard from album, tablero desde un álbum',
+        {'album_id': {'type': 'string'}, 'title': {'type': 'string'}}, ['album_id']),
+    *(dict(name=name, description=text.replace('{kinds}', 'hoard://daguerre/photo/<id>, hoard://daguerre/album/<id> or hoard://daguerre/board/<id>'), inputSchema=schema,
+        annotations={'readOnlyHint': read, 'destructiveHint': False, 'openWorldHint': False}, **{'x-common': 'proposals'})
+      for name, (text, read, schema) in COMMON_TOOLS.items()),
     tool('visual_demo_prepare','Explicitly generate and scan synthetic demo photos only in a --demo instance.'),
 ]
 
@@ -97,14 +115,80 @@ class Studio:
         self.tools = {t['name']:group for group,tools in self.catalogs.items() for t in tools}
         if len(self.tools) != sum(map(len,self.catalogs.values())):
             raise ValueError('Visual native tool names collide.')
+        self.annotations = {t['name']:t.get('annotations') or {} for tools in self.catalogs.values() for t in tools}
         self.modules = {name:Module(name,factory,self.root,port,demo)
             for name,factory in (factories or {'photos':photos,'vector':vector}).items()}
         self.projects = Projects(self.root)
         self.copilot=None
+        self.family=None
+        self._proposals=None
+        self.loop=None
 
     def token(self):
         from .hoard_link.tokens import read_or_create_token
         return read_or_create_token(self.root/'mcp-token')
+
+    # ---- the family: materials and proposals -----------------------------------------------------------------------
+    @property
+    def proposals(self):
+        if self._proposals is None:
+            from types import SimpleNamespace
+            from .family_proposals import create
+            tools={t['name']:SimpleNamespace(name=t['name'],description=t['description']) for group in ('photos','host') for t in self.catalogs[group]}
+            self._proposals=create(self.root,self.library,self.invoke,tools)
+        return self._proposals
+
+    def library(self):
+        app=self.modules['photos'].app
+        if app is None: raise ValueError('photos is OFF. Enable it explicitly in Modules.')
+        return app.state.library
+
+    def invoke(self,name,args):
+        """Run one tool from a worker thread, as an agent call that is not kept apart."""
+        async def run():
+            parts,status=[],[200]
+            async def receive(): return {'type':'http.request','body':json.dumps({'name':name,'arguments':{**args,'_mode':'apply'}}).encode()}
+            async def send(message):
+                if message['type']=='http.response.start': status[0]=message['status']
+                else: parts.append(message.get('body',b''))
+            await self.http({'type':'http','method':'POST','path':'/api/agent/call','query_string':b'','scheme':'http','asgi':{'version':'3.0'},'http_version':'1.1',
+                'client':('127.0.0.1',0),'server':('127.0.0.1',self.port),
+                'headers':[(b'host',f'127.0.0.1:{self.port}'.encode()),(b'content-type',b'application/json'),(b'authorization',b'Bearer '+self.token().encode())]},receive,send)
+            answer=json.loads(b''.join(parts) or b'{}')
+            if status[0]>=400:
+                from .hoard_link.agentkit import AppError
+                raise AppError('invalid_arguments' if status[0]<500 else 'failed',str(answer.get('message') or answer.get('error') or 'The call failed.'))
+            return answer
+        return asyncio.run_coroutine_threadsafe(run(),self.loop).result(600)
+
+    def family_app(self):
+        if self.family is None:
+            from fastapi import FastAPI
+            from .hoard_link import fam_proposals
+            from .family_materials import install
+            app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+            install(app,self.root)
+            fam_proposals.install_fastapi(app,self.proposals)
+            self.family=app
+        return self.family
+
+    async def propose(self,name,args,body,headers,write):
+        """The answer to a call that belongs to a proposal, or None to run it as always."""
+        from .hoard_link.agent_journal import clean_identity
+        head=lambda key: headers.get(key,b'').decode('latin-1')
+        agent=clean_identity(head(b'x-agent-id')) or clean_identity(body.get('agent')) or clean_identity(body.get('caller'))
+        session=clean_identity(head(b'x-agent-session'),120) or clean_identity(body.get('session'),120)
+        if name in COMMON_TOOLS:
+            await self.modules['photos'].wake()
+            return await asyncio.to_thread(self.proposals.call_tool,name,args,agent=agent,session=session)
+        mode=args.get('_mode') or body.get('mode') or head(b'x-hoard-mode')
+        wanted=clean_identity(args.pop('_proposal','') or body.get('proposal') or head(b'x-hoard-proposal'))
+        args.pop('_mode',None)
+        if not write or mode in ('apply','direct') or not (mode=='propose' or wanted or (session and (self.root/'proposals.db').is_file())): return None
+        await self.modules['photos'].wake()
+        reason=str(body.get('reason') or args.pop('reason','') or '').strip()[:300]
+        apart=await asyncio.to_thread(self.proposals.plan,name,args,write=write,agent=agent,session=session,mode=str(mode or ''),proposal=wanted,reason=reason)
+        return None if apart is None else await asyncio.to_thread(apart)
 
     async def close(self):
         from .cancellation import join_tasks
@@ -112,6 +196,7 @@ class Studio:
         results=await join_tasks(tasks)
         for result in results:
             if isinstance(result,BaseException): raise result
+        if self._proposals is not None: await asyncio.to_thread(self._proposals.close)
 
     async def __call__(self,scope,receive,send):
         if scope['type']=='lifespan':
@@ -125,8 +210,12 @@ class Studio:
                     await send({'type':'lifespan.shutdown.complete'})
                     return
         if scope['type']=='http':
+            from .hoard_link.agentkit import AppError
+            self.loop=asyncio.get_running_loop()
             try:
                 await self.http(scope,receive,send)
+            except AppError as error:
+                await self.json(send,{'ok':False,**error.to_dict(),'message':str(error)},error.status)
             except (ValueError,FileNotFoundError) as error:
                 await self.json(send,{'error':'unavailable','message':str(error)},409)
 
@@ -143,6 +232,14 @@ class Studio:
     async def json(send,value,status=200):
         await send({'type':'http.response.start','status':status,'headers':[(b'content-type',b'application/json; charset=utf-8')]})
         await send({'type':'http.response.body','body':json.dumps(value,ensure_ascii=False).encode()})
+
+    # Tools that need no module, or that manage them.
+    COLD = {'visual_modules','visual_module_set','visual_projects','visual_project_create','visual_project_figure'}
+
+    async def wake_for(self,name,group):
+        """A tool starts what it needs; a module stopped by hand stays stopped and the tool says so."""
+        if group=='vector' or name in ('visual_project_photo','visual_project_export'): await self.modules['vector'].wake()
+        if group=='photos' or (group=='host' and name not in self.COLD): await self.modules['photos'].wake()
 
     async def control(self,name,args):
         if name=='visual_modules': return {'modules':[m.status() for m in self.modules.values()]}
@@ -166,6 +263,20 @@ class Studio:
             if action=='vector': return await self.modules['vector'].work(self.figure_vector,args)
             if action=='layers': return await self.modules['photos'].work(self.figure_layers,args)
             raise ValueError('Figure action must be import, get, vector or layers.')
+        if name in ('photo_import','photo_palette','board_video','board_rename','board_from_album'):
+            from .library import NotFoundError, ValidationError
+            def made():
+                lib=self.library()
+                if name=='photo_import':
+                    paths=[*([args['path']] if args.get('path') else []),*(args.get('paths') or [])]
+                    return lib.import_files(paths,**{k:args[k] for k in ('title','caption','keywords','album_id','album','board_id','source_uri','source_revision') if args.get(k)})
+                if name=='photo_palette': return lib.photo_palette(args['photo_id'],args.get('colors',6))
+                if name=='board_video': return lib.production_video(args['board_id'],args.get('revision'),captions=args.get('captions',True),format=args.get('format','16:9'))
+                if name=='board_rename': return lib.rename_production_board(args['board_id'],args['title'])
+                album=lib.get_album(args['album_id'])
+                return lib.create_production_board(args.get('title') or album['name'],[p['id'] for p in album['photos']],album['id'])
+            try: return await self.modules['photos'].work(made)
+            except (NotFoundError,ValidationError) as error: raise ValueError(str(error)) from None
         if name == 'visual_selection_file_pdf':
             module = self.modules['photos']
             return await module.work(lambda: module.app.state.library.file_selection_pdf(args['photo_ids'], args.get('title', '')))
@@ -392,6 +503,11 @@ class Studio:
                 'modules':[m.status() for m in self.modules.values()]})
         if path in ('/api/agent/tools','/api/studio/catalog'):
             return await self.json(send,{'app':'daguerre','tools':sum(self.catalogs.values(),[])})
+        if path.startswith('/api/family/things') or path=='/api/family/material' or path.startswith('/api/family/proposals'):
+            if path.startswith('/api/family/proposals') and not path.endswith('.js') and '/blob/' not in path and (method=='POST' or (self.root/'proposals.db').is_file()):
+                await self.modules['photos'].wake()
+                if self.modules['photos'].phase!='on': raise ValueError('photos is OFF. Enable it explicitly in Modules.')
+            return await self.family_app()(dict(scope,root_path=''),receive,send)
         if path=='/api/studio/modules': return await self.json(send,await self.control('visual_modules',{}))
         if path=='/api/studio/demo' and method=='POST': return await self.json(send,await self.control('visual_demo_prepare',{}))
         if path=='/api/studio/objects':
@@ -442,12 +558,17 @@ class Studio:
             if name=='call': name,args=body.get('name') or body.get('tool'),body.get('arguments') or {}
             else: args=body
             module=self.tools.get(name)
+            from .hoard_link.tokens import check_bearer
+            headers=dict(scope.get('headers',[]))
+            token_path=self.root/'mcp-token'
+            token=token_path.read_text(encoding='utf-8').strip() if token_path.is_file() else ''
+            allowed=check_bearer(headers.get(b'authorization',b'').decode(),token)
+            if module and allowed and isinstance(args,dict):
+                apart=await self.propose(name,args,body,headers,not self.annotations[name].get('readOnlyHint'))
+                if apart is not None: return await self.json(send,apart)
+                await self.wake_for(name,module)
             if module in ('host','vector'):
-                from .hoard_link.tokens import check_bearer
-                headers=dict(scope.get('headers',[]))
-                token_path=self.root/'mcp-token'
-                token=token_path.read_text(encoding='utf-8').strip() if token_path.is_file() else ''
-                if not check_bearer(headers.get(b'authorization',b'').decode(),token):
+                if not allowed:
                     return await self.json(send,{'error':'unauthorized'},401)
                 if module=='host': return await self.json(send,await self.control(name,args))
                 def invoke():
@@ -468,6 +589,7 @@ class Studio:
         for module in self.modules:
             prefix='/'+module
             if path==prefix or path.startswith(prefix+'/'):
+                if path in (prefix,prefix+'/'): await self.modules[module].wake()
                 if path in (prefix,prefix+'/') and self.modules[module].phase=='off':
                     from starlette.responses import HTMLResponse
                     html=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daguerre · {module}</title><link rel="stylesheet" href="/studio-assets/studio.css"><script src="/studio-assets/off.js" defer></script></head><body class="studio-home" data-module="{module}"><main><h1>{module.title()}</h1><p id="message">This module is OFF.</p><button id="activate">Activate</button> <a href="/">Projects / Proyectos</a><p id="error" role="alert"></p></main></body></html>'''

@@ -25,6 +25,12 @@ class Module:
         self.requests = {}
         self.transition = None
         self.context_failed = False
+        self.held = False  # stopped by hand: stays off until somebody starts it again
+
+    async def wake(self):
+        """Start on first use. A module that was stopped by hand stays stopped."""
+        if self.phase == 'off' and not self.held:
+            await self.set(True)
 
     def status(self):
         return dict(id=self.name, enabled=self.phase == 'on', phase=self.phase, automatic=self.automatic,
@@ -35,6 +41,7 @@ class Module:
         async with self.lock:
             task = asyncio.create_task(self._set(enabled, automatic))
             self.transition = task
+            self.held = not enabled
             try:
                 return await asyncio.shield(task)
             except asyncio.CancelledError:

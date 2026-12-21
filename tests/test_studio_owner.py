@@ -44,6 +44,7 @@ async def test_http_catalogue_and_off_project_reads_are_cold(tmp_path):
         project=(await client.post('/api/studio/projects',json={'title':'Native cut'})).json()
         assert (await client.get('/api/studio/projects/'+project['id'])).json()['objects']==[]
         assert all(not m['enabled'] for m in (await client.get('/api/studio/modules')).json()['modules'])
+        app.studio.modules['vector'].held=True  # stopped by hand: opening its page does not start it
         off=await client.get('/vector/?project=retained')
         assert 'off.js' in off.text
         assert app.studio.modules['vector'].phase=='off'

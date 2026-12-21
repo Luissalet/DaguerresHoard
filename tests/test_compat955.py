@@ -215,6 +215,7 @@ def test_real_owner_factory_keeps_native_modules_off(tmp_path, monkeypatch):
         factory = importlib.import_module(PACKAGE + '.studio').create_app
         app = factory(profile, port=64852, factories={name: forbidden for name in compat.MODULES})
         modules = app.studio.modules
+        for module in modules.values(): module.held = True  # Stopped by hand: a tool call does not start it.
     else:
         path = '.consolidation.host' if compat.OWNER == 'coase' else '.software.host'
         app = importlib.import_module(PACKAGE + path).create_app()
