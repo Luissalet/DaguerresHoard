@@ -89,16 +89,23 @@ Or double-click **`Iniciar Daguerre.cmd`** to start and **`Detener Daguerre.cmd`
 Linux / macOS:
 
 ```bash
+git clone https://github.com/Luissalet/DaguerresHoard.git
+cd DaguerresHoard
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lock.txt
 .venv/bin/python -m pip install -e . --no-deps
 .venv/bin/python scripts/build_studio_assets.py
-.venv/bin/python scripts/build_engines.py
-.venv/bin/python daguerre_hoard/studio_native/durer/scripts/build_engine.py
 .venv/bin/python -m daguerre_hoard --demo --no-browser
 ```
 
-Open <http://127.0.0.1:8814>. For the demo, choose **Prepare the demo** in the menu of Projects. Add your own folders and optional exclusion patterns under Photos → Settings in the regular profile.
+Open <http://127.0.0.1:8814>. Layers, Develop and the vector engine need two more commands, with the [native toolchain](docs/STUDIO930.md#build-and-launch-from-source) installed. Everything else works without them:
+
+```bash
+.venv/bin/python scripts/build_engines.py
+.venv/bin/python daguerre_hoard/studio_native/durer/scripts/build_engine.py
+```
+
+For the demo, choose **Prepare the demo** in the menu of Projects. Add your own folders and optional exclusion patterns under Photos → Settings in the regular profile.
 
 The app accepts `--port`, `--data-dir`, `--demo` and `--no-browser`. The profile holds the database, thumbnails, vectors, model cache and app logs. Its location is chosen in this order: `--data-dir`, `DAGUERRE_DATA_DIR`, then `data/` or `data-demo/` in a source checkout. The [Windows package](docs/STUDIO930.md#installed-windows-package) uses a separate profile by default.
 

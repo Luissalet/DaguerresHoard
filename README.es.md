@@ -88,16 +88,23 @@ O haz doble clic en **`Iniciar Daguerre.cmd`** para arrancar y **`Detener Daguer
 Linux / macOS:
 
 ```bash
+git clone https://github.com/Luissalet/DaguerresHoard.git
+cd DaguerresHoard
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lock.txt
 .venv/bin/python -m pip install -e . --no-deps
 .venv/bin/python scripts/build_studio_assets.py
-.venv/bin/python scripts/build_engines.py
-.venv/bin/python daguerre_hoard/studio_native/durer/scripts/build_engine.py
 .venv/bin/python -m daguerre_hoard --demo --no-browser
 ```
 
-Abre <http://127.0.0.1:8814>. Para la demostración, elige **Preparar la demo** en el menú de Proyectos. Añade tus carpetas y, si quieres, patrones de exclusión desde Fotos → Ajustes en el perfil habitual.
+Abre <http://127.0.0.1:8814>. Capas, Revelado y el motor vectorial necesitan dos órdenes más, con las [herramientas de compilación nativa](docs/STUDIO930.md#build-and-launch-from-source) instaladas. Lo demás funciona sin ellas:
+
+```bash
+.venv/bin/python scripts/build_engines.py
+.venv/bin/python daguerre_hoard/studio_native/durer/scripts/build_engine.py
+```
+
+Para la demostración, elige **Preparar la demo** en el menú de Proyectos. Añade tus carpetas y, si quieres, patrones de exclusión desde Fotos → Ajustes en el perfil habitual.
 
 La aplicación admite `--port`, `--data-dir`, `--demo` y `--no-browser`. El perfil contiene la base de datos, miniaturas, vectores, caché del modelo y registros de la aplicación. La ubicación se elige por este orden: `--data-dir`, `DAGUERRE_DATA_DIR` y, si ejecutas desde el código, `data/` o `data-demo/`. El [paquete de Windows](docs/STUDIO930.md#installed-windows-package) usa un perfil separado por defecto.
 
