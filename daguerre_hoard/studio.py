@@ -512,7 +512,8 @@ class Studio:
         # This dispatcher strips the owner prefix itself. Native middleware and
         # nested StaticFiles mounts must see an ordinary application scope;
         # response/runtime URL adapters add the public prefix exactly once.
-        child=dict(scope,path=path,raw_path=path.encode(),root_path='')
+        child=dict(scope,path=path,raw_path=path.encode(),root_path='',
+            headers=[(k,v) for k,v in scope.get('headers',[]) if k!=b'accept-encoding'])      # plain, so it can be read here; the studio compresses
         child['asgi']={**scope.get('asgi',{}),'spec_version':'2.3'}
         # Exported galleries and manifests are portable artifacts, not editor
         # pages. Keep their original bytes and embedded resources intact.
@@ -646,13 +647,14 @@ class Studio:
 
 
 def create_app(root,**kwargs):
+    from .hoard_link.fast import Shrink
     from .hoard_link.guard import GuardMiddleware,parse_allowed_hosts
     from .hoard_link.tokens import read_token
     import os
     studio=Studio(root,**kwargs)
     from .compat_mcp import install
     compat=install(studio,token_reader=lambda:read_token(studio.root/'mcp-token'))
-    app=GuardMiddleware(compat,port_getter=lambda:studio.port,strict_ports=True,
+    app=GuardMiddleware(Shrink(compat),port_getter=lambda:studio.port,strict_ports=True,
         allowed=parse_allowed_hosts(os.environ.get('DAGUERRE_ALLOWED_HOSTS','')))
     app.studio=studio
     return app

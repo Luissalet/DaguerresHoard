@@ -13,6 +13,7 @@ import pytest
 from PIL import Image
 import numpy as np
 
+from daguerre_hoard.earlier_names import listed
 from daguerre_hoard.studio import Studio,create_app,catalog
 
 
@@ -38,7 +39,7 @@ async def test_http_catalogue_and_off_project_reads_are_cold(tmp_path):
     app=create_app(tmp_path/'data',port=64838)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1:64838') as client:
         tools = (await client.get('/api/agent/tools')).json()['tools']
-        expected = [tool for group in catalog().values() for tool in group]
+        expected = listed([tool for group in catalog().values() for tool in group])       # one name for each thing
         assert sorted(tools, key=lambda row: row['name']) == sorted(expected, key=lambda row: row['name'])
         assert not (tmp_path/'data').exists()
         project=(await client.post('/api/studio/projects',json={'title':'Native cut'})).json()
