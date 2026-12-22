@@ -66,3 +66,10 @@ def test_the_token_is_stable_across_starts(tmp_path, monkeypatch):
     first = agent_headers(create_app(data_dir=tmp_path / "data", static_dir=None, port=PORT))
     second = agent_headers(create_app(data_dir=tmp_path / "data", static_dir=None, port=PORT))
     assert first == second
+
+
+def test_an_app_of_the_family_that_is_off_is_not_an_internal_error(app, anonymous, monkeypatch):
+    from daguerre_hoard import production_delivery
+    monkeypatch.setattr(production_delivery.family, "call", lambda *a, **k: {"ok": False, "kind": "hub_down"})
+    r = anonymous.post("/api/agent/photos_production_projects", json={"app": "atlas"}, headers=agent_headers(app))
+    assert (r.status_code, r.json()["error"]) == (503, "atlas_unavailable")

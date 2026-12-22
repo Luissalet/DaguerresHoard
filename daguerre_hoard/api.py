@@ -25,6 +25,7 @@ from .hoard_link import family, proc, tokens
 from .hoard_link.copilot import install_copilot
 from .hoard_link.guard import install_guard
 from .library import ID_RE, Library, NotFoundError, ValidationError
+from .production_delivery import DeliveryError
 
 NO_UI_HTML = f"""<!doctype html>
 <html><head><meta charset="utf-8"><title>{DISPLAY_NAME}</title></head>
@@ -601,6 +602,10 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
             if isinstance(exc, NotFoundError):
                 raise ApiError(404, "not_found", str(exc)) from None
             raise ApiError(400, "invalid_argument", str(exc)) from None
+        except DeliveryError as exc:                     # another app of the family is off, or answered something else
+            if tool:
+                lib.log_agent_call(tool, _args_summary(args), False, (time.perf_counter() - start) * 1000, str(exc))
+            raise ApiError(503 if exc.retryable else 409, exc.code, exc.code.replace("_", " ")) from None
         except Exception as exc:  # noqa: BLE001
             if tool:
                 lib.log_agent_call(tool, _args_summary(args), False, (time.perf_counter() - start) * 1000, str(exc))
