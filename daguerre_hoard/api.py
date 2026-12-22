@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__, db as dbmod
@@ -289,6 +289,9 @@ class CaptionTextBody(BaseModel):
     caption: str
 
 
+SEARCH_FILTERS = ("taken_after", "taken_before", "year", "month", "place", "folder", "camera", "orientation", "min_megapixels", "has_gps", "frames", "rating", "text", "root_id")
+
+
 class SearchBody(BaseModel):
     query: str | None = None
     filters: dict = Field(default_factory=dict)
@@ -296,6 +299,16 @@ class SearchBody(BaseModel):
     offset: int = 0
     min_score: float | None = None
     contact_sheet: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _as_published(cls, data: Any) -> Any:
+        """The tool publishes its filters one by one (year, folder...): they arrive so from the other apps, and without this
+        the search answered as if nobody had asked for them."""
+        if not isinstance(data, dict):
+            return data
+        loose = {key: data[key] for key in SEARCH_FILTERS if data.get(key) is not None}
+        return {**data, "filters": {**loose, **(data.get("filters") or {})}} if loose else data
 
 
 class SimilarBody(BaseModel):

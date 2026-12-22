@@ -209,6 +209,18 @@ def test_craft_engine_discovery_and_artifact_routes_are_confined(client, tmp_pat
     assert client.get(f"/api/craft/artifacts/{artifact_id}.db").status_code == 404
 
 
+def test_the_filters_of_a_search_count_as_the_tool_publishes_them(client, tmp_path):
+    for name in ("uno", "dos"):
+        path = make_image(tmp_path / name / f"{name}.jpg")
+        root = client.post("/api/roots", json={"path": str(path.parent)}).json()
+        _wait_job(client, client.post("/api/scan", json={"root_id": root["id"]}).json()["job_id"])
+    for arguments in ({"text": "uno"}, {"root_id": 1}, {"query": "red", "text": "uno"}, {"filters": {"text": "uno"}}):
+        answer = client.post("/api/agent/call", json={"name": "photos_search", "arguments": arguments, "caller": "t"})
+        assert answer.status_code == 200, answer.text
+        found = answer.json()
+        assert [p["path"].rsplit("uno", 1)[-1] for p in (found.get("result") or found)["results"]] == [".jpg"], arguments
+
+
 def test_agent_export_serves_real_artifacts_and_is_audited(client, tmp_path):
     path = make_image(tmp_path / "export-originals" / "red.jpg")
     root = client.post("/api/roots", json={"path": str(path.parent)}).json()
