@@ -1,9 +1,11 @@
 """Cold visual owner; native engines only exist after explicit module activation."""
 from __future__ import annotations
 import asyncio
+import contextlib
 from contextlib import AsyncExitStack
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -15,6 +17,7 @@ from .studio_response import NativeResponse
 from .hoard_link.fam_proposals import COMMON_TOOLS
 from .resources import ROOT
 VECTOR = Path(__file__).with_name('studio_native')/'durer'
+PROJECT_ROWS, PHOTO_ROWS = ('studio-projects.sqlite3','projects'), ('daguerre.db','photos')      # what the first page looks for
 
 
 async def photos(root, port, demo, automatic):
@@ -520,6 +523,20 @@ class Studio:
         output = send if module == 'photos' and path.startswith('/api/exports/') else NativeResponse(send,module,self.port)
         await self.modules[module].request(child,receive,output)
 
+    def landing(self):
+        """Where there is something of the person's: the projects, else the photos, else the illustrations. Read from the disk,
+        so nothing is started to know it. Empty: the page of the projects."""
+        def any_in(name,table):
+            path=self.root/name
+            if not path.is_file(): return False
+            try:
+                with contextlib.closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=1)) as db:
+                    return db.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone() is not None
+            except sqlite3.Error: return False
+        if any_in(*PROJECT_ROWS): return ''
+        if any_in(*PHOTO_ROWS): return '/photos/'
+        return '/vector/' if next((self.root/'vector'/'illustrations').glob('*/illustration.json'),None) else ''
+
     async def http(self,scope,receive,send):
         path,method=scope['path'],scope['method']
         if path.startswith('/api/copilot/'):
@@ -627,11 +644,14 @@ class Studio:
                 if path in (prefix,prefix+'/') and self.modules[module].phase=='off':
                     from starlette.responses import HTMLResponse
                     name={'photos':'Fotos','vector':'Ilustración'}[module]
-                    html=f'''<!doctype html><html lang="es" data-hoard-app="daguerre"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daguerre</title><link rel="icon" href="/studio-assets/app-icon.png"><link rel="stylesheet" href="/api/family/theme.css"><link rel="stylesheet" href="/studio-assets/studio.css"><script src="/studio-assets/off.js" defer></script></head><body class="h apagado" data-module="{module}"><nav class="studio-owner" aria-label="Daguerre"><b><i class="h-canal"></i>Daguerre</b><a href="/photos/">Fotos</a><a href="/vector/">Ilustración</a><a href="/">Proyectos</a></nav><main class="h-vacio"><b id="message">{name} está apagado</b><button class="h-btn h-btn-1" id="activate" type="button">Encender</button><p id="error" role="alert"></p></main></body></html>'''
+                    html=f'''<!doctype html><html lang="es" data-hoard-app="daguerre"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daguerre</title><link rel="icon" href="/studio-assets/app-icon.png"><link rel="stylesheet" href="/api/family/theme.css"><link rel="stylesheet" href="/studio-assets/studio.css"><script src="/studio-assets/off.js" defer></script></head><body class="h apagado" data-module="{module}"><nav class="studio-owner" aria-label="Daguerre"><b><i class="h-canal"></i>Daguerre</b><a href="/photos/">Fotos</a><a href="/vector/">Ilustración</a><a href="/projects">Proyectos</a></nav><main class="h-vacio"><b id="message">{name} está apagado</b><button class="h-btn h-btn-1" id="activate" type="button">Encender</button><p id="error" role="alert"></p></main></body></html>'''
                     from .hoard_link.fam_gestures import inject_script
                     return await HTMLResponse(inject_script(html.encode()))(scope,receive,send)
                 return await self.native(module,path[len(prefix):] or '/',scope,receive,send)
-        if path=='/':
+        if path=='/' and (there:=await asyncio.to_thread(self.landing)):
+            from starlette.responses import RedirectResponse
+            return await RedirectResponse(there,status_code=307)(scope,receive,send)
+        if path in ('/','/projects'):
             from starlette.responses import HTMLResponse
             from .hoard_link.fam_gestures import inject_script
             page=(Path(__file__).with_name('studio_ui')/'index.html').read_bytes()

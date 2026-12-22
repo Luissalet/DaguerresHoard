@@ -46,8 +46,8 @@ function thing(parent, { href, run, picture, title, note, paper, uri, type }) {
   const node = element(href ? 'a' : 'button', null, parent, 'h-cosa pieza');
   if (href) node.href = href; else { node.type = 'button'; node.onclick = run; }
   if (uri) { node.dataset.hoardThing = uri; node.dataset.hoardType = type; node.dataset.hoardTitle = title || ''; }
-  if (picture) { const image = element('img', null, node, paper ? 'hoja' : ''); image.src = picture; image.alt = title || ''; image.loading = 'lazy'; image.onerror = () => image.replaceWith(element('span', null, null, 'hueco')); }
-  else element('span', null, node, 'hueco');
+  if (picture) { const image = element('img', null, node, paper ? 'hoja' : ''); image.src = picture; image.alt = title || ''; image.loading = 'lazy'; image.onerror = () => image.replaceWith(element('span', text('No preview', 'Sin vista previa'), null, 'hueco')); }
+  else element('span', text('No preview', 'Sin vista previa'), node, 'hueco');
   if (title) element('b', title, node); if (note) element('small', note, node);
   return node;
 }

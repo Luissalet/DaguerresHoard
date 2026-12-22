@@ -174,7 +174,7 @@ export default function App() {
     <header className="h-barra h-arriba">
       <i className="h-canal" /><b className="marca">Daguerre</b>
       <nav className="modulos" aria-label={es ? "Módulos" : "Modules"}>
-        <a href="/photos/" aria-current="page">{es ? "Fotos" : "Photos"}</a><a href="/vector/">{es ? "Ilustración" : "Illustration"}</a><a href="/">{es ? "Proyectos" : "Projects"}</a>
+        <a href="/photos/" aria-current="page">{es ? "Fotos" : "Photos"}</a><a href="/vector/">{es ? "Ilustración" : "Illustration"}</a><a href="/projects">{es ? "Proyectos" : "Projects"}</a>
       </nav>
       <span className="h-crece" />
       {running && <span className="trabajo" role="status"><span>{t.indexing_now} {Math.round(running.progress * 100)} %</span>

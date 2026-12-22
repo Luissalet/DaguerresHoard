@@ -53,9 +53,12 @@ def thumbnail(project: Path, *, refresh: bool = False) -> tuple[Path, bool]:
     cache = project.parent / "cache"
     cache.mkdir(exist_ok=True)
     record_path = cache / "thumbnail.json"
-    cli = executable()
-    stat = cli.stat()
-    engine = [str(cli), stat.st_size, stat.st_mtime_ns]
+    try:
+        cli = executable()
+        stat = cli.stat()
+        engine = [str(cli), stat.st_size, stat.st_mtime_ns]
+    except (RuntimeError, OSError):          # not built on this computer: what was drawn before is still a good picture
+        engine = None
     with _locks[hash(str(project.resolve())) % len(_locks)]:
         source_hash = _sha(project)
         record = {}
@@ -67,10 +70,15 @@ def thumbnail(project: Path, *, refresh: bool = False) -> tuple[Path, bool]:
         filename = record.get("file", "") if isinstance(record, dict) else ""
         cached = cache / filename if isinstance(filename, str) else cache
         if (not refresh and isinstance(record, dict) and record.get("source_sha256") == source_hash
-                and record.get("engine") == engine and isinstance(filename, str)
+                and engine in (None, record.get("engine")) and isinstance(filename, str)
                 and Path(filename).name == filename and filename.startswith("thumbnail-")
                 and cached.is_file() and cached.stat().st_size):
             return cached, True
+        if engine is None:
+            kept = [p for p in (*cache.glob("thumbnail-*.png"), *(project.parent / "exports").glob("preview*.png")) if p.stat().st_size]
+            if kept:
+                return max(kept, key=lambda p: p.stat().st_mtime_ns), True
+            raise FileNotFoundError("The drawing engine is not built here and nothing was drawn before")
         # Snapshot first. Never expose the real project file to a preview converter.
         with tempfile.TemporaryDirectory(prefix="render-", dir=cache) as staging:
             stage = Path(staging)

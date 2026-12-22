@@ -66,7 +66,7 @@ class HTML(HTMLParser):
             current = {name: ' aria-current="page"' if name == self.module else '' for name in ('photos', 'vector')}
             self.parts.append('<nav class="studio-owner" aria-label="Daguerre"><b><i class="h-canal"></i>Daguerre</b>'
                 f'<a href="/photos/"{current["photos"]}>Fotos</a><a href="/vector/"{current["vector"]}>Ilustración</a>'
-                '<a href="/">Proyectos</a></nav>')
+                '<a href="/projects">Proyectos</a></nav>')
 
     def handle_endtag(self, tag): self.parts.append(f'</{tag}>')
     def handle_startendtag(self, tag, attrs): self.handle_starttag(tag, attrs)
