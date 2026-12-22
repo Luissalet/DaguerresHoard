@@ -116,10 +116,22 @@ def _headers() -> dict:
         value = "".join(c for c in os.environ.get(name, "") if " " <= c <= "~").strip()[:80]
         if value:
             out[header] = value
+    out.update(_said())
     token = _token()
     if token:
         out["Authorization"] = f"Bearer {token}"
     return out
+
+
+def _said() -> dict:
+    """Who makes this call, when the client says it in the request: one bridge answers many conversations at once."""
+    try:
+        said = getattr(mcp._mcp_server.request_context.meta, "model_extra", None) or {}
+    except LookupError:
+        return {}
+    clean = {header: "".join(c for c in str(said.get(key) or "") if " " <= c <= "~").strip()[:120]
+             for key, header in (("hoard/agent", "X-Agent-Id"), ("hoard/session", "X-Agent-Session"))}
+    return {header: value for header, value in clean.items() if value}
 
 
 def _call(tool: str, payload: dict) -> dict:
