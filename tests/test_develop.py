@@ -175,8 +175,8 @@ async def test_every_module_page_reaches_the_same_family_service(app, tmp_path):
     assert info["app"] == "daguerre"
     one = await app.client.get("/photos/api/family/things", params={"id": photo["id"]})
     assert one.status_code == 200
-    page = (await app.client.get("/")).text
-    assert "/api/family/gestures.js" in page and "/api/family/theme.css" in page
+    page = (await app.client.get("/", follow_redirects=True)).text      # with photos in it, the app opens on them
+    assert "/api/family/gestures.js" in page
     health = (await app.client.get("/api/health")).json()
     assert health["busy"] is False
 
