@@ -10,6 +10,7 @@ import httpx
 from PIL import Image
 import pytest
 
+from daguerre_hoard.earlier_names import listed
 from daguerre_hoard import figures
 from daguerre_hoard.studio import create_app,catalog
 from daguerre_hoard.studio_projects import Projects
@@ -103,7 +104,7 @@ async def test_api_import_get_and_both_downloads_work_off_without_engine_factory
     app=create_app(tmp_path/'data',port=64841,factories={'photos':forbidden,'vector':forbidden})
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1:64841') as client:
         tools = (await client.get('/api/agent/tools')).json()['tools']
-        expected = [tool for group in catalog().values() for tool in group]
+        expected = listed([tool for group in catalog().values() for tool in group])      # each one once, by the name it has now
         assert sorted(tools, key=lambda row: row['name']) == sorted(expected, key=lambda row: row['name'])
         assert not app.studio.root.exists()
         project=(await client.post('/api/studio/projects',json={'title':'Synthetic import'})).json()['id']
