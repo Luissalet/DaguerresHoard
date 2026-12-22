@@ -34,8 +34,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Optional, Sequence, Union
 
-from . import agent_journal, family
-from .tokens import bearer_of, check_bearer, list_agent_tokens, lookup_agent_token, mint_agent_token, revoke_agent_tokens, PROFILES
+from . import agent_journal, family, modelq
+from .tokens import IN_PROCESS, bearer_of, check_bearer, list_agent_tokens, lookup_agent_token, mint_agent_token, revoke_agent_tokens, PROFILES
 
 __all__ = ["Tool", "ann", "Empty", "tool_catalog", "call_tool", "cap_result", "fit_items", "FIT_KEYS", "uncapped", "is_uncapped", "confirm", "AppError",
            "UnknownTool", "validate_arguments", "format_issues", "issues_of", "make_agent_router", "MAX_RESULT_BYTES", "REASON_MIN", "REASON_MAX"]
@@ -218,7 +218,8 @@ def call_tool(tools: Union[Sequence[Tool], Mapping[str, Tool]], ctx: Any, name: 
     if tool is None:
         raise UnknownTool(f"Unknown tool: {name}")
     args = validate_arguments(tool, arguments)
-    result = tool.run(ctx, args)
+    with modelq.within(name):
+        result = tool.run(ctx, args)
     if hasattr(result, "model_dump"):
         result = result.model_dump(mode="json")
     if not isinstance(result, dict):
@@ -602,6 +603,8 @@ def make_agent_router(*, tools_fn: Callable[..., Sequence[Mapping[str, Any]]], c
         return "reason" in (schema.get("properties") or {})
 
     def authenticate(request: Any) -> Optional[_Access]:
+        if request.scope.get(IN_PROCESS) is True:                # the app's own bridge, with the app closed: no request over HTTP can say this
+            return _Access(None, "all", "", True)
         header = request.headers.get("authorization")
         if check_bearer(header, _call_with_request(token_fn, request)):
             return _Access(None, "all", "", True)
