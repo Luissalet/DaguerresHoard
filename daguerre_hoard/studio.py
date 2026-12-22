@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs
 
+from .earlier_names import listed
 from .studio_lifecycle import Module
 from .studio_projects import Projects
 from .studio_response import NativeResponse
@@ -533,7 +534,7 @@ class Studio:
             return await self.json(send,{'service':'daguerres-hoard','name':"Daguerre's Hoard",'status':'ok','busy':self.busy(),'demo':self.demo,
                 'modules':[m.status() for m in self.modules.values()]})
         if path in ('/api/agent/tools','/api/studio/catalog'):
-            return await self.json(send,{'app':'daguerre','tools':sum(self.catalogs.values(),[])})
+            return await self.json(send,{'app':'daguerre','tools':listed(sum(self.catalogs.values(),[]))})
         if shared(path):
             if path.startswith('/api/family/proposals') and not path.endswith('.js') and '/blob/' not in path and (method=='POST' or (self.root/'proposals.db').is_file()):
                 await self.modules['photos'].wake()

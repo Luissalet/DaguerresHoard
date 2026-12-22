@@ -1110,11 +1110,15 @@ def image_import_compositor(source_path: str, preflight_only: bool = False) -> l
 def _install_visual_catalog():
     """Static owned contracts; connecting/discovery never starts a native app."""
     from mcp.types import Tool, CallToolResult
+    try:
+        from daguerre_hoard.earlier_names import listed
+    except ModuleNotFoundError:  # the bridge run as a file
+        from earlier_names import listed
     catalog=json.loads(Path(__file__).with_name('studio-catalog.json').read_text(encoding='utf-8'))
     photo_names={t['name'] for t in catalog['photos']}
     @mcp._mcp_server.list_tools()
     async def list_visual_tools():
-        return [Tool(**t) for group in catalog.values() for t in group]
+        return [Tool(**t) for t in listed([t for group in catalog.values() for t in group])]
     @mcp._mcp_server.call_tool()
     async def call_visual_tool(name,arguments):
         if name in photo_names:

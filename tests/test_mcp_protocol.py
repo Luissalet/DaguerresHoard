@@ -22,6 +22,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 from daguerre_hoard.api import create_app
 from daguerre_hoard.embeddings import FakeEmbedder
 from daguerre_hoard.craft_engines import OWN_NAMES
+from daguerre_hoard.earlier_names import listed
 from tests.conftest import make_image
 from tests.video_fakes import FakeExtractor, make_fake_video
 
@@ -100,13 +101,17 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
                 "photos_search", "photos_similar", "photos_show", "photos_describe", "photos_production_picks",
                 "photos_production_framing", "photos_production_set_frame", "photos_exposure",
                 "photos_duplicates", "photos_timeline", "photos_library", "videos_list", "videos_describe", "videos_export_clip",
-                "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "craft_engines",
+                "photos_add_folder", "photos_album", "photos_export", "photos_match_reference",
                 "photos_edits", "photos_set_edits", "photos_sidecar",
-                "craft_tools", "craft_call", "craft_develop_photo", "craft_create_layered_document", "craft_create_layered_photo", "craft_import_compositor",
                 "image_engines", "image_tools", "image_call", "image_develop_photo", "image_create_layered_document", "image_create_layered_photo", "image_import_compositor", "image_open_editor",
             }
             frozen = json.loads((REPO_ROOT / 'daguerre_hoard/studio-catalog.json').read_text(encoding='utf-8'))
-            assert names == {t['name'] for group in frozen.values() for t in group}
+            every = {t['name'] for group in frozen.values() for t in group}
+            assert names == {t['name'] for t in listed([t for group in frozen.values() for t in group])}
+            # What changed name is listed once; the earlier name still answers.
+            assert every - names and all(n.startswith(('craft_', 'vectorcraft_')) for n in every - names)
+            earlier = await session.call_tool('craft_engines', {})
+            assert not earlier.isError and json.loads(earlier.content[0].text).keys() == json.loads((await session.call_tool('image_engines', {})).content[0].text).keys()
             assert photo_names <= names
             for tool in (t for t in tools.tools if t.name in photo_names):
                 assert "Keywords:" in tool.description, tool.name
@@ -115,9 +120,8 @@ async def test_mcp_adapter_over_stdio(running_app, tmp_path):
             read_only = {t.name for t in tools.tools if t.name in photo_names and t.annotations.readOnlyHint}
             assert read_only == photo_names - {
                 "photos_production_set_frame",
-                "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "craft_call", "videos_export_clip",
+                "photos_add_folder", "photos_album", "photos_export", "photos_match_reference", "videos_export_clip",
                 "photos_set_edits", "photos_sidecar",
-                "craft_develop_photo", "craft_create_layered_document", "craft_create_layered_photo", "craft_import_compositor",
                 "image_call", "image_develop_photo", "image_create_layered_document", "image_create_layered_photo", "image_import_compositor", "image_open_editor",
             }
             if os.environ.get('DAGUERRE_NATIVE_TESTS') == '1':
