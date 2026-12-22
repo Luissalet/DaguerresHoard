@@ -3,12 +3,12 @@
 
 /* Native vector surfaces contain legacy hard-white backgrounds. Keep these
    selectors stronger than the native sheet, which loads after the owner sheet. */
-html[data-theme] body:has(#inputForm) :is(.modal-card, .project-card, .panel, .canvas-shell, .icon-button) {
+html[data-theme] body:has(#inputForm) :is(.modal-card, .project-card, .panel, .canvas-shell, .icon-button, .button.secondary) {
   background: var(--panel);
   color: var(--ink);
   border-color: var(--line);
 }
-html[data-theme=light] body:has(#inputForm) :is(.modal-card, .project-card, .panel, .canvas-shell, .icon-button) {
+html[data-theme=light] body:has(#inputForm) :is(.modal-card, .project-card, .panel, .canvas-shell, .icon-button, .button.secondary) {
   --panel: #fff;
   --ink: #17262a;
   --muted: #5b6d70;

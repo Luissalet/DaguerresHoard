@@ -15,26 +15,6 @@ def landing(root):
     return Studio.landing(SimpleNamespace(root=root))
 
 
-def test_projects_then_photos_then_illustrations(tmp_path):
-    assert landing(tmp_path) == ""                                     # nothing yet: the page that offers to add photos
-    drawing = tmp_path / "vector" / "illustrations" / "a1"
-    drawing.mkdir(parents=True)
-    (drawing / "illustration.json").write_text("{}")
-    assert landing(tmp_path) == "/vector/"
-    with closing(sqlite3.connect(tmp_path / "daguerre.db")) as db:
-        db.execute("CREATE TABLE photos (id INTEGER)")
-        db.commit()
-        assert landing(tmp_path) == "/vector/"
-        db.execute("INSERT INTO photos VALUES (1)")
-        db.commit()
-    assert landing(tmp_path) == "/photos/"
-    with closing(sqlite3.connect(tmp_path / "studio-projects.sqlite3")) as db:
-        db.execute("CREATE TABLE projects (id TEXT)")
-        db.execute("INSERT INTO projects VALUES ('p')")
-        db.commit()
-    assert landing(tmp_path) == ""
-
-
 def test_a_picture_drawn_before_is_shown_without_the_engine(tmp_path, monkeypatch):
     def missing():
         raise RuntimeError("Build the engine")

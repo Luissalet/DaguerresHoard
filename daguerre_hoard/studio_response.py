@@ -45,7 +45,6 @@ class HTML(HTMLParser):
     def __init__(self, module, port):
         super().__init__(convert_charrefs=False)
         self.module, self.port, self.parts = module, port, []
-        self.shell = False  # a page that carries the owner's bar itself
 
     def handle_starttag(self, tag, attrs):
         # Preserve original syntax/inline scripts, changing only URL attributes.
@@ -55,18 +54,16 @@ class HTML(HTMLParser):
             value = match.group(3)
             rewritten = scoped(value, self.module, self.port)
             return match.group(1) + match.group(2) + rewritten + match.group(2)
-        if tag == 'html':
-            self.shell = 'data-studio-shell' in raw
         raw = re.sub(r'((?:src|href|action)\s*=\s*)(["\'])(.*?)\2', replace, raw, flags=re.I)
         self.parts.append(raw)
         if tag == 'head':
-            look = '' if self.shell else '<link rel="stylesheet" href="/api/family/theme.css"><link rel="stylesheet" href="/studio-assets/studio.css">'
-            self.parts.append(f'{look}<script data-module="{self.module}" src="/studio-assets/native.js"></script>')
-        if tag == 'body' and not self.shell:
-            current = {name: ' aria-current="page"' if name == self.module else '' for name in ('photos', 'vector')}
-            self.parts.append('<nav class="studio-owner" aria-label="Daguerre"><b><i class="h-canal"></i>Daguerre</b>'
-                f'<a href="/photos/"{current["photos"]}>Fotos</a><a href="/vector/"{current["vector"]}>Ilustración</a>'
-                '<a href="/projects">Proyectos</a></nav>')
+            self.parts.append('<link rel="stylesheet" href="/studio-assets/studio.css">'
+                f'<script data-module="{self.module}" src="/studio-assets/native.js"></script>')
+        if tag == 'body':
+            self.parts.append('<nav class="studio-owner" aria-label="Daguerre"><a href="/">'
+                '<img src="/studio-assets/app-icon.png" alt="">Daguerre</a>'
+                '<a href="/photos/">Fotos</a><a href="/vector/">Vector</a>'
+                '<a href="/">Proyectos y módulos</a></nav>')
 
     def handle_endtag(self, tag): self.parts.append(f'</{tag}>')
     def handle_startendtag(self, tag, attrs): self.handle_starttag(tag, attrs)
