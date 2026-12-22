@@ -39,14 +39,14 @@ export default function ProductionShotCaptions({ board, t, onSaved }: {
     {open && <form className="production-send__form" onSubmit={save}>
       {board.shots.map((shot, index) => <label key={shot.key}>
         <span>{index + 1}. {shot.name}</span>
-        <input className="h-campo" value={drafts[shot.key] ?? shot.caption} disabled={pending}
+        <input className="input" value={drafts[shot.key] ?? shot.caption} disabled={pending}
           onChange={event => {
             const value = event.target.value;
             setDrafts(current => ({ ...current, [shot.key]: value }));
             setSaved(false);
           }} />
       </label>)}
-      <button className="h-btn h-btn-1" type="submit" disabled={pending || !changes.length}>
+      <button className="btn btn-primary" type="submit" disabled={pending || !changes.length}>
         {pending ? t.loading : (es ? "Guardar pies" : "Save captions")}
       </button>
       {saved && <p role="status">{es ? "Pies guardados." : "Captions saved."}</p>}

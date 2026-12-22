@@ -13,9 +13,6 @@ class FakeElement {
   append(child) { this.children.push(child); }
   querySelector() { return new FakeElement(); }
   focus() { this.focused = true; }
-  setAttribute(name, value) { this.attributes[name] = value; }
-  hasAttribute(name) { return name in this.attributes; }
-  replaceWith() {}
   setPointerCapture() {}
   getBoundingClientRect() { return {left: 0, top: 0, width: 100, height: 100}; }
   click() { this.clicked = true; }
@@ -57,9 +54,8 @@ async function main() {
   const item = {id: 'project-1', title: 'Canvas sample', reference: 'hoard://durer/illustration/project-1'};
   const doc = {title: 'Canvas sample', objects: 0, artboards: [], layers: []};
   const response = body => ({ok: true, statusText: 'OK', json: async () => body});
-  const fetch = async (address, options = {}) => {
-    const url = String(address).replace(/^\/vector/, '');
-    calls.push({url, options});
+  const fetch = async (url, options = {}) => {
+    calls.push({url: String(url), options});
     if (url === '/api/health') return response({engine_configured: true});
     if (url === '/api/illustrations' && !options.method) return response([]);
     if (url === '/api/catalog') return response({tools: [], commands: []});

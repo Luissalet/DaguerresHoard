@@ -1,29 +1,4 @@
-<!doctype html>
-<html lang="es" data-hoard-app="daguerre" data-hoard-copilot-position="left">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Daguerre</title>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem('daguerre-theme') === 'light' ? 'light' : 'dark'; } catch { /* private window */ }</script>
-  <link rel="icon" href="/studio-assets/app-icon.png">
-  <link rel="stylesheet" href="/api/family/theme.css"><link rel="stylesheet" href="/studio-assets/studio.css">
-  <script src="/studio-assets/studio.js" defer></script><script src="/api/copilot/launcher.js" defer></script>
-</head>
-<body class="h">
-<div class="h-app inicio" data-sin="inspector" data-ve="">
-  <header class="h-barra h-arriba">
-    <i class="h-canal"></i><b class="marca">Daguerre</b>
-    <nav class="modulos"><a href="/photos/" data-en="Photos" data-es="Fotos">Fotos</a><a href="/vector/" data-en="Illustration" data-es="Ilustración">Ilustración</a><a href="/projects" aria-current="page" data-en="Projects" data-es="Proyectos">Proyectos</a></nav>
-    <span class="h-crece"></span>
-    <button id="menu" class="h-btn h-btn-0 h-btn-i" type="button" aria-haspopup="menu"><svg class="h-ic" viewBox="0 0 16 16" aria-hidden="true"><path stroke-width="2.2" d="M3.5 8h.1M8 8h.1M12.5 8h.1"/></svg></button>
-  </header>
-  <aside class="h-lateral h-panel">
-    <form id="create"><input class="h-campo" name="title" required maxlength="200" autocomplete="off" data-en="New project" data-es="Proyecto nuevo"><button class="h-btn" type="submit" data-en="Create" data-es="Crear">Crear</button></form>
-    <nav id="projects" class="h-rueda"></nav>
-    <section><div class="rotulo" data-en="Modules" data-es="Módulos">Módulos</div><div id="modules" aria-live="polite"></div></section>
-  </aside>
-  <main class="h-centro"><p id="error" role="alert"></p><article id="project" class="h-rueda"></article></main>
-  <footer class="h-estado h-barra h-abajo"><span id="state"></span></footer>
-  <nav class="destinos"><a href="/photos/" data-en="Photos" data-es="Fotos">Fotos</a><a href="/vector/" data-en="Illustration" data-es="Ilustración">Ilustración</a><button id="all" type="button" data-en="Projects" data-es="Proyectos">Proyectos</button></nav>
-</div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daguerre's Hoard</title><link rel="icon" href="/studio-assets/app-icon.png"><link rel="stylesheet" href="/studio-assets/studio.css"><script src="/studio-assets/studio.js" defer></script><script src="/api/copilot/launcher.js" defer></script></head>
+<body class="studio-home"><header><img src="/studio-assets/app-icon.png" alt=""><h1>Daguerre's Hoard</h1><button id="language" type="button">ES</button><button id="theme" type="button">◐</button></header><main>
+<section><h2 data-en="Modules" data-es="Módulos">Modules</h2><p data-en="Activate a module to open its tools. Automatic maintenance is off by default." data-es="Activa un módulo para abrir sus herramientas. El mantenimiento automático está desactivado por defecto.">Activate a module to open its tools. Automatic maintenance is off by default.</p><div id="modules" aria-live="polite"></div></section>
+<section><h2 data-en="Visual projects" data-es="Proyectos visuales">Visual projects</h2><form id="create"><label><span data-en="Project name" data-es="Nombre del proyecto">Project name</span><input name="title" required maxlength="200"></label><button data-en="Create" data-es="Crear">Create</button></form><div class="studio-work"><nav id="projects" aria-label="Projects"></nav><article id="project"></article></div></section><p id="error" role="alert"></p></main></body></html>

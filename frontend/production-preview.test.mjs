@@ -19,7 +19,7 @@ test("storyboard preview advances using the saved durations and can jump to an e
   const server = await createServer({ configFile: false, appType: "custom",
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, hmr: false, watch: null },
-    ssr: { external: ["react", "react-dom"] } });
+    ssr: { external: ["react", "react-dom", "lucide-react"] } });
   let view;
   try {
     const { default: Preview } = await server.ssrLoadModule("/src/components/ProductionPreview.tsx");
@@ -101,7 +101,7 @@ test("order editor moves selected shots together without changing their relative
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const server = await createServer({ configFile: false, appType: "custom",
     server: { middlewareMode: true, hmr: false, watch: null },
-    ssr: { external: ["react", "react-dom"] } });
+    ssr: { external: ["react", "react-dom", "lucide-react"] } });
   let view;
   try {
     const { default: OrderList } = await server.ssrLoadModule("/src/components/OrderList.tsx");

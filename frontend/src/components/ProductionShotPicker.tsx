@@ -13,15 +13,15 @@ export default function ProductionShotPicker({ shots, selected, onChange, t, sho
   return <fieldset>
     <legend>{es ? "Tomas del tablero" : "Board shots"}</legend>
     {shortcuts && <div className="toolbar production-shot-picker__shortcuts">
-      <button className="h-btn" type="button" onClick={() => onChange(shots.map(shot => shot.key))}>
+      <button className="btn" type="button" onClick={() => onChange(shots.map(shot => shot.key))}>
         {es ? "Marcar todas" : "Select all"}
       </button>
-      <button className="h-btn" type="button" onClick={() => onChange([])}>
+      <button className="btn" type="button" onClick={() => onChange([])}>
         {es ? "Desmarcar todas" : "Deselect all"}
       </button>
     </div>}
     {shots.map((shot, index) => <label key={shot.key} className="production-shot-option">
-      <input type="checkbox" className="h-cas" checked={chosen.has(shot.key)} onChange={event => {
+      <input type="checkbox" checked={chosen.has(shot.key)} onChange={event => {
         onChange(event.target.checked ? [...selected, shot.key] : selected.filter(key => key !== shot.key));
       }} />
       <img src={shot.preview_url} alt="" loading="lazy" />

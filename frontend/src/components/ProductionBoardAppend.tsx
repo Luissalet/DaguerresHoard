@@ -73,7 +73,7 @@ export default function ProductionBoardAppend({ boardId, t, onSaved }: {
     {open && <form className="production-send__form" onSubmit={save}>
       {boards?.length === 0 && <p role="status">{es ? "Todavía no hay otros tableros." : "There are no other boards yet."}</p>}
       {!!boards?.length && <label>{es ? "Tablero de origen" : "Source board"}
-        <select className="h-sel" value={sourceId} onChange={event => {
+        <select className="input" value={sourceId} onChange={event => {
           setSourceId(event.target.value);
           setSourceRevision("");
           setRevisions([]);
@@ -85,7 +85,7 @@ export default function ProductionBoardAppend({ boardId, t, onSaved }: {
         </select>
       </label>}
       {!!revisions.length && sourceId && <label>{es ? "Revisión de origen" : "Source revision"}
-        <select className="h-sel" value={sourceRevision} onChange={event => {
+        <select className="input" value={sourceRevision} onChange={event => {
           setSourceRevision(event.target.value);
           setSource(null);
           setSaveError("");
@@ -97,12 +97,12 @@ export default function ProductionBoardAppend({ boardId, t, onSaved }: {
       </label>}
       {!error && (!boards || (sourceId && !source)) && <p role="status">{t.loading}</p>}
       {error && <p className="error-text" role="alert">{error}{" "}
-        <button className="h-btn" type="button" onClick={() => setAttempt(value => value + 1)}>{t.albums_search_retry}</button>
+        <button className="btn" type="button" onClick={() => setAttempt(value => value + 1)}>{t.albums_search_retry}</button>
       </p>}
       {source && !source.shots.length && <p role="status">{es ? "Esta revisión no tiene tomas." : "This revision has no shots."}</p>}
       {source && !!source.shots.length && <>
         <ProductionShotPicker shots={source.shots} selected={picked} onChange={setPicked} t={t} shortcuts />
-        <button className="h-btn h-btn-1" type="submit" disabled={pending || !picked.length}>
+        <button className="btn btn-primary" type="submit" disabled={pending || !picked.length}>
           {pending ? t.loading : (es ? "Añadir tomas al tablero" : "Add shots to board")}
         </button>
       </>}

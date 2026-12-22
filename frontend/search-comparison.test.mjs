@@ -8,7 +8,7 @@ test("Search keeps A/B mounted through loading, a filtered/empty list and restor
   const previousWindow = globalThis.window;
   globalThis.window = new EventTarget();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  const server = await createServer({ configFile: false, appType: "custom", server: { middlewareMode: true, hmr: false, watch: null }, ssr: { external: ["react", "react-dom"] } });
+  const server = await createServer({ configFile: false, appType: "custom", server: { middlewareMode: true, hmr: false, watch: null }, ssr: { external: ["react", "react-dom", "lucide-react"] } });
   let rendered;
   try {
     const { default: SearchPage } = await server.ssrLoadModule("/src/pages/SearchPage.tsx");

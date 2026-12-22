@@ -8,7 +8,7 @@ test("reject and clear use rating-only patches, preserve drafts and retain rejec
   const previousWindow=globalThis.window;
   globalThis.window=new EventTarget();
   globalThis.IS_REACT_ACT_ENVIRONMENT=true;
-  const server=await createServer({configFile:false,appType:"custom",server:{middlewareMode:true,hmr:false,watch:null},ssr:{external:["react","react-dom"]}});
+  const server=await createServer({configFile:false,appType:"custom",server:{middlewareMode:true,hmr:false,watch:null},ssr:{external:["react","react-dom","lucide-react"]}});
   let rendered;
   try {
     const {default:EditsPanel}=await server.ssrLoadModule("/src/components/EditsPanel.tsx");
@@ -57,7 +57,7 @@ test("a pending rejection belongs to its photo and cannot adopt into another pho
   const previousWindow=globalThis.window;
   globalThis.window=new EventTarget();
   globalThis.IS_REACT_ACT_ENVIRONMENT=true;
-  const server=await createServer({configFile:false,appType:"custom",optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},ssr:{external:["react","react-dom"]}});
+  const server=await createServer({configFile:false,appType:"custom",optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},ssr:{external:["react","react-dom","lucide-react"]}});
   let rendered;
   try {
     const {default:EditsPanel}=await server.ssrLoadModule("/src/components/EditsPanel.tsx");
@@ -69,7 +69,7 @@ test("a pending rejection belongs to its photo and cannot adopt into another pho
     api.setEdits=(id,patch)=>new Promise(resolve=>pending.push({id,patch,resolve}));
     const props=id=>({photoId:id,t:dict.en,onExposure:value=>exposures.push(value)});
     const button=text=>rendered.root.findAllByType("button").find(item=>item.props.children===text);
-    const inputs=()=>rendered.root.findAllByType("input").filter(input=>input.props.type!=="number").reverse(); // label, then keywords
+    const inputs=()=>rendered.root.findAllByType("input").filter(input=>input.props.type!=="number");
     await act(async()=>{rendered=create(React.createElement(EditsPanel,props("A")));});
     let operationA;
     await act(async()=>{operationA=button(dict.en.edits_reject).props.onClick();});

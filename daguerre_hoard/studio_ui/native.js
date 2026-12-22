@@ -17,10 +17,11 @@
   };
   document.addEventListener('DOMContentLoaded', () => {
     const links = document.querySelectorAll('.studio-owner a');
-    if (links.length < 3) return;
+    if (links.length < 4) return;
     function setLanguage() {
       const spanish = document.documentElement.lang.toLowerCase().startsWith('es');
-      [['Fotos', 'Photos'], ['Ilustración', 'Illustration'], ['Proyectos', 'Projects']].forEach((name, i) => { links[i].textContent = name[spanish ? 0 : 1]; });
+      links[1].textContent = spanish ? 'Fotos' : 'Photos';
+      links[3].textContent = spanish ? 'Proyectos y módulos' : 'Projects and modules';
     }
     setLanguage();
     new MutationObserver(setLanguage).observe(document.documentElement, {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ScanText } from "lucide-react";
 import { api } from "../api";
 import { dict, type Dict } from "../i18n";
 
@@ -36,19 +37,19 @@ export default function PhotoText({ id, t }: { id: string; t: Dict }) {
   const title = es ? "Texto de la imagen" : "Image text";
   return (
     <section className="side-section" aria-label={title} aria-busy={pending}>
-      <button className="h-btn" type="button" disabled={pending} onClick={extract}>
-        {pending ? (es ? "Leyendo texto…" : "Reading text…") : (es ? "Extraer texto" : "Extract text")}
+      <button className="btn btn-block" type="button" disabled={pending} onClick={extract}>
+        <ScanText size={14} /> {pending ? (es ? "Leyendo texto…" : "Reading text…") : (es ? "Extraer texto" : "Extract text")}
       </button>
-      {error && <p role="alert" className="error-text">
+      {error && <p role="alert" className="error-text small">
         {error === "unavailable" ? (es ? "El servicio de documentos no está disponible." : "The document service is unavailable.")
           : (es ? "No se ha podido leer el texto. Puedes reintentarlo." : "Text could not be read. You can retry.")}
       </p>}
-      {text === "" && <p className="nota" role="status">{es ? "No se ha encontrado texto." : "No text was found."}</p>}
+      {text === "" && <p className="muted small" role="status">{es ? "No se ha encontrado texto." : "No text was found."}</p>}
       {text && <>
-        <textarea className="h-campo" aria-label={title} value={text} readOnly rows={5} />
-        <button className="h-btn" type="button" onClick={copy}>{es ? "Copiar texto" : "Copy text"}</button>
+        <textarea className="input btn-block" aria-label={title} value={text} readOnly rows={5} />
+        <button className="btn btn-block" type="button" onClick={copy}>{es ? "Copiar texto" : "Copy text"}</button>
       </>}
-      {copyStatus && <p className="nota" role="status">{copyStatus === "copied"
+      {copyStatus && <p className="muted small" role="status">{copyStatus === "copied"
         ? (es ? "Texto copiado." : "Text copied.")
         : (es ? "Selecciona el texto para copiarlo." : "Select the text to copy it.")}</p>}
     </section>

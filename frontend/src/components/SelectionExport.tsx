@@ -1,8 +1,10 @@
 import { createElement, useEffect, useRef, useState } from "react";
+import { Download, ExternalLink } from "lucide-react";
 import { api, errorText, fileName, type SelectionExportResult } from "../api";
 import { dict, type Dict } from "../i18n";
 import { FAMILY, loadScript } from "./family-links";
 import type { Photo } from "../types";
+import "./selection-export.css";
 
 export default function SelectionExport({ photos, t, initialTitle }: { photos: Photo[]; t: Dict; initialTitle?: string }) {
   const [title, setTitle] = useState(initialTitle ?? "");
@@ -51,8 +53,8 @@ export default function SelectionExport({ photos, t, initialTitle }: { photos: P
 
   const base = result ? `/photos/api/exports/${result.id}` : "";
   return <section className="selection-export" aria-label={t.export_selection}>
-    <h3>{t.export_selection} <span className="muted">({photos.length})</span></h3>
-    <p className="nota">{t.export_note}</p>
+    <h3>{t.export_selection} <span className="muted">· {photos.length} {t.selected}</span></h3>
+    <p className="muted small">{t.export_note}</p>
     <ol className="selection-export__photos" aria-label={t.export_choose}>
       {photos.map((photo, index) => <li key={photo.id}>
         <img src={photo.thumbnail_url} alt="" />
@@ -60,33 +62,33 @@ export default function SelectionExport({ photos, t, initialTitle }: { photos: P
       </li>)}
     </ol>
     <form onSubmit={create} className="selection-export__form">
-      <label><span>{t.export_title}</span><input className="h-campo" required maxLength={160} value={title}
+      <label><span>{t.export_title}</span><input className="input" required maxLength={160} value={title}
         disabled={!!busy} onChange={event => { setTitle(event.target.value); setResult(null); setPdf(null); }} /></label>
-      <button className="h-btn h-btn-1" type="submit" disabled={!!busy || photos.length < 1 || photos.length > 20 || !title.trim()}>
-        {busy === "gallery" ? t.export_working : t.export_selection}
+      <button className="btn btn-primary" type="submit" disabled={!!busy || photos.length < 1 || photos.length > 20 || !title.trim()}>
+        <Download size={14} /> {busy === "gallery" ? t.export_working : t.export_selection}
       </button>
     </form>
     <div className="toolbar">
-      <button className="h-btn" type="button" disabled={!!busy} onClick={filePdf}>
+      <button className="btn" type="button" disabled={!!busy} onClick={filePdf}>
         {busy === "pdf" ? (es ? "Archivando PDF…" : "Filing PDF…") : (es ? "Archivar PDF de la selección" : "File selection as PDF")}
       </button>
     </div>
     {pdf?.uri && <div>
-      <p className="nota" role="status">{es ? `Páginas archivadas: ${pdf.pages}.` : `Pages filed: ${pdf.pages}.`}</p>
-      {pdf.omitted.length > 0 && <p className="nota">{t.export_omitted(pdf.omitted.length)}</p>}
+      <p className="muted small" role="status">{es ? `Páginas archivadas: ${pdf.pages}.` : `Pages filed: ${pdf.pages}.`}</p>
+      {pdf.omitted.length > 0 && <p className="muted small">{t.export_omitted(pdf.omitted.length)}</p>}
       {createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
         <a href={pdf.uri}>{es ? "Abrir PDF en Kafka" : "Open PDF in Kafka"}</a>)}
     </div>}
     {error && <p role="alert" className="error-text">{error}</p>}
     <div aria-live="polite" aria-atomic="true">
       {result && <div className="selection-export__result">
-        <p>{t.export_result(result.returned, result.requested)}, {result.title}</p>
+        <p>{t.export_result(result.returned, result.requested)} · {result.title}</p>
         {!result.complete && <p className="muted">{t.export_omitted(result.omitted.length)}</p>}
         <div className="toolbar">
-          <a className="h-btn h-btn-1" href={`${base}/gallery.html`} target="_blank" rel="noreferrer">{t.export_gallery}</a>
-          <a className="h-btn" href={`${base}/gallery.html`} download>{t.export_download}</a>
-          <a className="h-btn" href={`${base}/contact-sheet.jpg`} download>{t.export_sheet}</a>
-          <a className="h-btn" href={`${base}/manifest.json`} download>{t.export_manifest}</a>
+          <a className="btn btn-primary" href={`${base}/gallery.html`} target="_blank" rel="noreferrer"><ExternalLink size={14} /> {t.export_gallery}</a>
+          <a className="btn" href={`${base}/gallery.html`} download>{t.export_download}</a>
+          <a className="btn" href={`${base}/contact-sheet.jpg`} download>{t.export_sheet}</a>
+          <a className="btn" href={`${base}/manifest.json`} download>{t.export_manifest}</a>
         </div>
         <img className="selection-export__sheet" src={`${base}/contact-sheet.jpg`} alt={result.title} />
       </div>}

@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { FolderPlus } from "lucide-react";
 import { api, errorText, fileName } from "../api";
 import type { Album, AlbumAddResult, Photo } from "../types";
 import type { Dict } from "../i18n";
+import "./selection-album.css";
 import AlbumShare from "./AlbumShare";
 
 export default function SelectionAlbum({ photos, t }: { photos: Photo[]; t: Dict }) {
@@ -43,7 +45,7 @@ export default function SelectionAlbum({ photos, t }: { photos: Photo[]; t: Dict
 
   return <section className="selection-album" aria-label={t.album_selection}>
     <h3>{t.album_selection}</h3>
-    <p className="nota">{t.album_selection_note}</p>
+    <p className="muted small">{t.album_selection_note}</p>
     {photos.length ? <details>
       <summary>{t.album_selection_review(photos.length)}</summary>
       <ul className="selection-album__photos">{photos.map(photo => <li key={photo.id}>
@@ -51,16 +53,16 @@ export default function SelectionAlbum({ photos, t }: { photos: Photo[]; t: Dict
       </li>)}</ul>
     </details> : <p className="muted">{t.album_selection_empty}</p>}
     <form onSubmit={add} className="selection-album__form">
-      <label><span>{t.album_name_placeholder}</span><input className="h-campo" list={listId} required
+      <label><span>{t.album_name_placeholder}</span><input className="input" list={listId} required
         value={name} onChange={event => setName(event.target.value)} /></label>
       <datalist id={listId}>{albums.map(album => <option key={album.id} value={album.name} />)}</datalist>
-      <button className="h-btn h-btn-1" type="submit" disabled={busy || !name.trim() || photos.length === 0}>
-        {busy ? t.album_selection_working : t.add_to_album}
+      <button className="btn btn-primary" type="submit" disabled={busy || !name.trim() || photos.length === 0}>
+        <FolderPlus size={14} /> {busy ? t.album_selection_working : t.add_to_album}
       </button>
     </form>
     {error && <p role="alert" className="error-text">{error}</p>}
     <div aria-live="polite" aria-atomic="true">{result && <div className="selection-album__result">
-      <p><strong>{result.name}</strong>, {result.created ? t.album_selection_created : t.album_selection_existing}</p>
+      <p><strong>{result.name}</strong> · {result.created ? t.album_selection_created : t.album_selection_existing}</p>
       <p>{t.album_selection_result(result.added, result.photo_count)}</p>
       <AlbumShare key={result.id} id={result.id} t={t} showOpen />
       {result.unknown_ids.length > 0 && <p className="error-text">{t.album_selection_unknown}: {result.unknown_ids.join(", ")}</p>}

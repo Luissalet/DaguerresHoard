@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { Photo } from "../types";
+import "./selection-album.css";
 
 export default function BatchKeywords({ photos, t }: { photos: Photo[]; t: Dict }) {
   const es = t === dict.es;
@@ -30,17 +31,17 @@ export default function BatchKeywords({ photos, t }: { photos: Photo[]; t: Dict 
     <form className="selection-album__form" onSubmit={save}>
       <label>
         <span>{t.edits_keywords}</span>
-        <input className="h-campo" value={draft} onChange={event => {
+        <input className="input" value={draft} onChange={event => {
           setDraft(event.target.value);
           setResult(null);
         }} disabled={pending} />
       </label>
-      <button className="h-btn h-btn-1" type="submit" disabled={pending || !ids.length || !keywords.length}>
+      <button className="btn btn-primary" type="submit" disabled={pending || !ids.length || !keywords.length}>
         {pending ? t.loading : (es ? "Añadir palabras clave" : "Add keywords")}
       </button>
     </form>
-    {error && <p className="error-text" role="alert">{error}</p>}
-    {result && <p className="nota" role="status">{es
+    {error && <p className="error-text small" role="alert">{error}</p>}
+    {result && <p className="muted small" role="status">{es
       ? `Fotos guardadas: ${result.updated.length}. Parciales: ${result.partial.length}. Sin guardar: ${result.failed.length}.`
       : `Photos saved: ${result.updated.length}. Partial: ${result.partial.length}. Unsaved: ${result.failed.length}.`}</p>}
   </section>;

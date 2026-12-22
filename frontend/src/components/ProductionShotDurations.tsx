@@ -40,15 +40,15 @@ export default function ProductionShotDurations({ board, t, onSaved }: {
     <summary>{es ? "Ajustar duración de tomas" : "Set shot durations"}</summary>
     <form className="production-send__form" onSubmit={save}>
       <label>{es ? "Duración por toma (s)" : "Duration per shot (s)"}
-        <input className="h-campo" type="number" min="0" step="0.001" required value={seconds}
+        <input className="input" type="number" min="0" step="0.001" required value={seconds}
           onChange={event => { setSeconds(event.target.value); setSaved(false); }} />
       </label>
       <ProductionShotPicker shots={board.shots} selected={picked} t={t} shortcuts
         onChange={keys => { setPicked(keys); setSaved(false); }} />
       {seconds !== "" && <output className="muted">{es ? "Duración total tras el cambio" : "Total duration after the change"}
-        {", "}{formatProductionTime(total, t)}
+        {" · "}{formatProductionTime(total, t)}
       </output>}
-      <button className="h-btn h-btn-1" type="submit" disabled={pending || !shots.length}>
+      <button className="btn btn-primary" type="submit" disabled={pending || !shots.length}>
         {pending ? t.loading : (es ? "Aplicar duración" : "Apply duration")}
       </button>
       {saved && <p role="status">{es ? "Duración guardada." : "Duration saved."}</p>}

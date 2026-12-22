@@ -7,7 +7,7 @@ import {createServer} from 'vite';
 test('shipping similar explorer pages with native offsets, keeps failed pages and ignores an unmounted source',async()=>{
  globalThis.IS_REACT_ACT_ENVIRONMENT=true;
  const oldWindow=globalThis.window;globalThis.window=new EventTarget();
- const server=await createServer({configFile:false,appType:'custom',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},ssr:{external:['react','react-dom']}});
+ const server=await createServer({configFile:false,appType:'custom',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},ssr:{external:['react','react-dom','lucide-react']}});
  let view;
  try{
   const {default:SimilarPhotos}=await server.ssrLoadModule('/src/components/SimilarPhotos.tsx');
@@ -22,7 +22,7 @@ test('shipping similar explorer pages with native offsets, keeps failed pages an
   const load=()=>act(async()=>view.root.findAllByType('button').at(-1).props.onClick());
   await act(async()=>{view=create(React.createElement(SimilarPhotos,props('A')));});
   await act(async()=>pending.shift().resolve(page(1,12,25,12)));
-  assert.match(text(),/12 shown of 25 indexed/);assert.match(text(),/only colours are compared/);
+  assert.match(text(),/12 shown of 25 indexed/);assert.match(text(),/Only colour similarity/);
   await load();assert.deepEqual(calls.at(-1),{id:'A',limit:12,offset:12});
   await act(async()=>pending.shift().reject(new Error('Own page failure')));
   assert.equal(view.root.findAllByType('li').length,12);assert.match(text(),/Own page failure/);

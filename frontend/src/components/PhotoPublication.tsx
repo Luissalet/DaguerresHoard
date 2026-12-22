@@ -27,22 +27,22 @@ export function MemoryPublication({ t, save, revision = false }: {
   }
 
   return <section className={revision ? "production-publication" : "side-section"}>
-    <button className={revision ? "h-btn" : "h-btn"} type="button" disabled={state === "saving"} onClick={publish}>
+    <button className={revision ? "btn" : "btn btn-block"} type="button" disabled={state === "saving"} onClick={publish}>
       {state === "saving" ? (es ? "Publicando…" : "Publishing…")
         : revision ? (es ? "Publicar revisión" : "Publish revision")
           : (es ? "Publicar en la memoria central" : "Publish to central memory")}
     </button>
-    {state === "saved" && <p className="nota" role="status">
+    {state === "saved" && <p className="muted small" role="status">
       {revision ? (es ? "Revisión publicada en la memoria central." : "Revision published to central memory.")
         : (es ? "Foto publicada en la memoria central." : "Photo published to central memory.")}
       {deliveryCount > 0 && (es
         ? (deliveryCount === 1 ? " Incluye una entrega confirmada." : ` Incluye ${deliveryCount} entregas confirmadas.`)
         : (deliveryCount === 1 ? " Includes one confirmed delivery." : ` Includes ${deliveryCount} confirmed deliveries.`))}
     </p>}
-    {state === "queued" && <p className="nota" role="status">
+    {state === "queued" && <p className="muted small" role="status">
       {es ? "Publicación en cola." : "Publication queued."}
     </p>}
-    {state === "failed" && <p className="error-text" role="alert">
+    {state === "failed" && <p className="error-text small" role="alert">
       {revision ? (es ? "No se ha podido publicar la revisión. Puedes reintentarlo." : "Could not publish the revision. You can try again.")
         : (es ? "No se ha podido publicar la foto. Puedes reintentarlo." : "Could not publish the photo. You can try again.")}
     </p>}

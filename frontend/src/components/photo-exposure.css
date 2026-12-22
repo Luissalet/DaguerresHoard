@@ -1,0 +1,52 @@
+.photo-exposure {
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  margin: auto;
+  padding: clamp(12px, 2vw, 22px);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+}
+.photo-exposure::backdrop { background: rgb(0 0 0 / .76); }
+.photo-exposure h3, .photo-exposure figure { margin: 0; min-width: 0; }
+.photo-exposure p { margin: 10px 0; line-height: 1.4; color: var(--text-muted); }
+.photo-exposure [role="alert"] { color: var(--danger); }
+.photo-exposure .btn { min-height: 40px; }
+.ev-row, .ev-controls, .ev-key, .ev-controls label {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.ev-controls label { flex: 1 1 235px; font-weight: bold; }
+.ev-controls input { flex: 1; min-width: 115px; accent-color: var(--accent); height: 36px; }
+.ev-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 12px 0; }
+.ev-pair figcaption { margin-bottom: 4px; }
+.ev-pair img { display: block; width: 100%; height: clamp(145px, 31vh, 360px); background: #101113; object-fit: contain; }
+.ev-pair svg { display: block; width: 100%; height: 55px; background: #191c20; padding: 3px; }
+.ev-pair polyline { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.ev-pair .r { stroke: #ff6c5e; }
+.ev-pair .g { stroke: #80df91; }
+.ev-pair .b { stroke: #7facff; }
+.ev-key { justify-content: start; }
+.ev-key span::before { content: ""; display: inline-block; width: .75em; height: .75em; background: #00dfff; margin-right: 5px; }
+.ev-key span:nth-child(2)::before { background: #ff493d; }
+.ev-key span:last-child::before { background: #ef4dff; }
+.ev-stats table { width: 100%; border-collapse: collapse; }
+.ev-stats caption { text-align: start; font-weight: bold; color: var(--accent); }
+.ev-stats th, .ev-stats td { padding: 2px 6px; text-align: right; }
+.ev-stats th:first-child { text-align: left; }
+.ev-stats tr:last-child td, .ev-stats tbody tr:last-child th { border-top: 1px solid var(--border); }
+@media (max-width: 650px) {
+  .ev-pair { gap: 8px; }
+  .ev-stats { grid-template-columns: 1fr; }
+  .ev-controls .btn { flex: 1; min-height: 44px; }
+  .ev-row > span { font-size: 13px; }
+  .ev-pair img { height: min(36vw, 24vh); }
+}

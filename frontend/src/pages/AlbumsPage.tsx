@@ -1,21 +1,17 @@
 import { createElement, useEffect, useState } from "react";
-import { api, ApiError, errorText, fileName } from "../api";
+import { ArrowLeft, Bot, FolderOpen, Plus, Trash2, X } from "lucide-react";
+import { api, ApiError, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
-import Menu from "../components/Menu";
 import PhotoGrid from "../components/PhotoGrid";
-import PhotoSelection from "../components/PhotoSelection";
 import AlbumShare from "../components/AlbumShare";
 import AlbumOrder from "../components/AlbumOrder";
 import FamilyRelated from "../components/FamilyRelated";
 import { FAMILY, familyAddress, familyReferenceAddress, loadScript } from "../components/family-links";
 import DocumentImport from "../components/DocumentImport";
+import SelectionExport from "../components/SelectionExport";
 import ProductionSelection from "../components/ProductionSelection";
-import { Decision } from "../develop/DevelopPanel";
-import { useProposed, type Change } from "../develop/proposals";
-import { importFiles, toast, useThing } from "../family";
 import { dict, type Dict } from "../i18n";
-import Icon from "../icons";
 import { useArrival } from "../components/use-arrival";
 import type { Album } from "../types";
 
@@ -42,6 +38,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   const titleRef = useArrival(Boolean(initialAlbumId && openAlbum?.id === initialAlbumId));
   const es = t === dict.es;
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // A6 (live report): the album view had only "Delete album" -- a single
+  // photo could not be removed, though the endpoint and the skill both
+  // say the owner can.
   const [importReceipt, setImportReceipt] = useState<{ id: string; indexed: number; pages: number } | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [productionAlbum, setProductionAlbum] = useState<string | null>(null);
@@ -51,6 +50,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
   const [choosingCover, setChoosingCover] = useState(false);
   const [savingCover, setSavingCover] = useState(false);
   const [coverNotice, setCoverNotice] = useState<"saved" | "error" | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   function refresh() {
     setListVersion(version => version + 1);
@@ -91,6 +93,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
       .getAlbum(id)
       .then((fresh) => {
         setOpenAlbum((cur) => (cur && cur.id === id ? fresh : cur));
+        // keep the user's selection to what is still in the album
+        const still = new Set((fresh.photos ?? []).map((p) => p.id));
+        setSelected((prev) => new Set([...prev].filter((p) => still.has(p))));
       })
       .catch((e) => {
         // the server said no such album (deleted meanwhile); a network blip leaves the view alone
@@ -110,6 +115,9 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
       setChoosingCover(false);
       setCoverNotice(null);
       setConfirmDelete(false);
+      setSelecting(false);
+      setSelected(new Set());
+      setConfirmRemove(false);
     } catch (e) {
       setError(errorText(e));
     }
@@ -157,18 +165,24 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     }
   }
 
-  async function reread(id: string) {
-    try { const fresh = await api.getAlbum(id); setOpenAlbum(cur => (cur?.id === id ? fresh : cur)); } catch { /* it stays as it was */ }
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
-  async function remove(ids: string[]) {
-    if (!openAlbum) return;
+  async function removeSelected() {
+    if (!openAlbum || selected.size === 0) return;
     try {
-      const { id, name } = openAlbum;
-      setOpenAlbum(await api.albumRemove(id, ids));
+      const updated = await api.albumRemove(openAlbum.id, [...selected]);
+      setOpenAlbum(updated);
+      setSelected(new Set());
+      setConfirmRemove(false);
+      setSelecting(false);
       refresh();
-      toast(es ? (ids.length === 1 ? "Foto quitada del álbum" : `${ids.length} fotos quitadas del álbum`) : ids.length === 1 ? "Photo taken out of the album" : `${ids.length} photos taken out of the album`,
-        { actions: [{ title: es ? "Deshacer" : "Undo", run: () => { void api.albumAdd(name, ids).then(() => reread(id)); } }] });
     } catch (err) {
       setError(errorText(err));
     }
@@ -196,9 +210,6 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     }
   }
 
-  const albumUri = openAlbum ? familyAddress("album", openAlbum.id) : null;
-  useThing(albumUri);
-  const proposed = useProposed(albumUri, () => { if (openAlbum) { void reread(openAlbum.id); refresh(); } });
   const sources = openAlbum?.source_documents;
   const frames = openAlbum?.frames;
   const stillSource = openAlbum?.still_delivery?.details;
@@ -213,128 +224,168 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     refresh();
   }
 
-  if (arrivalPending) return <p className="nota aparte" role="status">{t.loading}</p>;
+  if (arrivalPending) return <p className="muted" role="status">{t.loading}</p>;
 
   if (openAlbum) {
     const photos = openAlbum.photos ?? [];
-    const stills = photos.filter(photo => !photo.video_id);
-    const back = () => { setOpenAlbum(null); setOrdering(false); setNameDraft(null); setNameError(""); if (initialAlbumId) history.replaceState(null, "", "/photos/"); };
-    const titleOf = (id: string) => { const found = photos.find(photo => photo.id === id); return found ? fileName(found.path) : es ? "una foto nueva" : "a new photo"; };
-    const said = (change: Change) => {
-      const [place, id, what] = change.path.split("/");
-      if (place === "name") return <>{es ? "Llamarlo " : "Call it "}<b>{String(change.after)}</b></>;
-      if (place === "cover") return <>{es ? "Portada: " : "Cover: "}<b>{titleOf(String(change.after))}</b></>;
-      if (change.op === "delete") return <>{es ? "Quitar " : "Take out "}<b>{titleOf(id)}</b></>;
-      if (change.op === "insert") return <>{es ? "Añadir " : "Add "}<b>{titleOf(id)}</b></>;
-      return <>{es ? "Mover " : "Move "}<b>{titleOf(id)}</b>{what && change.after ? <>{es ? " detrás de " : " after "}{titleOf(String(change.after))}</> : es ? " al principio" : " to the start"}</>;
-    };
+    const selectedPhotos = [...selected].flatMap(id => {
+      const photo = photos.find(item => item.id === id);
+      return photo ? [photo] : [];
+    });
+    const productionPhotos = (selecting ? selectedPhotos : photos).filter(photo => !photo.video_id);
     return (
-      <div onDrop={event => {
-        const files = [...event.dataTransfer.files];
-        if (!files.length) return;
-        event.preventDefault();
-        const id = openAlbum.id;
-        void importFiles(files, es, { album_id: id }).then(count => { if (count) void reread(id); });
-      }}>
-        <div className="cabeza">
-          <button className="h-btn h-btn-0 h-btn-i" type="button" aria-label={t.nav_albums} title={t.nav_albums} onClick={back}><Icon name="back" /></button>
-          <h2 ref={titleRef} tabIndex={-1}>{openAlbum.name}</h2>
-          <span className="nota">{t.photos_count(photos.length)}</span>
-          <span className="h-crece" />
-          {ordering || nameDraft ? null : confirmDelete ? <>
-            <span>{t.confirm_delete_album}</span>
-            <button className="h-btn h-btn-x" type="button" onClick={() => deleteAlbum(openAlbum)}>{t.yes_delete}</button>
-            <button className="h-btn h-btn-0" type="button" onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
-          </> : choosingCover ? <>
-            <span>{es ? "Pulsa la foto de portada" : "Click the cover photo"}</span>
-            {openAlbum.cover_photo_id && <button className="h-btn" type="button" disabled={savingCover} onClick={() => void saveCover(null)}>{es ? "Usar la primera" : "Use the first one"}</button>}
-            <button className="h-btn h-btn-0" type="button" onClick={() => setChoosingCover(false)}>{t.cancel}</button>
-          </> : <>
-            {stills.length > 0 && <button className="h-btn" type="button" aria-expanded={productionAlbum === openAlbum.id} onClick={() => setProductionAlbum(productionAlbum ? null : openAlbum.id)}>{es ? "Llevar a un tablero" : "Take to a board"}</button>}
-            <a className="h-btn" href={`/api/family/material?uri=${encodeURIComponent(albumUri!)}&type=document/pdf&raw=1`} download>PDF</a>
-            <Menu label={es ? "Más" : "More"} items={[
-              { text: t.album_rename, run: () => { setNameDraft({ action: "rename", value: openAlbum.name }); setNameError(""); } },
-              { text: t.album_copy, run: () => { setNameDraft({ action: "copy", value: t.album_copy_suggestion(openAlbum.name) }); setNameError(""); } },
-              { text: t.album_order, disabled: photos.length < 2, run: () => setOrdering(true) },
-              { text: es ? "Elegir portada" : "Choose cover", disabled: !photos.length, run: () => { setCoverNotice(null); setChoosingCover(true); } },
-              null,
-              { text: t.delete_album, danger: true, run: () => setConfirmDelete(true) },
-            ]} />
-          </>}
+      <div>
+        <div className="toolbar">
+          <button className="btn" onClick={() => {
+            setOpenAlbum(null);
+            setOrdering(false);
+            setNameDraft(null);
+            setNameError("");
+          }}>
+            <ArrowLeft size={14} /> {t.nav_albums}
+          </button>
+          <h2 className="section-title" ref={titleRef} tabIndex={-1}>{openAlbum.name}</h2>
+          <span className="muted">{t.photos_count(photos.length)}</span>
+          {selecting && selected.size > 0 && <span className="muted">· {t.selected} {selected.size}</span>}
+          <span className="spacer" />
+          {ordering || nameDraft !== null ? null : confirmRemove ? (
+            <span className="confirm-inline">
+              {t.confirm_remove_from_album(selected.size)}
+              <button onClick={removeSelected}>{t.yes_remove}</button>
+              <button onClick={() => setConfirmRemove(false)}>{t.cancel}</button>
+            </span>
+          ) : confirmDelete ? (
+            <span className="confirm-inline">
+              {t.confirm_delete_album}
+              <button onClick={() => deleteAlbum(openAlbum)}>{t.yes_delete}</button>
+              <button onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
+            </span>
+          ) : choosingCover ? (
+            <>
+              {openAlbum.cover_photo_id && <button className="btn" type="button" disabled={savingCover} onClick={() => void saveCover(null)}>
+                {es ? "Restaurar portada" : "Reset cover"}
+              </button>}
+              <button className="btn" type="button" onClick={() => setChoosingCover(false)}>{t.cancel}</button>
+            </>
+          ) : (
+            <>
+              {!selecting && <button className="btn" type="button" onClick={() => {
+                setNameDraft({ action: "rename", value: openAlbum.name });
+                setNameError("");
+              }}>{t.album_rename}</button>}
+              {!selecting && <button className="btn" type="button" onClick={() => {
+                setNameDraft({ action: "copy", value: t.album_copy_suggestion(openAlbum.name) });
+                setNameError("");
+              }}>{t.album_copy}</button>}
+              {!selecting && photos.length > 1 && <button className="btn" type="button" onClick={() => setOrdering(true)}>
+                {t.album_order}
+              </button>}
+              {!selecting && photos.length > 0 && <button className="btn" type="button" onClick={() => {
+                setCoverNotice(null);
+                setChoosingCover(true);
+              }}>{es ? "Elegir portada" : "Choose cover"}</button>}
+              {selecting && selected.size > 0 && (
+                <button className="btn btn-danger" onClick={() => setConfirmRemove(true)}>
+                  <X size={14} /> {t.remove_selected(selected.size)}
+                </button>
+              )}
+              <button
+                className="btn"
+                onClick={() => {
+                  setSelecting((v) => !v);
+                  setSelected(new Set());
+                }}
+              >
+                {selecting ? t.cancel : t.select_photos}
+              </button>
+              {!selecting && (
+                <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
+                  <Trash2 size={14} /> {t.delete_album}
+                </button>
+              )}
+            </>
+          )}
         </div>
-        {proposed.waiting.length > 0 && <div className="pedido">
-          <b>{proposed.request || (es ? "Cambios propuestos" : "Proposed changes")}</b>
-          <div className="linea"><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => proposed.discard("all")}>{es ? "Descartar todo" : "Discard all"}</button>
-            <button type="button" className="h-btn h-btn-1 h-btn-s" onClick={() => proposed.keep("all")}>{es ? "Conservar todo" : "Keep all"}</button></div>
-          {proposed.waiting.map(change => <Decision key={change.id} change={change} proposed={proposed} lang={es ? "es" : "en"}>{said(change)}</Decision>)}
-        </div>}
-        {nameDraft && <form className="linea aparte" onSubmit={saveAlbumName}>
-          <input className="h-campo corto" autoFocus aria-label={t.album_name_placeholder}
+        {nameDraft && <form className="toolbar" onSubmit={saveAlbumName}>
+          <input className="input" style={{ maxWidth: 280 }} autoFocus aria-label={t.album_name_placeholder}
             value={nameDraft.value} disabled={savingName} onChange={event => {
               setNameDraft({ ...nameDraft, value: event.target.value });
               setNameError("");
             }} />
-          <button className="h-btn h-btn-1" type="submit"
+          <button className="btn btn-primary" type="submit"
             disabled={savingName || !nameDraft.value.trim() || nameDraft.value.trim() === openAlbum.name}>
             {savingName ? t.loading : nameDraft.action === "copy" ? t.album_create_copy : t.album_save_name}
           </button>
-          <button className="h-btn h-btn-0" type="button" disabled={savingName} onClick={() => setNameDraft(null)}>{t.cancel}</button>
+          <button className="btn" type="button" disabled={savingName} onClick={() => setNameDraft(null)}>{t.cancel}</button>
         </form>}
-        {nameDraft && nameError && <p className="error-text aparte" role="alert">{nameError}</p>}
+        {nameDraft && nameError && <p className="error-text small" role="alert">{nameError}</p>}
         {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
           {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
         </span>}
         {importReceipt?.id === openAlbum.id && (
-          <p className="nota aparte" role="status">{es
+          <p className="muted small" role="status">{es
             ? `Se han importado ${importReceipt.indexed} de ${importReceipt.pages} páginas.`
             : `Imported ${importReceipt.indexed} of ${importReceipt.pages} pages.`}</p>
         )}
-        {(!!sources?.length || stillSource) && <div className="linea aparte">
+        {!!sources?.length && <div className="toolbar">
           {sources?.map(document => createElement("hoard-links", {
             key: document.uri, endpoint: FAMILY + "/open", lang: es ? "es" : "en",
           }, <a href={document.uri}>
             {es ? "Abrir PDF de origen en Kafka" : "Open source PDF in Kafka"}
-            {sources.length > 1 && document.title && ", " + document.title}
+            {sources.length > 1 && document.title && " · " + document.title}
           </a>))}
-          {stillSource?.origin && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
-            <a href={familyReferenceAddress(stillSource.origin)}>{es ? "Abrir montaje de origen" : "Open source production"}</a>)}
-          {stillSource?.project && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
-            <a href={familyReferenceAddress(stillSource.project)}>{es ? "Abrir proyecto de origen" : "Open source project"}</a>)}
         </div>}
-        {productionAlbum === openAlbum.id && !ordering && <div className="aparte bloque"><ProductionSelection photos={stills} t={t} initialTitle={openAlbum.name} albumId={openAlbum.id} /></div>}
-        {coverNotice === "saved" && <p className="nota aparte" role="status">{es ? "Portada actualizada." : "Cover updated."}</p>}
-        {coverNotice === "error" && <p className="error-text aparte" role="alert">{es ? "No se ha podido cambiar la portada." : "Could not update the cover."}</p>}
-        {error && <p className="error-text aparte" role="alert">{error}</p>}
-        {ordering ? <div className="aparte"><AlbumOrder key={openAlbum.id} album={openAlbum} t={t}
+        {stillSource && <div className="toolbar album-still-origin">
+          {stillSource.origin && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+            <a className="btn" href={familyReferenceAddress(stillSource.origin)}>{es ? "Abrir montaje de origen" : "Open source production"}</a>)}
+          {stillSource.project && createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+            <a className="btn" href={familyReferenceAddress(stillSource.project)}>{es ? "Abrir proyecto de origen" : "Open source project"}</a>)}
+        </div>}
+        {selecting && selected.size > 0 && <SelectionExport
+          photos={selectedPhotos} t={t} initialTitle={openAlbum.name} />}
+        {!ordering && !choosingCover && productionPhotos.length > 0 && <details className="selection-album"
+          key={"production-" + openAlbum.id} onToggle={event => setProductionAlbum(event.currentTarget.open ? openAlbum.id : null)}>
+          <summary>{es ? "Preparar para producción" : "Prepare for production"}</summary>
+          {productionAlbum === openAlbum.id && <ProductionSelection photos={productionPhotos} t={t} initialTitle={openAlbum.name} albumId={openAlbum.id} />}
+        </details>}
+        {choosingCover && <p className="muted small" role="status">{es ? "Pulsa una foto para usarla de portada." : "Select a photo to use it as the cover."}</p>}
+        {coverNotice === "saved" && <p className="muted small" role="status">{es ? "Portada actualizada." : "Cover updated."}</p>}
+        {coverNotice === "error" && <p className="error-text small" role="alert">{es ? "No se ha podido cambiar la portada." : "Could not update the cover."}</p>}
+        {ordering ? <AlbumOrder key={openAlbum.id} album={openAlbum} t={t}
           onCancel={() => setOrdering(false)}
           onSaved={album => {
             setOpenAlbum(current => current?.id === album.id ? album : current);
             setOrdering(false);
             refresh();
-          }} /></div>
-          : photos.length === 0 ? <div className="h-vacio"><b>{es ? "Álbum vacío" : "Empty album"}</b><span>{es ? "Suelta aquí fotos, o elígelas en la biblioteca y llévalas al álbum." : "Drop photos here, or choose them in the library and take them to the album."}</span></div>
-          : choosingCover ? <div className="balda"><PhotoGrid photos={photos} onOpen={() => {}} selectable selectedIds={new Set(openAlbum.cover_photo_id ? [openAlbum.cover_photo_id] : [])} onToggleSelect={id => void saveCover(id)} /></div>
-          : <PhotoSelection photos={photos} onOpen={setOpenIndex} t={t} onChanged={() => void reread(openAlbum.id)}
-              extra={[{ text: es ? "Quitar del álbum" : "Take out of the album", danger: true, run: ids => void remove(ids) }]} />}
-        <div className="pie-pagina">
-          {!!frames?.length && <details>
-            <summary>{es ? "Origen de los fotogramas" : "Frame sources"}</summary>
-            <ol>{frames.map(frame => <li key={frame.photo_id}>
-              {createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
-                <a href={frame.source.uri + (frame.source.locator ? "#" + encodeURIComponent(frame.source.locator) : "")}>
-                  {es ? "Abrir origen" : "Open source"}, {new Intl.NumberFormat(es ? "es" : "en").format(frame.at_ms / 1000)} s
-                </a>)}
-            </li>)}</ol>
-          </details>}
-          <DocumentImport key={openAlbum.id} t={t} albumId={openAlbum.id} onImported={onDocumentImported} />
-          <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />
-          <FamilyRelated key={`related-${openAlbum.id}`} uri={familyAddress("album", openAlbum.id)} title={openAlbum.name} t={t} />
-        </div>
+          }} />
+          : photos.length === 0 ? (
+          <p className="muted">{t.no_results}</p>
+        ) : (
+          <PhotoGrid
+            photos={photos}
+            onOpen={setOpenIndex}
+            selectable={selecting || choosingCover}
+            selectedIds={choosingCover ? new Set(openAlbum.cover_photo_id ? [openAlbum.cover_photo_id] : []) : selected}
+            onToggleSelect={choosingCover ? id => void saveCover(id) : toggleSelect}
+          />
+        )}
+        {!!frames?.length && <details className="selection-album">
+          <summary>{es ? "Origen de los fotogramas" : "Frame sources"}</summary>
+          <ol>{frames.map(frame => <li key={frame.photo_id}>
+            {createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
+              <a href={frame.source.uri + (frame.source.locator ? "#" + encodeURIComponent(frame.source.locator) : "")}>
+                {es ? "Abrir origen" : "Open source"} · {new Intl.NumberFormat(es ? "es" : "en").format(frame.at_ms / 1000)} s
+              </a>)}
+          </li>)}</ol>
+        </details>}
+        <DocumentImport key={openAlbum.id} t={t} albumId={openAlbum.id} onImported={onDocumentImported} />
+        <AlbumShare key={`share-${openAlbum.id}`} id={openAlbum.id} t={t} />
+        <FamilyRelated key={`related-${openAlbum.id}`} uri={familyAddress("album", openAlbum.id)} title={openAlbum.name} t={t} />
         {openIndex !== null && photos.length > 0 && (
           <Lightbox
             photos={photos}
             index={openIndex}
-            onClose={() => { setOpenIndex(null); void reread(openAlbum.id); }}
+            onClose={() => setOpenIndex(null)}
             onIndexChange={setOpenIndex}
             t={t}
             platformIsWindows={platformIsWindows}
@@ -346,32 +397,78 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
 
   return (
     <div>
-      <div className="cabeza">
-        <input className="h-campo corto" type="search" aria-label={t.albums_search} placeholder={t.albums_search} value={albumQuery} onChange={event => setAlbumQuery(event.target.value)} />
-        {query && albums && !albumListError && <span className="nota" role="status">{t.albums_count(albums.length)}</span>}
-        <span className="h-crece" />
-        <form className="linea" onSubmit={createAlbum}>
-          <input className="h-campo corto" aria-label={t.album_name_placeholder} placeholder={t.album_name_placeholder} value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <button className="h-btn" type="submit" disabled={!newName.trim()}>{t.create}</button>
-        </form>
-      </div>
-      {arrivalError && <p className="error-text aparte" role="alert">
+      {arrivalError && <p className="error-text" role="alert">
         {arrivalError === "missing" ? (es ? "Este álbum ya no está." : "This album is no longer available.")
           : (es ? "No se ha podido abrir este álbum." : "This album could not be opened.")}
       </p>}
-      {error && <p className="error-text aparte" role="alert">{error}</p>}
-      {albumListError ? <div className="linea aparte">
+      <form className="toolbar" onSubmit={createAlbum}>
+        <input
+          className="input"
+          style={{ maxWidth: 280 }}
+          placeholder={t.album_name_placeholder}
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+        />
+        <button className="btn btn-primary" type="submit" disabled={!newName.trim()}>
+          <Plus size={14} /> {t.create}
+        </button>
+      </form>
+      {error && <p className="error-text">{error}</p>}
+
+      <DocumentImport t={t} onImported={onDocumentImported} />
+
+      <div className="toolbar">
+        <input
+          className="input"
+          type="search"
+          style={{ maxWidth: 280 }}
+          aria-label={t.albums_search}
+          placeholder={t.albums_search}
+          value={albumQuery}
+          onChange={event => setAlbumQuery(event.target.value)}
+        />
+        {albumQuery && <button className="btn" type="button" onClick={() => setAlbumQuery("")}>
+          {t.albums_clear_search}
+        </button>}
+        {query && albums && !albumListError && <span className="muted small" role="status">
+          {t.albums_count(albums.length)}
+        </span>}
+      </div>
+      {albumListError ? (
+        <div className="toolbar">
           <p className="error-text" role="alert">{t.albums_search_error}</p>
-          <button className="h-btn" type="button" onClick={refresh}>{t.albums_search_retry}</button>
+          <button className="btn" type="button" onClick={refresh}>{t.albums_search_retry}</button>
         </div>
-        : !albums ? <p className="nota aparte" role="status">{t.loading}</p>
-        : albums.length === 0 ? <div className="h-vacio"><b>{query ? t.albums_no_matches : t.albums_empty}</b>{query && <button className="h-btn" type="button" onClick={() => setAlbumQuery("")}>{t.albums_clear_search}</button>}</div>
-        : <div className="h-cosas" data-look="content">{albums.map((a) => <button key={a.id} type="button" className="h-cosa album" onClick={() => openDetail(a)}
-            data-hoard-thing={familyAddress("album", a.id)} data-hoard-type="image" data-hoard-title={a.name}>
-            {a.cover_thumbnail_url ? <img src={a.cover_thumbnail_url} alt="" loading="lazy" /> : <span className="hueco" />}
-            <b>{a.name}</b><small>{t.photos_count(a.photo_count)}{a.created_by === "agent" && `, ${t.by_assistant}`}</small>
-          </button>)}</div>}
-      <div className="pie-pagina"><DocumentImport t={t} onImported={onDocumentImported} /></div>
+      ) : !albums ? (
+        <p className="muted" role="status">{t.loading}</p>
+      ) : albums.length === 0 ? (
+        <div className="empty-state">
+          <FolderOpen size={40} />
+          <h3>{query ? t.albums_no_matches : t.albums_empty}</h3>
+        </div>
+      ) : (
+        <div className="album-grid">
+          {albums.map((a) => (
+            <button key={a.id} className="album-card" onClick={() => openDetail(a)}>
+              <div className="album-cover">
+                {a.cover_thumbnail_url ? <img src={a.cover_thumbnail_url} alt="" /> : <FolderOpen size={28} />}
+              </div>
+              <div className="album-info">
+                <strong>{a.name}</strong>
+                <span className="muted small">
+                  {t.photos_count(a.photo_count)}
+                  {a.created_by === "agent" && (
+                    <>
+                      {" · "}
+                      <Bot size={12} /> {t.by_assistant}
+                    </>
+                  )}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

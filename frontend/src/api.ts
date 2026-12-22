@@ -128,16 +128,6 @@ export const api = {
     ),
   exportSelection: (ids: string[], title: string) => post<SelectionExportResult>("/photos/api/photos/export", { ids, title }),
   matchReference: (reference_id: string, ids: string[], strength: number) => post<ReferenceMatchResult>("/photos/api/photos/match-reference", { reference_id, ids, strength }),
-  developSuggestion: (id: string) =>
-    request<{ recipe: Record<string, unknown> }>(`/photos/api/photos/${encodeURIComponent(id)}/develop-suggestion`).then(answer => answer.recipe),
-  developMany: (photo_ids: string[], recipe: object) =>
-    post<{ ok: boolean; updated: string[]; failed: string[] }>("/photos/api/photos/develop", { photo_ids, recipe }),
-  photoPalette: (id: string) =>
-    request<{ colors: { value: string; share: number; name: { es: string; en: string } }[] }>(`/photos/api/photos/${encodeURIComponent(id)}/palette`),
-  renameProduction: (id: string, title: string) =>
-    request<ProductionBoard>("/photos/api/production/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ title }) }),
-  productionVideo: (id: string, input: { revision?: string; captions: boolean; format: string }) =>
-    post<{ path: string; video_url: string; duration_ms: number; bytes: number }>("/photos/api/production/" + encodeURIComponent(id) + "/video", input),
   craftStatus: () => request<CraftEngineStatus>("/photos/api/image-engine/status"),
   craftFromPhoto: (photo_id: string) => post<CraftArtifact>("/photos/api/image-engine/from-photo", { photo_id }),
   craftDevelop: (photo_id: string, exposure: number) => post<CraftArtifact>("/photos/api/image-engine/develop", { photo_id, exposure, output_format: "png" }),

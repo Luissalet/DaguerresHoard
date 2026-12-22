@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
+import { AlertTriangle, ArrowLeft, MapPin } from "lucide-react";
 import { api, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
-import PhotoSelection from "../components/PhotoSelection";
-import Icon from "../icons";
+import PhotoGrid from "../components/PhotoGrid";
 import { useCopilotRefresh } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { Photo } from "../types";
@@ -11,17 +11,6 @@ interface Props {
   t: Dict;
   platformIsWindows: boolean;
   onOpenSettings: () => void;
-}
-
-/** The library keeps the names of countries in English; the page says them in its own language. */
-const CODES: Record<string, string> = {};
-function countryName(name: string, lang: string): string {
-  if (lang === "en" || typeof Intl.DisplayNames !== "function") return name;
-  if (!CODES.Spain) {
-    const english = new Intl.DisplayNames("en", { type: "region", fallback: "none" });
-    for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const code = String.fromCharCode(a, b), found = english.of(code); if (found && !CODES[found]) CODES[found] = code; }
-  }
-  return (CODES[name] && new Intl.DisplayNames(lang, { type: "region" }).of(CODES[name])) || name;
 }
 
 type Countries = Record<string, { city: string; count: number; sample_thumbnail_url: string }[]>;
@@ -70,17 +59,20 @@ export default function PlacesPage({ t, platformIsWindows, onOpenSettings }: Pro
     }
   });
 
-  if (error) return <p className="error-text aparte">{error}</p>;
-  if (!countries) return <p className="nota aparte">{t.loading}</p>;
+  if (error) return <p className="error-text">{error}</p>;
+  if (!countries) return <p className="muted">{t.loading}</p>;
 
   if (city) {
     return (
       <div>
-        <div className="cabeza">
-          <button className="h-btn h-btn-0 h-btn-i" type="button" aria-label={t.nav_places} title={t.nav_places} onClick={() => setCity(null)}><Icon name="back" /></button>
-          <h2>{city}</h2><span className="nota">{t.photos_count(cityPhotos.length)}</span>
+        <div className="toolbar">
+          <button className="btn" onClick={() => setCity(null)}>
+            <ArrowLeft size={14} /> {t.nav_places}
+          </button>
+          <h2 className="section-title">{city}</h2>
+          <span className="muted">{t.photos_count(cityPhotos.length)}</span>
         </div>
-        <PhotoSelection photos={cityPhotos} onOpen={setOpenIndex} t={t} days />
+        <PhotoGrid photos={cityPhotos} onOpen={setOpenIndex} />
         {openIndex !== null && (
           <Lightbox
             photos={cityPhotos}
@@ -96,19 +88,58 @@ export default function PlacesPage({ t, platformIsWindows, onOpenSettings }: Pro
   }
 
   const names = Object.keys(countries).sort();
-  const approximateNotice = approximateCount > 0 && <div className="h-aviso">
-    <span className="h-crece">{t.places_approximate_note(approximateCount)}</span>
-    <button className="h-btn h-btn-0 h-btn-s" type="button" onClick={onOpenSettings}>{t.open_settings}</button>
-  </div>;
+  const approximateNotice = approximateCount > 0 && (
+    <div className="notice notice-warn">
+      <AlertTriangle size={18} />
+      <div>
+        <p>{t.places_approximate_note(approximateCount)}</p>
+      </div>
+      <button className="btn" onClick={onOpenSettings}>
+        {t.open_settings}
+      </button>
+    </div>
+  );
 
-  if (names.length === 0) return <div>{approximateNotice}<div className="h-vacio"><b>{t.places_empty}</b></div></div>;
+  if (names.length === 0) {
+    return (
+      <div>
+        {approximateNotice}
+        <div className="empty-state">
+          <MapPin size={40} />
+          <h3>{t.places_empty}</h3>
+        </div>
+      </div>
+    );
+  }
 
-  return <div>
-    {approximateNotice}
-    <div className="anos paises">{names.map(country => <section key={country}>
-      <h3>{countryName(country, document.documentElement.lang || "es")}<span>{t.photos_count(countries[country].reduce((sum, c) => sum + c.count, 0))}</span></h3>
-      <div className="h-cosas" data-look="content">{countries[country].map(c => <button key={c.city} type="button" className="h-cosa lugar" onClick={() => setCity(c.city)}>
-        <img src={c.sample_thumbnail_url} alt="" loading="lazy" /><b>{c.city}</b><small>{t.photos_count(c.count)}</small></button>)}</div>
-    </section>)}</div>
-  </div>;
+  return (
+    <div>
+      {approximateNotice}
+      <div className="places-columns">
+        {names.map((country) => {
+          const cities = countries[country];
+          const total = cities.reduce((a, c) => a + c.count, 0);
+          return (
+            <section key={country} className="country-block">
+              <h3>
+                {country} <span className="muted small">{t.photos_count(total)}</span>
+              </h3>
+              <div className="places-grid">
+                {cities.map((c) => (
+                  <button className="place-card" key={c.city} onClick={() => setCity(c.city)}>
+                    <img src={c.sample_thumbnail_url} alt="" loading="lazy" />
+                    <div className="place-info">
+                      <MapPin size={13} />
+                      <strong>{c.city}</strong>
+                      <span className="muted small">{t.photos_count(c.count)}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

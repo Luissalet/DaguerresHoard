@@ -1,30 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, errorText } from "../api";
+import { Images, Settings } from "lucide-react";
+import { api, errorText, fileName } from "../api";
 import Lightbox from "../components/Lightbox";
 import { useCopilotRefresh } from "../copilot-hooks";
 import PhotoSelection from "../components/PhotoSelection";
 import type { Dict } from "../i18n";
 import type { LibraryStatus, Photo } from "../types";
+import "./library-folder.css";
 
 interface Props {
   t: Dict;
   platformIsWindows: boolean;
   status: LibraryStatus | null;
-  rootId?: number;
-  /** Grows when files dropped on the page have joined the library. */
-  arrivals: number;
   onOpenSettings: () => void;
 }
 
 const PAGE = 90;
 
 export default function LibraryPage(props: Props) {
-  const { status, rootId } = props;
-  const active = status?.roots.find(root => root.id === rootId);
-  return <LibraryGrid key={rootId ?? "all"} {...props} photoCount={active?.photo_count ?? status?.photo_count ?? 0} />;
+  const { status, t } = props;
+  const [folder, setFolder] = useState<number>();
+  const roots = status?.roots ?? [];
+  const active = roots.find(root => root.id === folder);
+  const names = roots.map(root => fileName(root.path));
+
+  return <>
+    {roots.length > 0 && <label className="toolbar library-folder">
+      <span>{t.library_folder}</span>
+      <select className="input" value={active?.id ?? ""}
+        onChange={event => setFolder(event.target.value ? Number(event.target.value) : undefined)}>
+        <option value="">{t.library_all_folders}</option>
+        {roots.map((root, index) => {
+          const label = names.indexOf(names[index]) === names.lastIndexOf(names[index]) ? names[index] : root.path;
+          return <option key={root.id} value={root.id}>{label}</option>;
+        })}
+      </select>
+    </label>}
+    <LibraryGrid key={active?.id ?? "all"} {...props} rootId={active?.id}
+      photoCount={active?.photo_count ?? status?.photo_count ?? 0} />
+  </>;
 }
 
-function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, arrivals, photoCount }: Props & { photoCount: number }) {
+function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, photoCount }:
+  Props & { rootId?: number; photoCount: number }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(0);
   const [loading, setLoading] = useState(true);
@@ -64,11 +82,10 @@ function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, arr
     if (indexing && loadedCount.current >= PAGE) return;
     loadMore(0, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photoCount, indexing, arrivals, loadMore]);
+  }, [photoCount, indexing, loadMore]);
 
-  // Re-read what is already loaded (same photos, fresh data) without jumping the scroll: after a turn of the assistant or
-  // when something was changed from here.
-  const reread = () => {
+  // The assistant finished a turn: re-read what is already loaded (same photos, fresh data) without jumping the scroll.
+  useCopilotRefresh(() => {
     if (busy.current || openIndex !== null) return; // the open photo refreshes itself; the list behind it must not shift
     api
       .listPhotos({ offset: 0, limit: Math.min(500, Math.max(PAGE, loadedCount.current)), root_id: rootId })
@@ -78,14 +95,7 @@ function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, arr
         setNextOffset(r.next_offset);
       })
       .catch(() => {});
-  };
-  useCopilotRefresh(reread);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (openIndex === null && wasOpen.current) reread(); // it may look different now
-    wasOpen.current = openIndex !== null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openIndex]);
+  });
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -101,19 +111,26 @@ function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, arr
   }, [loadMore, nextOffset]);
 
   if (photos.length === 0 && !loading) {
-    return <div className="h-vacio">
-      <b>{error ? t.error_generic : indexing ? t.indexing_now : rootId ? t.library_empty_folder : t.empty_library_title}</b>
-      {error && <span role="alert">{error}</span>}
-      {error && <button className="h-btn" type="button" onClick={() => void loadMore(0, true)}>{t.albums_search_retry}</button>}
-      {!error && !indexing && !rootId && <button className="h-btn" type="button" onClick={onOpenSettings}>{t.add_folder}</button>}
-    </div>;
+    return (
+      <div className="empty-state">
+        <Images size={40} />
+        <h3>{error ? t.error_generic : indexing ? t.indexing_now : rootId ? t.library_empty_folder : t.empty_library_title}</h3>
+        {error ? <p role="alert">{error}</p> : !rootId && <p>{t.empty_library_body}</p>}
+        {error && <button className="btn" type="button" onClick={() => void loadMore(0, true)}>{t.albums_search_retry}</button>}
+        {!error && !indexing && !rootId && (
+          <button className="btn btn-primary" onClick={onOpenSettings}>
+            <Settings size={14} /> {t.open_settings}
+          </button>
+        )}
+      </div>
+    );
   }
 
   return (
     <div>
-      <PhotoSelection photos={photos} onOpen={setOpenIndex} t={t} days onChanged={reread} />
+      <PhotoSelection photos={photos} onOpen={setOpenIndex} t={t} />
       <div ref={sentinelRef} style={{ height: 1 }} />
-      {loading && <p className="nota aparte" role="status">{t.loading}</p>}
+      {loading && <p className="muted center" role="status">{t.loading}</p>}
       {error && <p className="error-text">{error}</p>}
       {openIndex !== null && (
         <Lightbox

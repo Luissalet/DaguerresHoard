@@ -55,8 +55,6 @@ export interface PhotoDetail extends Photo {
   date_source?: "exif" | "file_mtime";
   missing?: boolean;
   edits?: PhotoEdits;
-  /** Where the picture came from, when another app or an agent said so. */
-  origin?: { uri: string; revision?: string | null; arrived_at?: string; app: string };
 }
 
 export interface SidecarWrite {

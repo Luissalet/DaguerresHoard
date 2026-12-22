@@ -135,7 +135,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
   const currentShots = new Map(board.shots.map(shot => [shot.key, shot.source]));
 
   return <section className="production-handoffs">
-    {board.shots.length > 0 && <button className="h-btn" type="button" onClick={() => {
+    {board.shots.length > 0 && <button className="btn" type="button" onClick={() => {
       setDelivering(!delivering);
       if (!delivering && !projects) void loadProjects("atlas");
     }} aria-expanded={delivering}>
@@ -143,7 +143,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
     </button>}
     {delivering && board.shots.length > 0 && <form className="production-send__form" onSubmit={send}>
       <label>{es ? "Destino" : "Destination"}
-        <select className="h-sel" value={target} onChange={event => {
+        <select className="input" value={target} onChange={event => {
           const value = event.target.value as ProductionTarget;
           setTarget(value);
           if (value === "vitruvius" && !designs) void loadProjects("vitruvius");
@@ -152,18 +152,18 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
         </select>
       </label>
       <label>{es ? "Proyecto de Atlas" : "Atlas project"}
-        <select className="h-sel" value={projectUri} onChange={event => setProjectUri(event.target.value)} required>
+        <select className="input" value={projectUri} onChange={event => setProjectUri(event.target.value)} required>
           <option value="">{projects ? (es ? "Seleccionar proyecto" : "Select project") : t.loading}</option>
           {projects?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
         </select>
       </label>
       {target === "prospero" && <>
         <label>{es ? "Fotogramas por segundo" : "Frames per second"}
-          <input className="h-campo" type="number" step="any" min="1" required
+          <input className="input" type="number" step="any" min="1" required
             value={frameRate} onChange={event => setFrameRate(event.target.value)} />
         </label>
         <label className="production-send__style">{es ? "Estilo de referencia" : "Style reference"}
-          <select className="h-sel" value={style ? styleShotKey : ""} onChange={event => setStyleShotKey(event.target.value)}>
+          <select className="input" value={style ? styleShotKey : ""} onChange={event => setStyleShotKey(event.target.value)}>
             <option value="">{es ? "Sin referencia de estilo" : "No style reference"}</option>
             {board.shots.map((shot, index) => <option value={shot.key} key={shot.key}>
               {index + 1}. {shot.caption || shot.name}
@@ -172,7 +172,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
         </label>
       </>}
       {target === "vitruvius" && <label>{es ? "Proyecto de Vitruvius" : "Vitruvius project"}
-        <select className="h-sel" value={designUri} onChange={event => setDesignUri(event.target.value)} required>
+        <select className="input" value={designUri} onChange={event => setDesignUri(event.target.value)} required>
           <option value="">{designs ? (es ? "Seleccionar proyecto" : "Select project") : t.loading}</option>
           {designs?.map(item => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
         </select>
@@ -181,7 +181,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
       {target !== "atlas" && board.shots.length > 1 && <details className="production-send__selection">
         <summary>{es ? "Tomas del envío" : "Shots to send"} ({selected.length}/{board.shots.length})</summary>
         {board.shots.map((shot, index) => <label className="production-shot-option" key={shot.key}>
-          <input type="checkbox" className="h-cas" checked={!excluded.includes(shot.key)} disabled={pending}
+          <input type="checkbox" checked={!excluded.includes(shot.key)} disabled={pending}
             onChange={event => {
               const checked = event.target.checked;
               setExcluded(current => checked ? current.filter(key => key !== shot.key) : [...current, shot.key]);
@@ -192,18 +192,18 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
       </details>}
       {target === "seurat" && <>
         <label>{es ? "Unidad" : "Unit"}
-          <select className="h-sel" value={unit} onChange={event => setUnit(event.target.value)}>
+          <select className="input" value={unit} onChange={event => setUnit(event.target.value)}>
             <option>mm</option><option>cm</option><option>m</option>
           </select>
         </label>
         {selected.map((shot, index) => <label key={shot.key}>Pose {index + 1}
-          <input className="h-campo" value={poses[shot.key] ?? shot.name}
+          <input className="input" value={poses[shot.key] ?? shot.name}
             onChange={event => setPoses(current => ({ ...current, [shot.key]: event.target.value }))} />
         </label>)}
       </>}
-      {projectError && <p className="error-text" role="alert">{projectError} <button type="button" className="h-btn"
+      {projectError && <p className="error-text" role="alert">{projectError} <button type="button" className="btn"
         onClick={() => void loadProjects(!projects ? "atlas" : "vitruvius")}>{t.albums_search_retry}</button></p>}
-      <button className="h-btn h-btn-1" type="submit"
+      <button className="btn btn-primary" type="submit"
         disabled={pending || (target !== "atlas" && !selected.length) || !projectUri || (target === "vitruvius" && !designUri)}>
         {pending ? t.loading : target === "atlas" ? (es ? "Guardar paquete en Atlas" : "Save package to Atlas")
           : selected.length === board.shots.length ? (es ? "Enviar tablero" : "Send board")
@@ -237,7 +237,7 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
                 <a href={productionBoardPath(board.id, revision, undefined, returnQuery)}>{es ? "Ver revisión enviada" : "View sent revision"}</a>
               </div>
               {!revisionOnly && revision !== board.revision && hasSettings && !!board.shots.length &&
-                <button className="h-btn h-btn-0 h-btn-s production-receipts__resend" type="button" disabled={checking !== null}
+                <button className="btn production-receipts__resend" type="button" disabled={checking !== null}
                   onClick={() => void sendCurrentRevision(receipt.request_id)}>
                   {checking === receipt.request_id ? t.loading
                     : (es ? "Enviar revisión actual al mismo destino" : "Send current revision to the same destination")}
@@ -252,8 +252,8 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
                     const position = destination === "seurat" && used.pose ? used.pose : used.position;
                     const label = actual?.label ?? kind + " " + position;
                     return <li key={used.key}>
-                      {actual?.ref ? destinationLink(actual.ref, label, es) : label}, {used.name}
-                      {status && <span className="muted">, {status}</span>}
+                      {actual?.ref ? destinationLink(actual.ref, label, es) : label} · {used.name}
+                      {status && <span className="muted"> · {status}</span>}
                       <div><a href={productionBoardPath(board.id, used.ref.revision, used.key, returnQuery)}>{es ? "Ver toma enviada" : "View sent shot"}</a></div>
                     </li>;
                   })}
@@ -265,11 +265,11 @@ export default function ProductionHandoffs({ board, t, revisionOnly = false, ret
             </p>}
             {receipt.status === "pending" && <p role="status">{es ? "Entrega pendiente" : "Delivery pending"}</p>}
             {receipt.status !== "done" && <div className="toolbar">
-              <button className="h-btn" type="button" disabled={checking !== null} onClick={() => void refresh(receipt.request_id)}>
+              <button className="btn" type="button" disabled={checking !== null} onClick={() => void refresh(receipt.request_id)}>
                 {checking === receipt.request_id ? t.loading : (es ? "Consultar entrega" : "Check delivery")}
               </button>
               {hasSettings && receipt.retryable !== false &&
-                <button className="h-btn" type="button" disabled={checking !== null} onClick={() => void refresh(receipt.request_id, true)}>
+                <button className="btn" type="button" disabled={checking !== null} onClick={() => void refresh(receipt.request_id, true)}>
                   {es ? "Reintentar entrega" : "Retry delivery"}
                 </button>}
             </div>}

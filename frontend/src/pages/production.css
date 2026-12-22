@@ -1,0 +1,133 @@
+.production-shots { list-style: none; padding: 0; display: grid; gap: 12px; }
+.production-shot {
+  display: grid;
+  grid-template-columns: minmax(72px, 118px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--hoard-border);
+  border-radius: var(--hoard-radius);
+}
+.production-shot h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.production-shot__address { margin-top: 8px; }
+.production-shot__preview { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.production-shot__fields label { display: grid; max-width: 100%; gap: 4px; }
+.production-shot__fields input { min-width: 0; width: 100%; }
+.production-shot__fields input[type=number] { width: 8rem; }
+.production-replace { margin-top: 8px; }
+.production-replace__list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.production-replace__list img { width: 36px; aspect-ratio: 1; object-fit: cover; }
+.production-replace__list button { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 520px) {
+  .production-shot { grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
+  .production-shot .btn { min-height: 40px; }
+}
+
+.production-handoffs { margin: 20px 0; }
+.production-send__form { display: grid; gap: 10px; max-width: 420px; margin: 12px 0; }
+.production-send__form label { display: grid; gap: 4px; min-width: 0; }
+.production-send__form .input { min-width: 0; width: 100%; }
+.production-send__form .btn { justify-self: start; }
+.production-send__style .input { min-height: 44px; }
+.production-receipts { list-style: none; padding: 0; }
+.production-receipts li { padding: 10px 0; border-top: 1px solid var(--hoard-border); overflow-wrap: anywhere; }
+.production-receipts p { margin: 5px 0; }
+.production-receipts__style a { display: inline-flex; min-height: 44px; align-items: center; }
+
+.production-preview { max-width: 720px; margin: 12px 0; }
+.production-preview figure { margin: 0 0 8px; }
+.production-preview img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--hoard-surface); }
+.production-preview figcaption { overflow-wrap: anywhere; padding-top: 6px; }
+.production-preview .btn { min-height: 44px; }
+
+.production-uses summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-uses ol { margin: 0; padding-inline-start: 24px; }
+.production-uses li { padding: 6px 0; }
+.production-uses li div { margin-top: 4px; }
+
+.production-send__selection summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-send__form .production-shot-option {
+  grid-template-columns: 24px 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.production-shot-option img { width: 40px; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.production-shot-selection summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-shot-selection fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.production-shot-selection .input,
+.production-shot-selection .btn { min-height: 44px; }
+.production-shot-picker__shortcuts { margin: 4px 0; }
+.production-shot-durations form p { margin: 0; }
+.production-shot-captions label { overflow-wrap: anywhere; }
+.production-shot-captions form p { margin: 0; }
+
+.production-board-search { display: grid; max-width: 420px; gap: 4px; }
+.production-board-search input { min-width: 0; min-height: 44px; }
+.production-board-list { list-style: none; padding: 0; max-width: 600px; }
+.production-board-list li { border-top: 1px solid var(--hoard-border); }
+.production-board-list a {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  min-height: 68px;
+  gap: 12px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.production-board-list img { width: 72px; height: 52px; object-fit: cover; border-radius: 4px; }
+
+.production-shot-navigation { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
+.production-shot-navigation label { display: grid; flex: 1 1 240px; max-width: 420px; min-width: 0; gap: 4px; }
+.production-shot-navigation .input { min-width: 0; width: 100%; min-height: 44px; }
+.production-shot-navigation p { margin: 0; padding-block: 10px; }
+.production-shot-navigation__empty { flex-basis: 100%; }
+
+.production-comparison summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-comparison ul { list-style: none; padding: 0; margin: 0; }
+.production-comparison li { border-top: 1px solid var(--hoard-border); padding: 10px 0; }
+.production-comparison__versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); gap: 10px; }
+.production-comparison figure { margin: 8px 0 0; min-width: 0; max-width: 280px; overflow-wrap: anywhere; }
+.production-comparison img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.production-comparison figure p { margin: 4px 0; }
+
+.production-publication { margin: 8px 0; }
+.production-publication .btn { min-height: 44px; }
+
+.production-comparison__restore { margin-top: 8px; min-height: 44px; }
+
+.production-related summary { cursor: pointer; min-height: 44px; align-content: center; }
+.production-related__deliveries h3 { margin: 0 0 4px; font-size: 1rem; }
+.production-related__deliveries a { display: inline-flex; min-height: 44px; align-items: center; }
+
+.production-shot__timing { margin: 0 0 6px; }
+.production-preview__timing { font-variant-numeric: tabular-nums; }
+
+.production-revision-actions .btn { min-height: 44px; }
+
+.production-receipts .production-receipts__resend { min-height: 44px; max-width: 100%; margin-block: 6px; white-space: normal; }
+
+.production-shot .production-shot__download { min-height: 44px; }
+
+.production-shot .production-shot__duplicate { min-height: 44px; }
+
+.production-shot-deliveries summary { min-height: 44px; align-content: center; cursor: pointer; }
+.production-shot-deliveries ul { list-style: none; margin: 0; padding: 0; }
+.production-shot-deliveries li { overflow-wrap: anywhere; }
+.production-shot-deliveries a { display: inline-flex; min-height: 44px; align-items: center; }
+
+.album-still-origin .btn { display: inline-flex; min-height: 44px; padding: 9px 16px; }
+
+.production-history__deliveries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+}
+.production-history__delivery { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.production-history__delivery a { display: inline-flex; min-height: 44px; align-items: center; }
+.production-history__filter { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+.production-history__duration { font-variant-numeric: tabular-nums; }

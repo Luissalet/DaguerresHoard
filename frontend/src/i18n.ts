@@ -90,8 +90,8 @@ export interface Dict {
   ranked_count: (returned: number, total: number) => string;
   open_in_explorer: string;
   similar_photos: string;
+  similar_source: string;
   similar_index: string;
-  similar_basic: string;
   similar_progress: (shown: number, total: number) => string;
   similar_more: string;
   similar_retry: string;
@@ -101,7 +101,6 @@ export interface Dict {
   exact_duplicates: string;
   near_duplicates: string;
   keeper: string;
-  duplicates_none: string;
   copy_paths: string;
   copied: string;
   on_this_day: string;
@@ -210,6 +209,7 @@ export interface Dict {
   craft_open_project: string;
   craft_open_editor: string;
   craft_view_export: string;
+  craft_original_safe: string;
   craft_failed: string;
   album_input_placeholder: string;
   added_to: (name: string) => string;
@@ -253,7 +253,6 @@ export interface Dict {
   score: string;
   shared_models: string;
   shared_models_note: string;
-  shared_models_other: string;
   backend_row_vision: string;
   backend_row_llm: string;
   backend_recheck: string;
@@ -286,6 +285,22 @@ export interface Dict {
   edits_keywords: string;
   edits_save: string;
   edits_saved: string;
+  edits_recipe: string;
+  edits_no_recipe: string;
+  recipe_exposure: string;
+  recipe_exposure_stored: string;
+  recipe_exposure_absent: string;
+  recipe_exposure_save: string;
+  recipe_exposure_clear: string;
+  recipe_exposure_help: string;
+  recipe_wb_title: string;
+  recipe_wb_temperature: string;
+  recipe_wb_tint: string;
+  recipe_wb_absent: string;
+  recipe_wb_save: string;
+  recipe_wb_clear_temperature: string;
+  recipe_wb_clear_tint: string;
+  recipe_wb_help: string;
   sidecar_title: string;
   sidecar_none: string;
   sidecar_by_daguerre: string;
@@ -318,16 +333,16 @@ export const dict: Record<Lang, Dict> = {
     compare_camera: "Camera / lens",
     compare_exposure: "Exposure",
     compare_not_recorded: "Not recorded",
-    appName: "Daguerre",
-    nav_library: "All photos",
+    appName: "Daguerre's Hoard",
+    nav_library: "Library",
     nav_search: "Search",
     nav_duplicates: "Duplicates",
     nav_timeline: "Timeline",
     nav_places: "Places",
     nav_albums: "Albums",
-    nav_production: "Boards",
+    nav_production: "Production",
     nav_settings: "Settings",
-    nav_activity: "Activity",
+    nav_activity: "Assistant activity",
     nav_videos: "Videos",
     videos_empty_title: "No videos yet",
     videos_empty_body: "Videos in your folders show up here with their key frames after the next scan.",
@@ -372,10 +387,10 @@ export const dict: Record<Lang, Dict> = {
     orientation_any: "Any",
     orientation_landscape: "Landscape",
     orientation_portrait: "Portrait",
-    empty_library_title: "No photos yet",
-    empty_library_body: "Add a folder in Settings.",
-    empty_search_title: "Describe a photo or use the filters",
-    empty_search_body: "For example, “sunset on the beach”. Descriptions in English work best.",
+    empty_library_title: "No photos indexed yet",
+    empty_library_body: "Add a folder in Settings to start indexing your photos.",
+    empty_search_title: "Search your photos",
+    empty_search_body: "Use the filters without a description, or describe a photo such as “sunset on the beach”. English works best for content search.",
     no_results: "No photos matched your search.",
     loading: "Loading…",
     photos_count: (n: number) => `${n} photo${n === 1 ? "" : "s"}`,
@@ -384,9 +399,9 @@ export const dict: Record<Lang, Dict> = {
     ranked_count: (returned, total) => `the best ${returned} of ${total} photo${total === 1 ? "" : "s"}, ranked`,
     open_in_explorer: "Open in Explorer",
     similar_photos: "Similar photos",
+    similar_source: "Source photo",
     similar_index: "Current index",
-    similar_basic: "Without the image model, only colours are compared.",
-    similar_progress: (shown, total) => `${shown} shown of ${total} indexed, ordered by similarity`,
+    similar_progress: (shown, total) => `${shown} shown of ${total} indexed · ordered by similarity`,
     similar_more: "Load more similar photos",
     similar_retry: "Retry this page",
     similar_empty: "No other photos are indexed for the current model.",
@@ -394,8 +409,7 @@ export const dict: Record<Lang, Dict> = {
     close: "Close",
     exact_duplicates: "Exact duplicates",
     near_duplicates: "Near duplicates",
-    keeper: "Keep this one",
-    duplicates_none: "No repeated photos",
+    keeper: "Keeper",
     copy_paths: "Copy paths of the extra copies",
     copied: "Copied",
     on_this_day: "On this day",
@@ -463,7 +477,7 @@ export const dict: Record<Lang, Dict> = {
     album_selection_working: "Adding…",
     album_selection_created: "Album created",
     album_selection_existing: "Existing album",
-    album_selection_result: (added, total) => `${added} newly added, ${total} in the album`,
+    album_selection_result: (added, total) => `${added} newly added · ${total} in the album`,
     album_selection_unknown: "Unknown photo IDs",
     export_first: "Select first 20 loaded",
     export_clear: "Clear selection",
@@ -478,9 +492,9 @@ export const dict: Record<Lang, Dict> = {
     places_empty: "No photos with GPS data yet.",
     places_approximate_note: (n) =>
       `${n} photo${n === 1 ? "" : "s"} ${n === 1 ? "is" : "are"} too far from the built-in 10 cities to place precisely. Download the full world dataset in Settings for accurate places.`,
-    theme_light: "Light look",
-    theme_dark: "Dark look",
-    lang_switch: "Ver en español",
+    theme_light: "Light",
+    theme_dark: "Dark",
+    lang_switch: "ES",
     caption: "Caption",
     generate_caption: "Generate caption",
     generating: "Generating…",
@@ -511,22 +525,23 @@ export const dict: Record<Lang, Dict> = {
     match_parameters: "Saved matching parameters",
     match_omitted: "Photos omitted",
     craft_tools: "Daguerre image editors",
-    craft_photo_editable: "Layered copy",
+    craft_photo_editable: "Create layered copy",
     craft_develop: "Develop copy",
     craft_exposure: "Exposure",
     craft_working: "Working…",
-    craft_unavailable: "The image engine is not installed.",
+    craft_unavailable: "The image engine is unavailable.",
     craft_open_project: "Download editable project",
     craft_open_editor: "Open full editor",
     craft_view_export: "View exported image",
+    craft_original_safe: "The indexed original stays untouched. The result is saved under Daguerre data.",
     craft_failed: "Craft operation failed",
-    album_input_placeholder: "Add to an album",
+    album_input_placeholder: "New or existing album",
     added_to: (name: string) => `Added to “${name}”`,
     dup_summary: (groups: number, bytes: string) =>
-      `${groups} group${groups === 1 ? "" : "s"}, ${bytes} would be freed by keeping one copy of each`,
+      `${groups} group${groups === 1 ? "" : "s"} · ${bytes} would be freed by keeping one copy of each`,
     dup_group_reclaim: (bytes: string) => `${bytes} in extra copies`,
     dup_summary_near: (groups: number, bytes: string) =>
-      `${groups} group${groups === 1 ? "" : "s"} of look-alike photos, up to ${bytes}, they can be different photos, check each group before deleting`,
+      `${groups} group${groups === 1 ? "" : "s"} of look-alike photos · up to ${bytes} · they can be different photos, check each group before deleting`,
     dup_group_reclaim_near: (bytes: string) => `up to ${bytes} if the others really are copies`,
     open_folder: "Open folder",
     back_to_timeline: "Timeline",
@@ -564,8 +579,8 @@ export const dict: Record<Lang, Dict> = {
     folder_unreachable: "Folder not reachable",
     score: "Match",
     shared_models: "Shared models",
-    shared_models_note: "Text and vision use the model chosen in Faustus.",
-    shared_models_other: "Another address or model",
+    shared_models_note:
+      "Text and vision use the global model selected in Faustus. If it is unavailable, the operation reports an error. Legacy local URLs and model names remain saved below for continuity; they do not select an alternative model.",
     backend_row_vision: "Vision (captions)",
     backend_row_llm: "Language model (query translation)",
     backend_recheck: "Re-check",
@@ -577,7 +592,7 @@ export const dict: Record<Lang, Dict> = {
     backend_token_placeholder: "Leave blank to keep the saved token",
     backend_override_url: "Saved legacy URL",
     backend_override_model: "Saved legacy model",
-    backend_save_overrides: "Save",
+    backend_save_overrides: "Save shared-backend settings",
     translate_search_label: "Translate non-English searches to English automatically",
     searched_for: (english: string) => `Searched for: “${english}”`,
     not_translated: "Not translated: no language model is available (see Settings → Shared models).",
@@ -588,16 +603,32 @@ export const dict: Record<Lang, Dict> = {
     no_vision_model: "No vision model is loaded. Faustus can serve one, or load one in Ollama.",
     no_llm_model: "No language model is loaded. Faustus can serve one, or load one in Ollama.",
     backend_forget_token: "Forget token",
-    edits_title: "Rating and keywords",
+    edits_title: "Rating and retouch",
     edits_rating: "Rating",
     edits_rejected: "Rejected",
-    edits_reject: "Reject",
-    edits_unreject: "Undo rejection",
+    edits_reject: "Mark as rejected",
+    edits_unreject: "Clear rejection",
     edits_reject_help: "This rating mark does not delete or move the photo. Clearing it leaves the photo unrated.",
-    edits_label: "Label",
+    edits_label: "Label (for example Red)",
     edits_keywords: "Keywords, separated by commas",
     edits_save: "Save",
     edits_saved: "Saved in Daguerre.",
+    edits_recipe: "Develop recipe",
+    edits_no_recipe: "No develop settings.",
+    recipe_exposure: "Stored recipe exposure (EV)",
+    recipe_wb_title: "Recipe white balance",
+    recipe_wb_temperature: "Recipe temperature (K)",
+    recipe_wb_tint: "Recipe tint",
+    recipe_wb_absent: "No adjustment",
+    recipe_wb_save: "Save white balance changes",
+    recipe_wb_clear_temperature: "Clear temperature only",
+    recipe_wb_clear_tint: "Clear tint only",
+    recipe_wb_help: "Temperature 2000–50000 K; tint −150 to +150, whole numbers. Empty is not zero: use Clear to remove a saved setting. Saves recipe settings for compatible developers; Daguerre does not render them in the preview. These are not measured Kelvin values for JPEG/TIFF. XMP writing follows the current setting below.",
+    recipe_exposure_stored: "Saved value",
+    recipe_exposure_absent: "No exposure adjustment",
+    recipe_exposure_save: "Save exposure",
+    recipe_exposure_clear: "Clear exposure only",
+    recipe_exposure_help: "−5 to +5 EV, two decimals. Saves this recipe setting without rendering or changing the original. Other settings remain. The separate export slider has a −3 to +3 EV range.",
     sidecar_title: ".xmp sidecar",
     sidecar_none: "none next to this photo.",
     sidecar_by_daguerre: "written by Daguerre.",
@@ -629,16 +660,16 @@ export const dict: Record<Lang, Dict> = {
     compare_camera: "Cámara / objetivo",
     compare_exposure: "Exposición",
     compare_not_recorded: "Sin dato guardado",
-    appName: "Daguerre",
-    nav_library: "Todas las fotos",
+    appName: "Daguerre's Hoard",
+    nav_library: "Biblioteca",
     nav_search: "Buscar",
-    nav_duplicates: "Repetidas",
+    nav_duplicates: "Duplicados",
     nav_timeline: "Cronología",
     nav_places: "Lugares",
     nav_albums: "Álbumes",
-    nav_production: "Tableros",
+    nav_production: "Producción",
     nav_settings: "Ajustes",
-    nav_activity: "Actividad",
+    nav_activity: "Actividad del asistente",
     nav_videos: "Vídeos",
     videos_empty_title: "Aún no hay vídeos",
     videos_empty_body: "Los vídeos de tus carpetas aparecen aquí con sus fotogramas clave tras el siguiente escaneo.",
@@ -683,10 +714,10 @@ export const dict: Record<Lang, Dict> = {
     orientation_any: "Cualquiera",
     orientation_landscape: "Horizontal",
     orientation_portrait: "Vertical",
-    empty_library_title: "Todavía no hay fotos",
-    empty_library_body: "Añade una carpeta en Ajustes.",
-    empty_search_title: "Describe una foto o usa los filtros",
-    empty_search_body: "Por ejemplo, «atardecer en la playa». Las descripciones en inglés aciertan más.",
+    empty_library_title: "Aún no hay fotos indexadas",
+    empty_library_body: "Añade una carpeta en Ajustes para empezar a indexar tus fotos.",
+    empty_search_title: "Busca en tus fotos",
+    empty_search_body: "Utiliza los filtros sin descripción o describe una foto, por ejemplo «atardecer en la playa». En inglés funciona mejor la búsqueda por contenido.",
     no_results: "Ninguna foto coincide con tu búsqueda.",
     loading: "Cargando…",
     photos_count: (n: number) => `${n} foto${n === 1 ? "" : "s"}`,
@@ -694,9 +725,9 @@ export const dict: Record<Lang, Dict> = {
       `las ${returned} mejores de ${total} foto${total === 1 ? "" : "s"}, por similitud`,
     open_in_explorer: "Abrir en el Explorador",
     similar_photos: "Fotos similares",
+    similar_source: "Foto de origen",
     similar_index: "Índice actual",
-    similar_basic: "Falta el modelo de imagen: solo se comparan los colores.",
-    similar_progress: (shown, total) => `${shown} mostradas de ${total} indexadas, ordenadas por parecido`,
+    similar_progress: (shown, total) => `${shown} mostradas de ${total} indexadas · ordenadas por parecido`,
     similar_more: "Cargar más fotos similares",
     similar_retry: "Reintentar esta página",
     similar_empty: "No hay otras fotos indexadas para el modelo actual.",
@@ -704,8 +735,7 @@ export const dict: Record<Lang, Dict> = {
     close: "Cerrar",
     exact_duplicates: "Duplicados exactos",
     near_duplicates: "Duplicados aproximados",
-    keeper: "La que se queda",
-    duplicates_none: "No hay fotos repetidas",
+    keeper: "Conservar",
     copy_paths: "Copiar rutas de las copias extra",
     copied: "Copiado",
     on_this_day: "Un día como hoy",
@@ -773,7 +803,7 @@ export const dict: Record<Lang, Dict> = {
     album_selection_working: "Añadiendo…",
     album_selection_created: "Álbum creado",
     album_selection_existing: "Álbum existente",
-    album_selection_result: (added, total) => `${added} ${added === 1 ? "foto incorporada" : "fotos incorporadas"} ahora, ${total} en el álbum`,
+    album_selection_result: (added, total) => `${added} ${added === 1 ? "foto incorporada" : "fotos incorporadas"} ahora · ${total} en el álbum`,
     album_selection_unknown: "IDs de fotos desconocidos",
     export_first: "Seleccionar primeras 20 cargadas",
     export_clear: "Vaciar selección",
@@ -788,9 +818,9 @@ export const dict: Record<Lang, Dict> = {
     places_empty: "Aún no hay fotos con datos GPS.",
     places_approximate_note: (n) =>
       `${n} foto${n === 1 ? "" : "s"} ${n === 1 ? "está" : "están"} demasiado lejos de las 10 ciudades integradas para ubicarla${n === 1 ? "" : "s"} con precisión. Descarga el conjunto de datos mundial en Ajustes para ubicaciones exactas.`,
-    theme_light: "Aspecto claro",
-    theme_dark: "Aspecto oscuro",
-    lang_switch: "See in English",
+    theme_light: "Claro",
+    theme_dark: "Oscuro",
+    lang_switch: "EN",
     caption: "Descripción",
     generate_caption: "Generar descripción",
     generating: "Generando…",
@@ -821,22 +851,23 @@ export const dict: Record<Lang, Dict> = {
     match_parameters: "Parámetros de igualación guardados",
     match_omitted: "Fotos omitidas",
     craft_tools: "Editores de imagen de Daguerre",
-    craft_photo_editable: "Copia por capas",
+    craft_photo_editable: "Crear copia por capas",
     craft_develop: "Revelar copia",
     craft_exposure: "Exposición",
     craft_working: "Procesando…",
-    craft_unavailable: "El motor de imagen no está instalado.",
+    craft_unavailable: "El motor de imagen no está disponible.",
     craft_open_project: "Descargar proyecto editable",
     craft_open_editor: "Abrir editor completo",
     craft_view_export: "Ver imagen exportada",
+    craft_original_safe: "El original indexado permanece intacto. El resultado se guarda en los datos de Daguerre.",
     craft_failed: "La operación Craft ha fallado",
-    album_input_placeholder: "Añadir a un álbum",
+    album_input_placeholder: "Álbum nuevo o existente",
     added_to: (name: string) => `Añadida a «${name}»`,
     dup_summary: (groups: number, bytes: string) =>
-      `${groups} grupo${groups === 1 ? "" : "s"}, se liberarían ${bytes} conservando una copia de cada uno`,
+      `${groups} grupo${groups === 1 ? "" : "s"} · se liberarían ${bytes} conservando una copia de cada uno`,
     dup_group_reclaim: (bytes: string) => `${bytes} en copias de más`,
     dup_summary_near: (groups: number, bytes: string) =>
-      `${groups} grupo${groups === 1 ? "" : "s"} de fotos parecidas, hasta ${bytes}, pueden ser fotos distintas, revisa cada grupo antes de borrar`,
+      `${groups} grupo${groups === 1 ? "" : "s"} de fotos parecidas · hasta ${bytes} · pueden ser fotos distintas, revisa cada grupo antes de borrar`,
     dup_group_reclaim_near: (bytes: string) => `hasta ${bytes} si las demás son de verdad copias`,
     open_folder: "Abrir carpeta",
     back_to_timeline: "Cronología",
@@ -874,8 +905,8 @@ export const dict: Record<Lang, Dict> = {
     folder_unreachable: "Carpeta no accesible",
     score: "Coincidencia",
     shared_models: "Modelos compartidos",
-    shared_models_note: "Texto y visión usan el modelo elegido en Faustus.",
-    shared_models_other: "Otra dirección u otro modelo",
+    shared_models_note:
+      "Texto y visión utilizan el modelo global elegido en Faustus. Si no está disponible, la operación devuelve un error. Las URL y nombres de modelos locales anteriores se conservan debajo; no seleccionan un modelo alternativo.",
     backend_row_vision: "Visión (descripciones)",
     backend_row_llm: "Modelo de lenguaje (traducción de búsquedas)",
     backend_recheck: "Volver a comprobar",
@@ -887,7 +918,7 @@ export const dict: Record<Lang, Dict> = {
     backend_token_placeholder: "Déjalo en blanco para mantener el token guardado",
     backend_override_url: "URL anterior guardada",
     backend_override_model: "Modelo anterior guardado",
-    backend_save_overrides: "Guardar",
+    backend_save_overrides: "Guardar ajustes del backend compartido",
     translate_search_label: "Traducir automáticamente las búsquedas que no estén en inglés",
     searched_for: (english: string) => `Buscado como: «${english}»`,
     not_translated: "Sin traducir: no hay ningún modelo de lenguaje disponible (mira Ajustes → Modelos compartidos).",
@@ -898,16 +929,32 @@ export const dict: Record<Lang, Dict> = {
     no_vision_model: "No hay ningún modelo de visión cargado. Faustus puede servir uno, o puedes cargarlo en Ollama.",
     no_llm_model: "No hay ningún modelo de lenguaje cargado. Faustus puede servir uno, o puedes cargarlo en Ollama.",
     backend_forget_token: "Olvidar el token",
-    edits_title: "Valoración y palabras clave",
+    edits_title: "Valoración y retoque",
     edits_rating: "Valoración",
     edits_rejected: "Descartada",
-    edits_reject: "Rechazar",
+    edits_reject: "Marcar como rechazada",
     edits_unreject: "Quitar rechazo",
     edits_reject_help: "Esta marca de valoración no borra ni mueve la foto. Quitarla deja la foto sin valoración.",
-    edits_label: "Etiqueta",
+    edits_label: "Etiqueta (por ejemplo Rojo)",
     edits_keywords: "Palabras clave, separadas por comas",
     edits_save: "Guardar",
     edits_saved: "Guardado en Daguerre.",
+    edits_recipe: "Receta de revelado",
+    edits_no_recipe: "Sin ajustes de revelado.",
+    recipe_exposure: "Exposición guardada de receta (EV)",
+    recipe_wb_title: "Balance de blancos de la receta",
+    recipe_wb_temperature: "Temperatura de receta (K)",
+    recipe_wb_tint: "Matiz de receta",
+    recipe_wb_absent: "Sin ajuste",
+    recipe_wb_save: "Guardar cambios de balance",
+    recipe_wb_clear_temperature: "Quitar sólo temperatura",
+    recipe_wb_clear_tint: "Quitar sólo matiz",
+    recipe_wb_help: "Temperatura de 2000 a 50000 K; matiz de −150 a +150, enteros. Vacío no es cero: usa Quitar para retirar un ajuste guardado. Guarda la receta para reveladores compatibles; Daguerre no renderiza estos ajustes en la vista previa. No son Kelvin medidos del JPEG/TIFF. La escritura XMP sigue el ajuste actual indicado debajo.",
+    recipe_exposure_stored: "Valor guardado",
+    recipe_exposure_absent: "Sin ajuste de exposición",
+    recipe_exposure_save: "Guardar exposición",
+    recipe_exposure_clear: "Quitar sólo exposición",
+    recipe_exposure_help: "De −5 a +5 EV, dos decimales. Guarda este ajuste de receta sin generar una imagen ni cambiar el original. Conserva los demás ajustes. El control separado de exportación tiene rango de −3 a +3 EV.",
     sidecar_title: "Archivo .xmp",
     sidecar_none: "no hay ninguno junto a esta foto.",
     sidecar_by_daguerre: "escrito por Daguerre.",

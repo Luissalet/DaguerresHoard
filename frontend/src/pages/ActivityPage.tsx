@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Eye } from "lucide-react";
 import { api } from "../api";
 import type { Dict } from "../i18n";
 import type { AgentCall } from "../types";
@@ -21,15 +22,43 @@ export default function ActivityPage({ t }: Props) {
     return () => clearInterval(interval);
   }, []);
 
-  if (calls.length === 0) return <div className="h-vacio"><b>{t.assistant_activity_empty}</b></div>;
+  if (calls.length === 0) {
+    return (
+      <div className="empty-state">
+        <Eye size={40} />
+        <h3>{t.assistant_activity_empty}</h3>
+      </div>
+    );
+  }
 
-  return <table className="h-tabla actividad">
-    <thead><tr><th>{t.tool}</th><th>{t.when}</th><th className="h-num">{t.duration}</th><th>{t.result}</th></tr></thead>
-    <tbody>{calls.map(c => <tr key={c.id}>
-      <td title={c.args_summary}>{c.tool}<small>{c.args_summary}</small></td>
-      <td>{new Date(c.created_at).toLocaleString(document.documentElement.lang)}</td>
-      <td className="h-num">{Math.round(c.duration_ms)} ms</td>
-      <td>{c.ok ? t.ok : <span className="error-text" title={c.error ?? undefined}>{c.error || t.failed}</span>}</td>
-    </tr>)}</tbody>
-  </table>;
+  return (
+    <div className="card table-card">
+    <table className="activity-table">
+      <thead>
+        <tr>
+          <th>{t.tool}</th>
+          <th>{t.when}</th>
+          <th>{t.duration}</th>
+          <th>{t.result}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {calls.map((c) => (
+          <tr key={c.id}>
+            <td>
+              <code>{c.tool}</code>
+              <div className="args">{c.args_summary}</div>
+            </td>
+            <td>{new Date(c.created_at).toLocaleString()}</td>
+            <td>{Math.round(c.duration_ms)} ms</td>
+            <td>
+              <span className={`badge ${c.ok ? "badge-ok" : "badge-fail"}`}>{c.ok ? t.ok : t.failed}</span>
+              {c.error && <div className="error-text small">{c.error}</div>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </div>
+  );
 }

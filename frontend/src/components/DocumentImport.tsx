@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { dict, type Dict } from "../i18n";
+import "./selection-album.css";
 
 export default function DocumentImport({ t, albumId, onImported }: {
   t: Dict;
@@ -65,13 +66,13 @@ export default function DocumentImport({ t, albumId, onImported }: {
     <form className="selection-album__form" onSubmit={start}>
       <label>
         <span>{es ? "Dirección del documento" : "Document address"}</span>
-        <input className="h-campo" value={uri} onChange={event => setUri(event.target.value)} />
+        <input className="input" value={uri} onChange={event => setUri(event.target.value)} />
       </label>
-      <button className="h-btn h-btn-1" type="submit" disabled={!uri.trim() || starting || !!jobId}>
+      <button className="btn btn-primary" type="submit" disabled={!uri.trim() || starting || !!jobId}>
         {es ? "Importar páginas" : "Import pages"}
       </button>
     </form>
-    {(starting || jobId) && <p className="nota" role="status">{es ? "Importando páginas…" : "Importing pages…"}</p>}
-    {error && <p className="error-text" role="alert">{es ? "No se han podido importar las páginas. Comprueba la dirección y vuelve a intentarlo." : "Could not import the pages. Check the address and try again."}</p>}
+    {(starting || jobId) && <p className="muted small" role="status">{es ? "Importando páginas…" : "Importing pages…"}</p>}
+    {error && <p className="error-text small" role="alert">{es ? "No se han podido importar las páginas. Comprueba la dirección y vuelve a intentarlo." : "Could not import the pages. Check the address and try again."}</p>}
   </details>;
 }
