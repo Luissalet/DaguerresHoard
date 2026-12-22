@@ -21,10 +21,10 @@ export default function ProductionBoardSelection({ board, t, pending, create }: 
       create(keys, title);
     }}>
       <label>{es ? "Nombre del nuevo tablero" : "New board name"}
-        <input className="input" value={title} onChange={event => setTitle(event.target.value)} />
+        <input className="h-campo" value={title} onChange={event => setTitle(event.target.value)} />
       </label>
       <ProductionShotPicker shots={board.shots} selected={picked} onChange={setPicked} t={t} />
-      <button className="btn btn-primary" type="submit" disabled={pending || !keys.length}>
+      <button className="h-btn h-btn-1" type="submit" disabled={pending || !keys.length}>
         {pending ? t.loading : (es ? "Crear tablero" : "Create board")}
       </button>
     </form>

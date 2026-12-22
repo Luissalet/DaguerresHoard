@@ -13,7 +13,6 @@ class StudioBuild(build_py):
         required=['frontend/dist/index.html','app-icon.png','native/catalogs/layers.json','native/catalogs/develop.json']
         required += ['native/bin/'+name+'.exe' for name in ('daguerre-layers-cli','daguerre-layers','daguerre-develop-cli','daguerre-develop')]
         required += ['daguerre_hoard/studio_native/durer/native/bin/'+name+'.exe' for name in ('durer-cli','durer')]
-        required += ['daguerre_hoard/studio_ui/fonts/'+name+'-latin-400-normal.woff2' for name in ('cinzel','source-sans-3')]
         missing=[name for name in required if not (ROOT/name).is_file()]
         if missing:raise RuntimeError('Build owned assets before packaging: '+', '.join(missing))
         super().run()

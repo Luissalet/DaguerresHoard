@@ -55,13 +55,13 @@ export default function AlbumShare({ id, t, showOpen = false }: { id: string; t:
 
   return <div>
     <div className="toolbar">
-      {showOpen && <a className="btn" href={`/photos/?album=${album}`}>{es ? "Abrir álbum" : "Open album"}</a>}
+      {showOpen && <a className="h-btn" href={`/photos/?album=${album}`}>{es ? "Abrir álbum" : "Open album"}</a>}
       <CopyFamilyAddress key={uri} uri={uri} t={t} />
-      <button className="btn" type="button" onClick={publish} disabled={pending}>{pending ? t.loading : es ? "Publicar en la memoria central" : "Publish to central memory"}</button>
-      <button className="btn" type="button" onClick={fileReference} disabled={filing}>{filing ? t.loading : es ? "Crear ficha en Kafka" : "File reference in Kafka"}</button>
+      <button className="h-btn" type="button" onClick={publish} disabled={pending}>{pending ? t.loading : es ? "Publicar en la memoria central" : "Publish to central memory"}</button>
+      <button className="h-btn" type="button" onClick={fileReference} disabled={filing}>{filing ? t.loading : es ? "Crear ficha en Kafka" : "File reference in Kafka"}</button>
     </div>
     {documentUri && createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
       <a href={documentUri}>{es ? "Abrir ficha en Kafka" : "Open reference in Kafka"}</a>)}
-    <p className="muted small" role="status">{notice}</p>
+    <p className="nota" role="status">{notice}</p>
   </div>;
 }

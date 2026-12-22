@@ -137,10 +137,8 @@ class ImportsMixin:
     # ---- made from the library --------------------------------------------------------------------------------------
     def photo_palette(self, photo_id: str, colors: int = 6) -> dict:
         from . import renders
-        from .thumbnails import thumb_path
-
         row = self._resolve_photo(photo_id, None)
-        source = thumb_path(self.settings.thumbs_dir, row["id"])
+        source = self.thumbnail_file(row["id"])
         found = renders.palette(source if source.is_file() else Path(row["path"]), colors)
         title = Path(row["path"]).stem
         return {"ok": True, "photo_id": row["id"], "title": title, "colors": found, "style": renders.style(title, found)}

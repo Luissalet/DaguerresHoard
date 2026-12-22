@@ -3,7 +3,6 @@ import { api, errorText, fileName } from "../api";
 import { useCopilotForm } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { Photo, SearchResult } from "../types";
-import "./similar-photos.css";
 
 export default function SimilarPhotos({ photo, t, onOpen }: { photo: Photo; t: Dict; onOpen: (photo: Photo) => void }) {
   const [items, setItems] = useState<Photo[]>([]);
@@ -41,25 +40,22 @@ export default function SimilarPhotos({ photo, t, onOpen }: { photo: Photo; t: D
 
   return <section className="side-section similar-photos" aria-label={t.similar_photos}>
     <h3 className="side-label">{t.similar_photos}</h3>
-    <p className="muted small similar-photos__source">{t.similar_source}: {fileName(photo.path)}</p>
-    {result && <p className="small" role="status">{t.similar_progress(items.length, result.indexed_total)}</p>}
-    {result?.note && <p className="muted small">{result.note}</p>}
-    {result?.embedder && <p className="muted small similar-photos__model">{t.similar_index}: {result.embedder}</p>}
+    {result && <p className="nota" role="status">{t.similar_progress(items.length, result.indexed_total)}</p>}
+    {result?.note && <p className="nota" title={`${t.similar_index}: ${result.embedder}`}>{t.similar_basic}</p>}
     {items.length > 0 && <ol className="similar-photos__list">
-      {items.map((item, index) => <li key={item.id}>
+      {items.map((item) => <li key={item.id}>
         <button type="button" className="similar-photos__item" onClick={() => onOpen(item)} title={item.path}>
           <img src={item.thumbnail_url} alt="" loading="lazy" />
           <span className="similar-photos__text"><strong>{fileName(item.path)}</strong>
-            <span className="muted small">{item.path.replace(/[\\/][^\\/]*$/, "")}</span>
-            <span className="muted small">{index + 1}{item.relevance ? ` · ${t.similar_band[item.relevance]}` : ""}</span>
+            {item.relevance && <span className="nota">{t.similar_band[item.relevance]}</span>}
           </span>
         </button>
       </li>)}
     </ol>}
-    {result && items.length === 0 && <p className="muted small">{t.similar_empty}</p>}
-    {error && <p className="error-text small" role="alert">{error}</p>}
-    {busy && <p className="muted small" role="status">{t.loading}</p>}
-    {(error || nextOffset !== null) && <button type="button" className="btn" disabled={busy}
+    {result && items.length === 0 && <p className="nota">{t.similar_empty}</p>}
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {busy && <p className="nota" role="status">{t.loading}</p>}
+    {(error || nextOffset !== null) && <button type="button" className="h-btn" disabled={busy}
       onClick={() => void load(nextOffset ?? 0)}>{error ? t.similar_retry : t.similar_more}</button>}
   </section>;
 }

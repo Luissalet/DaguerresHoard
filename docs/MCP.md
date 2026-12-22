@@ -171,6 +171,8 @@ adapter ignores system proxy settings for its HTTP calls to the app.
 | `craft_engines` | yes | yes | incorporated engine availability |
 | `craft_tools` | yes | yes | live incorporated engine MCP tools and schemas for one engine |
 | `craft_call` | no (isolated workspace) | yes | batch calls to the complete native MCP surface |
+| `photo_develop` | yes | no | show the photo with some develop settings, without saving them |
+| `photos_develop_batch` | no (Daguerre's data; the `.xmp` only if the owner enabled it) | yes | the same light and colour on several photos |
 | `craft_develop_photo` | no (derived image + develop library) | yes | non-destructive Daguerre Develop exposure edit by Daguerre photo id |
 | `craft_create_layered_document` | no (native document + preview) | yes | editable Daguerre Layers `.dglayers` plus PNG |
 | `craft_create_layered_photo` | no (native project + preview) | yes | open an indexed photo copy in Daguerre Layers and keep its overlay editable |
@@ -376,6 +378,18 @@ that lists what is accepted. Returns the `photos_edits` object plus
 backup_of_original?}` when the owner enabled *Write .xmp sidecars*, otherwise
 `{written: false, reason}` (the edit is still saved in Daguerre), or
 `{written: false, error}` if the file could not be written.
+
+## photo_develop
+
+`photo_id`, plus `recipe` (the same settings as `photos_set_edits`, tried on top of the saved ones), `auto`, `compare`
+(default true) and `size` (256..1600). Read-only: it returns the photo developed with those settings as an image, next to
+how it looks now, together with `saved`, `recipe` and `changes`, the patch to give `photos_set_edits`. With `auto` it starts
+from a moderate correction measured on the photo. Use it to look before proposing a retouch.
+
+## photos_develop_batch
+
+`photo_ids` (1..500) and either `recipe` or `from_photo`, a photo to copy the light and colour from. Crop and rotation are
+never copied. Returns `updated`, `failed` and `recipe`. In a proposal it becomes one change per photo and setting.
 
 ## photos_sidecar
 

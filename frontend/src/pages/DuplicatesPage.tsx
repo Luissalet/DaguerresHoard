@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
 import { api, errorText, fileName, formatBytes, parentFolder } from "../api";
 import Lightbox from "../components/Lightbox";
 import { useCopilotRefresh } from "../copilot-hooks";
@@ -54,76 +53,29 @@ export default function DuplicatesPage({ t, platformIsWindows }: Props) {
 
   return (
     <div>
-      <div className="toolbar">
-        <div className="segmented">
-          <button className={kind === "exact" ? "active" : ""} onClick={() => setKind("exact")}>
-            {t.exact_duplicates}
-          </button>
-          <button className={kind === "near" ? "active" : ""} onClick={() => setKind("near")}>
-            {t.near_duplicates}
-          </button>
+      <div className="cabeza">
+        <div className="h-seg" role="group" aria-label={t.nav_duplicates}>
+          <button type="button" aria-pressed={kind === "exact"} onClick={() => setKind("exact")}>{t.exact_duplicates}</button>
+          <button type="button" aria-pressed={kind === "near"} onClick={() => setKind("near")}>{t.near_duplicates}</button>
         </div>
-        {data && data.total_groups > 0 && (
-          <span className="muted">
-            {(kind === "near" ? t.dup_summary_near : t.dup_summary)(
-              data.total_groups,
-              formatBytes(data.reclaimable_bytes_total),
-            )}
-          </span>
-        )}
+        {data && data.total_groups > 0 && <span className="nota">{(kind === "near" ? t.dup_summary_near : t.dup_summary)(data.total_groups, formatBytes(data.reclaimable_bytes_total))}</span>}
       </div>
 
-      {loading && <p className="muted">{t.loading}</p>}
-      {error && <p className="error-text">{error}</p>}
-      {!loading && !error && groups.length === 0 && (
-        <div className="empty-state">
-          <Copy size={40} />
-          <h3>{t.no_results}</h3>
-        </div>
-      )}
+      {loading && <p className="nota aparte" role="status">{t.loading}</p>}
+      {error && <p className="error-text aparte" role="alert">{error}</p>}
+      {!loading && !error && groups.length === 0 && <div className="h-vacio"><b>{t.duplicates_none}</b></div>}
 
-      {groups.map((g, idx) => (
-        <section className="duplicate-group card" key={g.keeper_id}>
-          <div className="duplicate-group-header">
-            <span className="muted small">
-              {t.photos_count(g.photos.length)} ·{" "}
-              {(kind === "near" ? t.dup_group_reclaim_near : t.dup_group_reclaim)(formatBytes(g.reclaimable_bytes))}
-            </span>
-            <button className="btn btn-sm" onClick={() => copyPaths(g.photos, g.keeper_id, idx)}>
-              {copiedGroup === idx ? <Check size={14} /> : <Copy size={14} />}
-              {copiedGroup === idx ? t.copied : t.copy_paths}
-            </button>
-          </div>
-          <div className="duplicate-row">
-            {g.photos.map((p, i) => (
-              <figure key={p.id} className={`duplicate-card${p.id === g.keeper_id ? " keeper" : ""}`}>
-                <button className="duplicate-img" onClick={() => setOpen({ photos: g.photos, index: i })}>
-                  {p.id === g.keeper_id && <span className="keeper-badge">{t.keeper}</span>}
-                  <img src={p.thumbnail_url} alt={fileName(p.path)} loading="lazy" />
-                </button>
-                <figcaption>
-                  <span className="dup-name" title={p.path}>
-                    {fileName(p.path)}
-                  </span>
-                  {parentFolder(p.path) && (
-                    <span className="muted small dup-folder" title={p.path}>
-                      {parentFolder(p.path)}
-                    </span>
-                  )}
-                  <span className="muted small">
-                    {p.width && p.height ? `${p.width}×${p.height}` : "?"} · {formatBytes(p.size)}
-                  </span>
-                  {platformIsWindows && (
-                    <button className="link-btn" onClick={() => api.openInExplorer(p.id).catch(() => {})}>
-                      <ExternalLink size={12} /> {t.open_folder}
-                    </button>
-                  )}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      ))}
+      {groups.map((g, idx) => <section className="copias" key={g.keeper_id}>
+        <h3>{t.photos_count(g.photos.length)}<span>{(kind === "near" ? t.dup_group_reclaim_near : t.dup_group_reclaim)(formatBytes(g.reclaimable_bytes))}</span>
+          <button className="h-btn h-btn-0 h-btn-s" type="button" onClick={() => copyPaths(g.photos, g.keeper_id, idx)}>{copiedGroup === idx ? t.copied : t.copy_paths}</button></h3>
+        <div className="h-cosas" data-look="content">{g.photos.map((p, i) => <div key={p.id} className="h-cosa copia" data-hoard-thing={`hoard://daguerre/photo/${p.id}`} data-hoard-type="image" data-hoard-title={fileName(p.path)}>
+          <button type="button" className="ver" onClick={() => setOpen({ photos: g.photos, index: i })} aria-label={fileName(p.path)}><img src={p.thumbnail_url} alt="" loading="lazy" /></button>
+          <b title={p.path}>{fileName(p.path)}</b>
+          <small title={p.path}>{[parentFolder(p.path), p.width && p.height ? `${p.width} × ${p.height}` : "", formatBytes(p.size)].filter(Boolean).join(", ")}</small>
+          <small>{p.id === g.keeper_id && <span className="h-ins h-ins-ok">{t.keeper}</span>}
+            {platformIsWindows && <button className="h-btn h-btn-0 h-btn-s" type="button" onClick={() => api.openInExplorer(p.id).catch(() => {})}>{t.open_folder}</button>}</small>
+        </div>)}</div>
+      </section>)}
       {open && (
         <Lightbox
           photos={open.photos}

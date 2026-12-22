@@ -1,18 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Bot,
-  Brain,
-  Cpu,
-  Download,
-  Eye,
-  MapPin,
-  MessageSquareText,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
 import { api, errorText, formatBytes } from "../api";
+import Icon from "../icons";
 import { loadBackend, missingReason, publishBackend, useBackend } from "../backendStatus";
 import type { Dict } from "../i18n";
 import type { BackendConfigInput, BackendStatus, LibraryStatus, ModelStatus, Root } from "../types";
@@ -89,73 +77,69 @@ function BackendPanel({ t }: { t: Dict }) {
 
   if (!backend) return null;
 
-  const rows: { key: "vision" | "llm"; label: string; empty: string; icon: React.ReactNode }[] = [
-    { key: "vision", label: t.backend_row_vision, empty: t.no_vision_model, icon: <Eye size={15} /> },
-    { key: "llm", label: t.backend_row_llm, empty: t.no_llm_model, icon: <Bot size={15} /> },
+  const rows: { key: "vision" | "llm"; label: string; empty: string }[] = [
+    { key: "vision", label: t.backend_row_vision, empty: t.no_vision_model},
+    { key: "llm", label: t.backend_row_llm, empty: t.no_llm_model},
   ];
 
   return (
-    <section className="card settings-section">
-      <h3>
-        <Cpu size={17} /> {t.shared_models}
-      </h3>
-      <p className="muted small">{t.shared_models_note}</p>
+    <section className="seccion">
+      <h3>{t.shared_models}</h3>
+      <p className="nota">{t.shared_models_note}</p>
       {error && (
-        <div className="notice notice-error">
-          <AlertTriangle size={18} />
+        <div className="h-aviso" data-t="mal" role="alert">
           <div>{error}</div>
         </div>
       )}
       {backend.config_error && (
-        <div className="notice notice-warn">
-          <AlertTriangle size={18} />
+        <div className="h-aviso" data-t="ojo">
           <div>{backend.config_error}</div>
         </div>
       )}
-      {flash && <div className="notice notice-ok">{flash}</div>}
+      {flash && <div className="h-aviso" data-t="bien" role="status">{flash}</div>}
       {rows.map((row) => {
         const res = backend[row.key];
         const ok = res.state === "resolved";
         return (
-          <div className="backend-row" key={row.key}>
+          <div className="backend-row" key={row.key} title={ok ? undefined : row.empty}>
             <div className="meta-row">
               <span className="k">
-                {row.icon} {row.label}
+                {row.label}
               </span>
               <span className="v">
-                <span className={`badge ${ok ? "badge-ok" : "badge-warn"}`}>
+                <span className={ok ? "h-ins h-ins-ok" : "h-ins"}>
                   {ok ? t.backend_resolved : t.backend_unavailable}
                 </span>
-                {res.model ? ` · ${res.model}` : ""}
+                {res.model ? `, ${res.model}` : ""}
               </span>
             </div>
-            {!ok && <p className="small">{row.empty}</p>}
-            <p className="muted small">{res.reason}</p>
+            <p className="nota">{res.reason}</p>
           </div>
         );
       })}
-      <div className="toolbar backend-recheck">
-        <button className="btn btn-sm" disabled={busy} onClick={() => send(() => api.recheckBackend())}>
-          <RefreshCw size={13} /> {t.backend_recheck}
+      <div className="linea">
+        <button className="h-btn h-btn-s" disabled={busy} onClick={() => send(() => api.recheckBackend())}>
+          <Icon name="turn" /> {t.backend_recheck}
         </button>
       </div>
 
-      <form className="form-grid" onSubmit={saveOverrides}>
-        <label className="field">
+      <details><summary>{t.shared_models_other}</summary>
+      <form className="formulario" onSubmit={saveOverrides}>
+        <label>
           <span>{t.backend_faustus_url}</span>
           <input
-            className="input"
+            className="h-campo"
             placeholder="http://127.0.0.1:7000"
             value={faustusUrl}
             onChange={(e) => setFaustusUrl(e.target.value)}
           />
         </label>
-        <label className="field">
+        <label>
           <span>
-            {t.backend_faustus_token} {backend.token_set && <span className="badge badge-ok">{t.backend_token_set}</span>}
+            {t.backend_faustus_token} {backend.token_set && <span className="h-ins h-ins-ok">{t.backend_token_set}</span>}
           </span>
           <input
-            className="input"
+            className="h-campo"
             type="password"
             autoComplete="off"
             placeholder={t.backend_token_placeholder}
@@ -163,42 +147,42 @@ function BackendPanel({ t }: { t: Dict }) {
             onChange={(e) => setFaustusToken(e.target.value)}
           />
         </label>
-        <label className="field">
+        <label>
           <span>
-            {t.backend_row_vision} · {t.backend_override_url}
+            {t.backend_row_vision}, {t.backend_override_url}
           </span>
-          <input className="input" placeholder={backend.vision.url ?? ""} value={visionUrl} onChange={(e) => setVisionUrl(e.target.value)} />
+          <input className="h-campo" placeholder={backend.vision.url ?? ""} value={visionUrl} onChange={(e) => setVisionUrl(e.target.value)} />
         </label>
-        <label className="field">
+        <label>
           <span>
-            {t.backend_row_vision} · {t.backend_override_model}
+            {t.backend_row_vision}, {t.backend_override_model}
           </span>
           <input
-            className="input"
+            className="h-campo"
             placeholder={backend.vision.model ?? ""}
             value={visionModel}
             onChange={(e) => setVisionModel(e.target.value)}
           />
         </label>
-        <label className="field">
+        <label>
           <span>
-            {t.backend_row_llm} · {t.backend_override_url}
+            {t.backend_row_llm}, {t.backend_override_url}
           </span>
-          <input className="input" placeholder={backend.llm.url ?? ""} value={llmUrl} onChange={(e) => setLlmUrl(e.target.value)} />
+          <input className="h-campo" placeholder={backend.llm.url ?? ""} value={llmUrl} onChange={(e) => setLlmUrl(e.target.value)} />
         </label>
-        <label className="field">
+        <label>
           <span>
-            {t.backend_row_llm} · {t.backend_override_model}
+            {t.backend_row_llm}, {t.backend_override_model}
           </span>
-          <input className="input" placeholder={backend.llm.model ?? ""} value={llmModel} onChange={(e) => setLlmModel(e.target.value)} />
+          <input className="h-campo" placeholder={backend.llm.model ?? ""} value={llmModel} onChange={(e) => setLlmModel(e.target.value)} />
         </label>
-        <div className="toolbar">
-          <button className="btn btn-primary" type="submit" disabled={busy}>
+        <div className="linea">
+          <button className="h-btn h-btn-1" type="submit" disabled={busy}>
             {t.backend_save_overrides}
           </button>
           {backend.token_set && (
             <button
-              className="btn"
+              className="h-btn"
               type="button"
               disabled={busy}
               onClick={() => send(() => api.setBackendConfig({ faustus_token: "" }), t.saved)}
@@ -208,6 +192,7 @@ function BackendPanel({ t }: { t: Dict }) {
           )}
         </div>
       </form>
+      </details>
     </section>
   );
 }
@@ -307,69 +292,68 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
     });
   }
 
-  if (!status) return <p className="muted">{t.loading}</p>;
+  if (!status) return <p className="nota">{t.loading}</p>;
 
   return (
-    <div className="settings">
+    <div className="ajustes">
       {error && (
-        <div className="notice notice-error">
-          <AlertTriangle size={18} />
+        <div className="h-aviso" data-t="mal" role="alert">
           <div>{error}</div>
         </div>
       )}
-      {flash && <div className="notice notice-ok">{flash}</div>}
+      {flash && <div className="h-aviso" data-t="bien" role="status">{flash}</div>}
 
-      <section className="card settings-section">
+      <section className="seccion">
         <h3>{t.roots}</h3>
-        {status.roots.length === 0 && <p className="muted">{t.empty_library_body}</p>}
+        {status.roots.length === 0 && <p className="nota">{t.empty_library_body}</p>}
         {status.roots.map((r) => (
           <div className="root-row" key={r.id}>
             <div className="root-main">
               <div className="path">{r.path}</div>
-              <div className="muted small">
+              <div className="nota">
                 {t.photos_count(r.photo_count)}
-                {!r.exists && <span className="badge badge-fail">{t.folder_unreachable}</span>}
-                {r.added_by === "agent" && <> · {t.by_assistant}</>}
+                {!r.exists && <span className="h-ins h-ins-x">{t.folder_unreachable}</span>}
+                {r.added_by === "agent" && <>, {t.by_assistant}</>}
               </div>
               {editing?.id === r.id ? (
-                <div className="inline-form">
+                <div className="linea">
                   <input
-                    className="input"
+                    className="h-campo"
                     value={editing.text}
                     placeholder={t.excluded_placeholder}
                     onChange={(e) => setEditing({ id: r.id, text: e.target.value })}
                   />
-                  <button className="btn btn-sm" onClick={() => saveGlobs(r)}>
+                  <button className="h-btn h-btn-s" onClick={() => saveGlobs(r)}>
                     {t.save}
                   </button>
-                  <button className="btn btn-sm" onClick={() => setEditing(null)}>
+                  <button className="h-btn h-btn-s" onClick={() => setEditing(null)}>
                     {t.cancel}
                   </button>
                 </div>
               ) : (
-                <div className="muted small">
+                <div className="nota">
                   {t.excluded_globs}: {r.excluded_globs.length ? r.excluded_globs.join(", ") : "–"}{" "}
-                  <button className="link-btn" onClick={() => setEditing({ id: r.id, text: r.excluded_globs.join(", ") })}>
+                  <button className="h-btn h-btn-0 h-btn-s" onClick={() => setEditing({ id: r.id, text: r.excluded_globs.join(", ") })}>
                     {t.edit}
                   </button>
                 </div>
               )}
             </div>
             <div className="root-actions">
-              <button className="btn btn-sm" onClick={() => act(() => api.startScan(r.id), t.job_started)} disabled={busy}>
-                <RefreshCw size={13} /> {t.scan_now}
+              <button className="h-btn h-btn-s" onClick={() => act(() => api.startScan(r.id), t.job_started)} disabled={busy}>
+                <Icon name="turn" /> {t.scan_now}
               </button>
               {confirmRemove === r.id ? (
-                <span className="confirm-inline">
+                <span className="linea">
                   {t.confirm_remove}
-                  <button onClick={() => act(() => api.removeRoot(r.id)).then(() => setConfirmRemove(null))}>
+                  <button className="h-btn h-btn-s h-btn-x" onClick={() => act(() => api.removeRoot(r.id)).then(() => setConfirmRemove(null))}>
                     {t.yes_remove}
                   </button>
-                  <button onClick={() => setConfirmRemove(null)}>{t.cancel}</button>
+                  <button className="h-btn h-btn-s h-btn-0" onClick={() => setConfirmRemove(null)}>{t.cancel}</button>
                 </span>
               ) : (
-                <button className="btn btn-sm btn-danger" onClick={() => setConfirmRemove(r.id)}>
-                  <Trash2 size={13} /> {t.remove}
+                <button className="h-btn h-btn-s h-btn-0" onClick={() => setConfirmRemove(r.id)}>
+                  {t.remove}
                 </button>
               )}
             </div>
@@ -377,14 +361,12 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
         ))}
         {running && (
           <div className="job-progress">
-            <div className="progress-bar">
-              <div style={{ width: `${Math.round(running.progress * 100)}%` }} />
-            </div>
-            <span className="muted small">{running.message}</span>
+            <div className="h-prog" role="progressbar" aria-valuenow={Math.round(running.progress * 100)} style={{ "--v": running.progress } as React.CSSProperties} />
+            <span className="nota">{running.message}</span>
           </div>
         )}
         {!running && lastIndex?.stats?.errors ? (
-          <details className="muted small job-errors">
+          <details className="nota job-errors">
             <summary>{t.job_errors(lastIndex.stats.errors)}</summary>
             <ul>
               {(lastIndex.stats.error_samples ?? []).map((s) => (
@@ -393,63 +375,59 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
             </ul>
           </details>
         ) : null}
-        {!status.heic_support && <p className="muted small">{t.heic_missing}</p>}
-        <form className="add-root-form" onSubmit={addFolder}>
+        {!status.heic_support && <p className="nota">{t.heic_missing}</p>}
+        <form className="linea" onSubmit={addFolder}>
           <input
-            className="input"
+            className="h-campo"
             placeholder={t.folder_path_placeholder}
             value={newPath}
             onChange={(e) => setNewPath(e.target.value)}
           />
           <input
-            className="input"
+            className="h-campo"
             placeholder={`${t.excluded_globs} (${t.excluded_placeholder})`}
             value={newGlobs}
             onChange={(e) => setNewGlobs(e.target.value)}
           />
-          <button className="btn btn-primary" type="submit" disabled={busy || !newPath.trim()}>
-            <Plus size={14} /> {t.add}
+          <button className="h-btn h-btn-1" type="submit" disabled={busy || !newPath.trim()}>
+            <Icon name="plus" /> {t.add}
           </button>
         </form>
       </section>
 
       <BackendPanel t={t} />
 
-      <section className="card settings-section">
-        <h3>
-          <Brain size={17} /> {t.model_status}
-        </h3>
+      <section className="seccion">
+        <h3>{t.model_status}</h3>
         <div className="meta-row">
           <span className="k">{t.model_active}</span>
           <span className="v">
-            <span className={`badge ${status.embedder.semantic ? "badge-ok" : "badge-warn"}`}>
+            <span className={status.embedder.semantic ? "h-ins h-ins-ok" : "h-ins"}>
               {status.embedder.semantic ? t.model_semantic : t.model_fallback}
             </span>
           </span>
         </div>
         {status.embedder.stale_photos > 0 && !running && (
-          <p className="muted small">{t.stale_photos(status.embedder.stale_photos)}</p>
+          <p className="nota">{t.stale_photos(status.embedder.stale_photos)}</p>
         )}
         {model?.clip_downloaded ? (
-          <p className="muted small">{t.model_downloaded(formatBytes(model.cache_bytes))}</p>
+          <p className="nota">{t.model_downloaded(formatBytes(model.cache_bytes))}</p>
         ) : (
           <>
-            <p className="muted small">{t.model_note}</p>
+            <p className="nota">{t.model_note}</p>
             <button
-              className="btn btn-primary"
+              className="h-btn h-btn-1"
               disabled={busy || !!model?.downloading}
               onClick={() => act(() => api.downloadModel(), t.job_started)}
             >
-              <Download size={14} /> {model?.downloading ? t.model_downloading : t.model_download}
+              <Icon name="down" /> {model?.downloading ? t.model_downloading : t.model_download}
             </button>
           </>
         )}
       </section>
 
-      <section className="card settings-section">
-        <h3>
-          <MapPin size={17} /> {t.geocoder_status}
-        </h3>
+      <section className="seccion">
+        <h3>{t.geocoder_status}</h3>
         <div className="meta-row">
           <span className="k">{t.geocoder_status}</span>
           <span className="v">
@@ -458,31 +436,29 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
         </div>
         {status.geocoder_source !== "geonames-cities1000" && (
           <>
-            <p className="muted small">{t.geocoder_note}</p>
-            <button className="btn" disabled={busy} onClick={() => act(() => api.downloadGeocoder(), t.job_started)}>
-              <Download size={14} /> {t.download_geonames}
+            <p className="nota">{t.geocoder_note}</p>
+            <button className="h-btn" disabled={busy} onClick={() => act(() => api.downloadGeocoder(), t.job_started)}>
+              <Icon name="down" /> {t.download_geonames}
             </button>
           </>
         )}
       </section>
 
-      <section className="card settings-section">
-        <h3>
-          <MessageSquareText size={17} /> {t.ollama_model}
-        </h3>
-        <div className="form-grid">
-          <label className="field">
+      <section className="seccion">
+        <h3>{t.ollama_model}</h3>
+        <div className="formulario">
+          <label>
             <span>{t.ollama_url}</span>
-            <input className="input" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} />
+            <input className="h-campo" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} />
           </label>
-          <label className="field">
+          <label>
             <span>{t.ollama_model}</span>
-            <input className="input" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
+            <input className="h-campo" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
           </label>
         </div>
-        <div className="toolbar">
+        <div className="linea">
           <button
-            className="btn btn-primary"
+            className="h-btn h-btn-1"
             disabled={busy}
             onClick={() =>
               act(async () => {
@@ -495,7 +471,7 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
             {t.save}
           </button>
           <button
-            className="btn"
+            className="h-btn"
             onClick={async () => {
               setOllamaMsg(null);
               try {
@@ -508,22 +484,23 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
           >
             {t.test_connection}
           </button>
-          {ollamaMsg && <span className={`badge ${ollamaMsg.ok ? "badge-ok" : "badge-fail"}`}>{ollamaMsg.text}</span>}
+          {ollamaMsg && <span role="status" className={ollamaMsg.ok ? "h-ins h-ins-ok" : "h-ins h-ins-x"}>{ollamaMsg.text}</span>}
         </div>
-        <p className="muted small">{t.captions_note}</p>
+        <p className="nota">{t.captions_note}</p>
         <button
-          className="btn"
+          className="h-btn"
           disabled={busy || !!running || !!noVision}
           title={noVision ?? undefined}
           onClick={() => act(() => api.captionBatch(), t.job_started)}
         >
-          <MessageSquareText size={14} /> {t.captions_batch}
+          {t.captions_batch}
         </button>
-        {noVision && <p className="muted small">{t.no_vision_model}</p>}
+        {noVision && <p className="nota">{t.no_vision_model}</p>}
         {translateSearch !== null && (
-          <label className="checkbox-row" title={noLlm ?? undefined}>
+          <label className="linea" title={noLlm ?? undefined}>
             <input
               type="checkbox"
+              className="h-cas"
               disabled={!!noLlm}
               checked={translateSearch}
               onChange={(e) => {
@@ -535,12 +512,13 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
             {t.translate_search_label}
           </label>
         )}
-        {translateSearch !== null && noLlm && <p className="muted small">{t.no_llm_model}</p>}
+        {translateSearch !== null && noLlm && <p className="nota">{t.no_llm_model}</p>}
         {xmpSidecars !== null && (
           <>
-            <label className="checkbox-row">
+            <label className="linea">
               <input
                 type="checkbox"
+              className="h-cas"
                 checked={xmpSidecars}
                 onChange={(e) => {
                   const next = e.target.checked;
@@ -550,7 +528,7 @@ export default function SettingsPage({ t, status, onChanged }: Props) {
               />
               {t.settings_xmp_label}
             </label>
-            <p className="muted small">{t.settings_xmp_hint}</p>
+            <p className="nota">{t.settings_xmp_hint}</p>
           </>
         )}
       </section>

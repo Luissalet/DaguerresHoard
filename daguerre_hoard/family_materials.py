@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any
 from zipfile import ZIP_STORED, ZipFile
 
-from . import renders
+from . import develop, developing, renders
+from .family_proposals import SETTINGS
 from .hoard_link import fam_materials as fm
 
 PHOTO = ("SELECT p.*, e.updated_at AS edited_at, e.rating, e.keywords, e.recipe FROM photos p "
@@ -157,7 +158,7 @@ class Shelf:
             return None
         fallback = "p.path" if album["source_uri"] else "ap.added_at DESC"
         return album, conn.execute(
-            "SELECT p.* FROM photos p JOIN album_photos ap ON ap.photo_id = p.id WHERE ap.album_id = ? AND p.missing = 0 "
+            "SELECT p.*, e.recipe FROM photos p JOIN album_photos ap ON ap.photo_id = p.id LEFT JOIN photo_edits e ON e.photo_id = p.id WHERE ap.album_id = ? AND p.missing = 0 "
             f"ORDER BY ap.position IS NULL, ap.position, {fallback}, p.id", (album_id,)).fetchall()
 
     def board(self, conn: sqlite3.Connection, board_id: str, revision: str | None = None) -> dict | None:
@@ -167,25 +168,28 @@ class Shelf:
 
     def place_photos(self, conn: sqlite3.Connection, group: dict, limit: int = 24) -> list[sqlite3.Row]:
         from .library import PLACE_CITY, PLACE_COUNTRY, PLACE_REGION
-        return conn.execute(f"SELECT * FROM photos WHERE missing = 0 AND video_id IS NULL AND ({PLACE_CITY}) IS ? AND ({PLACE_REGION}) IS ? "
+        return conn.execute(f"SELECT photos.*, (SELECT recipe FROM photo_edits e WHERE e.photo_id = photos.id) AS recipe FROM photos WHERE missing = 0 AND video_id IS NULL AND ({PLACE_CITY}) IS ? AND ({PLACE_REGION}) IS ? "
                             f"AND ({PLACE_COUNTRY}) IS ? ORDER BY taken_at DESC LIMIT ?", (group["city"], group["region"], group["country"], limit)).fetchall()
 
-    def thumb(self, photo_id: str) -> Path:
-        from .thumbnails import thumb_path
-        return thumb_path(self.root / "thumbs", photo_id)
+    def thumb(self, row: sqlite3.Row) -> Path:
+        """The photo as it is developed, small."""
+        return developing.thumbnail(self.root / "thumbs", row["id"], Path(row["path"]), _loads(row["recipe"], {}))
 
     def look(self, row: sqlite3.Row, long_edge: int = 1400) -> Path:
         """A good-sized picture of a photo, or its thumbnail when the original's drive is not there."""
+        recipe = _loads(row["recipe"], {})
         try:
+            if develop.changes(recipe):
+                return developing.finished(self.root / "previews", Path(row["path"]), recipe, long_edge)
             return renders.saved_jpeg(self.root / "previews", Path(row["path"]), long_edge)
         except OSError:
-            return self.thumb(row["id"])
+            return self.thumb(row)
 
     def shot_file(self, shot: dict) -> Path:
         return self.root / "production-originals" / shot["original"]
 
     def _shown(self, rows: list[sqlite3.Row]) -> list[dict]:
-        return [fm.image(self.thumb(r["id"]), alt=r["caption"] or _title(r["path"])) for r in rows[:24]]
+        return [fm.image(self.thumb(r), alt=r["caption"] or _title(r["path"])) for r in rows[:24]]
 
     def preview(self, ref: fm.Ref) -> list[dict] | None:
         conn = self._open()
@@ -209,10 +213,10 @@ class Shelf:
                     (("Cámara", "Camera"), camera), (("Toma", "Exposure"), shot), (("Tamaño", "Size"), f"{row['width']} × {row['height']}"),
                     (("Valoración", "Rating"), "rechazada" if row["rating"] == -1 else "★" * (row["rating"] or 0)),
                     (("Palabras clave", "Keywords"), ", ".join(_loads(row["keywords"], None) or [])),
-                    (("Retoque", "Retouch"), ", ".join(edits)),
+                    (("Revelado", "Developed"), ", ".join(SETTINGS.get(k, k) for k in edits)),
                 ]))
-                blocks.append(fm.colors([{"name": c["name"]["es"], "value": c["value"]} for c in renders.palette(self.thumb(ref.id))])
-                              if self.thumb(ref.id).is_file() else {})
+                small = self.thumb(row)
+                blocks.append(fm.colors([{"name": c["name"]["es"], "value": c["value"]} for c in renders.palette(small)]) if small.is_file() else {})
                 return blocks
             if ref.kind == "album":
                 found = self.album_photos(conn, ref.id)
@@ -240,9 +244,8 @@ class Shelf:
                 row = conn.execute("SELECT * FROM videos WHERE id = ?", (ref.id,)).fetchone()
                 if row is None:
                     return None
-                frame = conn.execute("SELECT id FROM photos WHERE video_id = ? ORDER BY frame_ts LIMIT 1", (ref.id,)).fetchone()
-                frames = conn.execute("SELECT * FROM photos WHERE video_id = ? ORDER BY frame_ts", (ref.id,)).fetchall()
-                poster = self.thumb(frame["id"]) if frame else None
+                frames = conn.execute("SELECT *, NULL AS recipe FROM photos WHERE video_id = ? ORDER BY frame_ts", (ref.id,)).fetchall()
+                poster = self.thumb(frames[0]) if frames else None
                 return [fm.video(row["path"], poster=poster, seconds=row["duration"]), *([fm.gallery(self._shown(frames), total=len(frames))] if frames else [])]
             if ref.kind == "place":
                 group = next((g for g in self._place_groups(conn) if g["id"] == ref.id), None)
@@ -265,10 +268,14 @@ class Shelf:
                     return None
                 path, title = Path(row["path"]), _title(row["path"])
                 if type == "style/json":
-                    source = self.thumb(ref.id)
+                    source = self.thumb(row)
                     return fm.data(renders.style(title, renders.palette(source if source.is_file() else path)), title=title)
                 if type == "text/plain":
                     return fm.content(row["caption"] or "", title=title) if row["caption"] else None
+                recipe = _loads(row["recipe"], {})
+                if type in ("image/png", "image/jpeg") and develop.changes(recipe):
+                    kind = "png" if type == "image/png" else "jpg"
+                    return fm.file(developing.finished(exports, path, recipe, 0, kind), type, name=f"{title}.{kind}", title=title)
                 if fm.type_of_file(path) == type and (row["orientation"] or 1) == 1:
                     return fm.file(path, title=title)
                 info = path.stat()
@@ -285,19 +292,19 @@ class Shelf:
                 if found is None or not found[1]:
                     return None
                 album, rows = found
-                members = [(r["id"], r["content_hash"], r["caption"]) for r in rows]
+                members = [(r["id"], r["content_hash"], r["caption"], develop.mark(_loads(r["recipe"], {}))) for r in rows]
                 folder = exports / renders.key_of("album", album["name"], members)
                 caption = lambda r: r["caption"] or " · ".join(filter(None, [(r["taken_at"] or "")[:10], r["city"]]))  # noqa: E731
                 if type == "document/pdf":
                     out = folder / "album.pdf"
                     if not out.is_file():
-                        renders.pdf(out, ((Path(r["path"]), None, caption(r), f"{i} / {len(rows)}") for i, r in enumerate(rows, 1)), album["name"])
+                        renders.pdf(out, ((self.look(r, 2400), None, caption(r), f"{i} / {len(rows)}") for i, r in enumerate(rows, 1)), album["name"])
                     return fm.file(out, type, name=album["name"] + ".pdf", title=album["name"])
                 if type == "image/jpeg":
                     out = folder / "sheet.jpg"
                     if not out.is_file():
                         folder.mkdir(parents=True, exist_ok=True)
-                        renders.sheet(out, [(self.thumb(r["id"]), caption(r)) for r in rows], album["name"])
+                        renders.sheet(out, [(self.thumb(r), caption(r)) for r in rows], album["name"])
                     return fm.file(out, type, name=album["name"] + ".jpg", title=album["name"])
                 out = folder / "album.zip"
                 if not out.is_file():

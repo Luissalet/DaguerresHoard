@@ -45,7 +45,7 @@ bdist_wheel = "build_support.StudioWheel"
 
 [tool.setuptools.package-data]
 "daguerre_hoard.data" = ["*.tsv"]
-"daguerre_hoard" = ["*-catalog.json", "studio_ui/*.html", "studio_ui/*.js", "studio_ui/*.css", "studio_ui/fonts/*"]
+"daguerre_hoard" = ["*-catalog.json", "studio_ui/*.html", "studio_ui/*.js", "studio_ui/*.css"]
 "daguerre_hoard.hoard_link" = ["ui/*", "ui/**/*", "web/*", "web/**/*", "_data/*", "_data/**/*", "LICENSE", "VENDORED.txt"]
 "daguerre_hoard.studio_native.durer" = ["mcp-catalog.json", "native-catalog.json", "INCORPORATION.json", "LICENSE", "native/bin/*"]
 "daguerre_hoard.studio_native.durer.durer_hoard" = ["static/*"]

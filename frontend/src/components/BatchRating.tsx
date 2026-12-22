@@ -2,7 +2,6 @@ import { useState } from "react";
 import { errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { Photo } from "../types";
-import "./selection-album.css";
 
 interface RatingResult {
   updated: string[];
@@ -43,13 +42,13 @@ export default function BatchRating({ photos, t }: { photos: Photo[]; t: Dict })
       <form className="selection-album__form" onSubmit={save}>
         <label>
           <span>{t.edits_rating}</span>
-          <select className="input" value={rating} onChange={event => setRating(event.target.value)} disabled={pending}>
+          <select className="h-sel" value={rating} onChange={event => setRating(event.target.value)} disabled={pending}>
             {[5, 4, 3, 2, 1, 0].map(value => <option key={value} value={value}>{value} {es ? "estrellas" : "stars"}</option>)}
             <option value="-1">{es ? "Rechazada" : "Rejected"}</option>
             <option value="">{es ? "Quitar valoración" : "Clear rating"}</option>
           </select>
         </label>
-        <button type="submit" className="btn btn-primary" disabled={pending || !ids.length}>
+        <button type="submit" className="h-btn h-btn-1" disabled={pending || !ids.length}>
           {pending ? t.loading : es ? `Guardar en ${ids.length} fotos` : `Save to ${ids.length} photos`}
         </button>
       </form>

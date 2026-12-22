@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { api, errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { ExposureReport, ExposureStats } from "../types";
-import "./photo-exposure.css";
 
 const formatEV = (ev: number) => (ev > 0 ? "+" : "") + ev.toFixed(1) + " EV";
 
@@ -31,21 +30,21 @@ function Comparison({ report, es }: { report: ExposureReport; es: boolean }) {
         <Histogram stats={before} scale={scale} />
       </figure>
       <figure>
-        <figcaption>{mask ? (es ? "Máscara" : "Mask") + " · " : ""}{adjusted}</figcaption>
+        <figcaption>{mask ? (es ? "Máscara" : "Mask") + ", " : ""}{adjusted}</figcaption>
         <img alt={mask ? (es ? "Máscara del ajuste" : "Adjustment mask") : adjusted}
           src={`data:image/png;base64,${mask ? previews.mask : previews.after}`} />
         <Histogram stats={after} scale={scale} />
       </figure>
     </div>
     <div className="ev-row">
-      <label><input type="checkbox" checked={mask} onChange={e => setMask(e.target.checked)} />
+      <label><input type="checkbox" className="h-cas" checked={mask} onChange={e => setMask(e.target.checked)} />
         {es ? " Ver recortes" : " Show clipping"}</label>
-      <span>{report.width} × {report.height} · {number.format(after.visible)} {es ? "píxeles visibles" : "visible pixels"}</span>
+      <span>{report.width} × {report.height}, {number.format(after.visible)} {es ? "píxeles visibles" : "visible pixels"}</span>
     </div>
     {mask && <p className="ev-key">
-      <span>{es ? "Cian · 0" : "Cyan · 0"}</span>
-      <span>{es ? "Rojo · 255" : "Red · 255"}</span>
-      <span>{es ? "Magenta · ambos en la zona" : "Magenta · both in area"}</span>
+      <span>{es ? "Cian, 0" : "Cyan, 0"}</span>
+      <span>{es ? "Rojo, 255" : "Red, 255"}</span>
+      <span>{es ? "Magenta, ambos en la zona" : "Magenta, both in area"}</span>
     </p>}
     <div className="ev-pair ev-stats">
       {(["low", "high"] as const).map(level => (
@@ -112,25 +111,25 @@ export default function PhotoExposure({ id, t }: { id: string; t: Dict }) {
   }
 
   return <>
-    <button className="btn btn-block" disabled={busy} type="button" onClick={() => {
+    <button className="h-btn" disabled={busy} type="button" onClick={() => {
       dialog.current?.showModal();
       void measure(ev);
     }}>{heading}</button>
     <dialog className="photo-exposure" ref={dialog} aria-label={heading} onClose={() => setReport(undefined)}>
       <div className="ev-row">
         <h3>{heading}</h3>
-        <button type="button" className="btn" onClick={() => dialog.current?.close()}>{es ? "Cerrar" : "Close"}</button>
+        <button type="button" className="h-btn" onClick={() => dialog.current?.close()}>{es ? "Cerrar" : "Close"}</button>
       </div>
       <p>{es
         ? "Se ajusta solo la exposición de la foto ya revelada en sRGB de 8 bits. No recupera datos del sensor ni modifica el original."
         : "Only exposure is adjusted on the rendered 8-bit sRGB photo. This cannot recover sensor data. The original stays untouched."}</p>
       <div className="ev-controls">
         <label>{formatEV(ev)}
-          <input type="range" min="-2" max="2" step="0.1" value={ev} disabled={busy}
+          <input className="h-des" type="range" min="-2" max="2" step="0.1" value={ev} disabled={busy}
             aria-label={es ? "Exposición de prueba" : "Test exposure"} onChange={e => setEv(Number(e.target.value))} />
         </label>
-        <button className="btn" type="button" disabled={busy} onClick={() => measure(ev)}>{es ? "Comparar" : "Compare"}</button>
-        <button className="btn btn-primary" type="button" disabled={busy || report?.ev !== ev} onClick={download}>
+        <button className="h-btn" type="button" disabled={busy} onClick={() => measure(ev)}>{es ? "Comparar" : "Compare"}</button>
+        <button className="h-btn h-btn-1" type="button" disabled={busy || report?.ev !== ev} onClick={download}>
           {es ? "Descargar PNG" : "Download PNG"}
         </button>
       </div>

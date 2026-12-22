@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays } from "lucide-react";
 import { api, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
-import PhotoGrid from "../components/PhotoGrid";
+import PhotoSelection from "../components/PhotoSelection";
+import Icon from "../icons";
 import { useCopilotRefresh } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { Photo, TimelineResult } from "../types";
@@ -18,6 +18,7 @@ export default function TimelinePage({ t, platformIsWindows }: Props) {
   const [month, setMonth] = useState<{ year: string; month: string } | null>(null);
   const [monthPhotos, setMonthPhotos] = useState<Photo[]>([]);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [today, setToday] = useState<Photo | null>(null);
 
   useEffect(() => {
     api
@@ -49,22 +50,18 @@ export default function TimelinePage({ t, platformIsWindows }: Props) {
     }
   });
 
-  if (error) return <p className="error-text">{error}</p>;
-  if (!data) return <p className="muted">{t.loading}</p>;
+  if (error) return <p className="error-text aparte">{error}</p>;
+  if (!data) return <p className="nota aparte">{t.loading}</p>;
 
   if (month) {
     return (
       <div>
-        <div className="toolbar">
-          <button className="btn" onClick={() => setMonth(null)}>
-            <ArrowLeft size={14} /> {t.back_to_timeline}
-          </button>
-          <h2 className="section-title">
-            {t.month_names[Number(month.month) - 1]} {month.year}
-          </h2>
-          <span className="muted">{t.photos_count(monthPhotos.length)}</span>
+        <div className="cabeza">
+          <button className="h-btn h-btn-0 h-btn-i" type="button" aria-label={t.back_to_timeline} title={t.back_to_timeline} onClick={() => setMonth(null)}><Icon name="back" /></button>
+          <h2>{t.month_names[Number(month.month) - 1]} {month.year}</h2>
+          <span className="nota">{t.photos_count(monthPhotos.length)}</span>
         </div>
-        <PhotoGrid photos={monthPhotos} onOpen={setOpenIndex} />
+        <PhotoSelection photos={monthPhotos} onOpen={setOpenIndex} t={t} days />
         {openIndex !== null && (
           <Lightbox
             photos={monthPhotos}
@@ -80,59 +77,21 @@ export default function TimelinePage({ t, platformIsWindows }: Props) {
   }
 
   const years = Object.keys(data.months).sort((a, b) => Number(b) - Number(a));
-  if (years.length === 0) {
-    return (
-      <div className="empty-state">
-        <CalendarDays size={40} />
-        <h3>{t.no_results}</h3>
-      </div>
-    );
-  }
+  if (years.length === 0) return <div className="h-vacio"><b>{t.no_results}</b></div>;
 
-  return (
-    <div>
-      {data.on_this_day.length > 0 && (
-        <section className="card on-this-day">
-          <h3>
-            {t.on_this_day} <span className="muted small">{t.photos_count(data.on_this_day_count)}</span>
-          </h3>
-          <div className="similar-strip">
-            {data.on_this_day.map((p) => (
-              <img key={p.id} src={p.thumbnail_url} alt="" title={p.taken_at.slice(0, 10)} />
-            ))}
-          </div>
-        </section>
-      )}
-      {years.map((year) => {
-        const months = data.months[year];
-        return (
-          <section className="timeline-year" key={year}>
-            <h3>
-              {year} <span className="muted year-total">{t.photos_count(data.years[year] ?? 0)}</span>
-            </h3>
-            <div className="timeline-months">
-              {Object.entries(months)
-                .sort(([a], [b]) => Number(a) - Number(b))
-                .map(([m, count]) => {
-                  const samples = data.samples?.[`${year}-${m}`] ?? [];
-                  return (
-                    <button className="month-card" key={m} onClick={() => setMonth({ year, month: m })}>
-                      <div className={`month-mosaic n${Math.min(samples.length, 4)}`}>
-                        {samples.slice(0, 4).map((id) => (
-                          <img key={id} src={`/photos/api/photos/${id}/thumbnail`} alt="" loading="lazy" />
-                        ))}
-                      </div>
-                      <div className="month-label">
-                        <strong>{t.month_names[Number(m) - 1]}</strong>
-                        <span className="muted small">{t.photos_count(count)}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-            </div>
-          </section>
-        );
-      })}
-    </div>
-  );
+  return <div className="anos">
+    {data.on_this_day.length > 0 && <section>
+      <h3>{t.on_this_day}<span>{t.photos_count(data.on_this_day_count)}</span></h3>
+      <div className="tira" data-look="content">{data.on_this_day.map(p => <button key={p.id} type="button" title={p.taken_at.slice(0, 10)} onClick={() => { api.getPhoto(p.id).then(setToday).catch(() => {}); }}>
+        <img src={p.thumbnail_url} alt={p.taken_at.slice(0, 4)} /><small>{p.taken_at.slice(0, 4)}</small></button>)}</div>
+    </section>}
+    {years.map(year => <section key={year}>
+      <h3>{year}<span>{t.photos_count(data.years[year] ?? 0)}</span></h3>
+      <div className="meses">{Object.entries(data.months[year]).sort(([a], [b]) => Number(b) - Number(a)).map(([m, count]) => <button key={m} type="button" className="mes" onClick={() => setMonth({ year, month: m })}>
+        <span className="tira" data-look="content">{(data.samples?.[`${year}-${m}`] ?? []).slice(0, 4).map(id => <img key={id} src={`/photos/api/photos/${id}/thumbnail`} alt="" loading="lazy" />)}</span>
+        <b>{t.month_names[Number(m) - 1]}</b><small>{t.photos_count(count)}</small>
+      </button>)}</div>
+    </section>)}
+    {today && <Lightbox photos={[today]} index={0} onClose={() => setToday(null)} onIndexChange={() => {}} t={t} platformIsWindows={platformIsWindows} />}
+  </div>;
 }

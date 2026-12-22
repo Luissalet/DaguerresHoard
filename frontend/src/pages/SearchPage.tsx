@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Search as SearchIcon } from "lucide-react";
 import { api, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
 import PhotoSelection from "../components/PhotoSelection";
 import { useCopilotForm, useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
 import { dict, type Dict } from "../i18n";
-import "./saved-searches.css";
 import type { Photo, SearchResult } from "../types";
 
 interface Props {
@@ -152,56 +150,54 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
 
   return (
     <div>
-      <div className="toolbar" role="group" aria-label={es ? "Tipo de búsqueda" : "Search mode"}>
-        <button className="btn" type="button" aria-pressed={mode === "visual"} onClick={() => {
-          if (mode !== "visual") edit(() => setMode("visual"), "");
-        }}>{es ? "Contenido visual" : "Visual content"}</button>
-        <button className="btn" type="button" aria-pressed={mode === "text"} onClick={() => {
-          if (mode !== "text") edit(() => setMode("text"), "");
-        }}>{es ? "Texto exacto" : "Exact text"}</button>
-      </div>
-      <form className="search-bar" onSubmit={event => { event.preventDefault(); if (canSearch) void runSearch(criteria()); }}>
-        <div className="search-input-wrap">
-          <SearchIcon size={17} className="search-input-icon" />
-          <input
-            className="input"
-            placeholder={mode === "text" ? (es ? "Nombre de archivo, descripción o palabra clave" : "Filename, caption or keyword") : t.search_placeholder}
-            value={query}
-            onChange={(e) => edit(setQuery, e.target.value)}
-            autoFocus
-          />
+      <form className="cabeza buscador" onSubmit={event => { event.preventDefault(); if (canSearch) void runSearch(criteria()); }}>
+        <div className="h-seg" role="group" aria-label={es ? "Tipo de búsqueda" : "Search mode"}>
+          <button type="button" aria-pressed={mode === "visual"} onClick={() => {
+            if (mode !== "visual") edit(() => setMode("visual"), "");
+          }}>{es ? "Lo que se ve" : "What is seen"}</button>
+          <button type="button" aria-pressed={mode === "text"} onClick={() => {
+            if (mode !== "text") edit(() => setMode("text"), "");
+          }}>{es ? "Texto exacto" : "Exact text"}</button>
         </div>
-        <button className="btn btn-primary btn-lg" type="submit" disabled={loading || !canSearch}>
+        <input
+          className="h-campo"
+          type="search"
+          aria-label={t.nav_search}
+          placeholder={mode === "text" ? (es ? "Nombre de archivo, descripción o palabra clave" : "Filename, caption or keyword") : t.search_placeholder}
+          value={query}
+          onChange={(e) => edit(setQuery, e.target.value)}
+          autoFocus
+        />
+        <button className="h-btn h-btn-1" type="submit" disabled={loading || !canSearch}>
           {t.search_button}
         </button>
       </form>
       <details className="search-filters" open={expandedFilters || undefined}>
         <summary>{es ? "Filtros" : "Filters"} ({Object.keys(criteria().filters).length})</summary>
-        <p className="muted small">{t.search_filter_help}</p>
         <div className="filters-panel">
         <label className="field">
           <span>{t.filter_from}</span>
-          <input className="input" type="date" value={from} onChange={(e) => edit(setFrom, e.target.value)} />
+          <input className="h-campo" type="date" value={from} onChange={(e) => edit(setFrom, e.target.value)} />
         </label>
         <label className="field">
           <span>{t.filter_to}</span>
-          <input className="input" type="date" value={to} onChange={(e) => edit(setTo, e.target.value)} />
+          <input className="h-campo" type="date" value={to} onChange={(e) => edit(setTo, e.target.value)} />
         </label>
         <label className="field">
           <span>{t.filter_place}</span>
-          <input className="input" value={place} onChange={(e) => edit(setPlace, e.target.value)} />
+          <input className="h-campo" value={place} onChange={(e) => edit(setPlace, e.target.value)} />
         </label>
         <label className="field">
           <span>{t.filter_folder}</span>
-          <input className="input" value={folder} onChange={(e) => edit(setFolder, e.target.value)} />
+          <input className="h-campo" value={folder} onChange={(e) => edit(setFolder, e.target.value)} />
         </label>
         <label className="field">
           <span>{t.filter_camera}</span>
-          <input className="input" value={camera} onChange={(e) => edit(setCamera, e.target.value)} />
+          <input className="h-campo" value={camera} onChange={(e) => edit(setCamera, e.target.value)} />
         </label>
         <label className="field">
           <span>{t.filter_orientation}</span>
-          <select className="input" value={orientation} onChange={(e) => edit(setOrientation, e.target.value)}>
+          <select className="h-sel" value={orientation} onChange={(e) => edit(setOrientation, e.target.value)}>
             <option value="">{t.orientation_any}</option>
             <option value="landscape">{t.orientation_landscape}</option>
             <option value="portrait">{t.orientation_portrait}</option>
@@ -209,7 +205,7 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
         </label>
         <label className="field">
           <span>{t.edits_rating}</span>
-          <select className="input" value={rating} onChange={(e) => edit(setRating, e.target.value)}>
+          <select className="h-sel" value={rating} onChange={(e) => edit(setRating, e.target.value)}>
             <option value="">{es ? "Cualquier valoración" : "Any rating"}</option>
             {["unrated", "rejected", "5", "4", "3", "2", "1"].map(value =>
               <option key={value} value={value}>{ratingLabels[value]}</option>
@@ -220,10 +216,10 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
       </details>
 
       {((result && submitted) || saved.length > 0) && <div className="saved-searches">
-        {result && submitted && !isSaved && <button className="btn" type="button" onClick={() => storeSearches([...saved, submitted])}>
+        {result && submitted && !isSaved && <button className="h-btn" type="button" onClick={() => storeSearches([...saved, submitted])}>
           {es ? "Guardar búsqueda" : "Save search"}
         </button>}
-        {result && isSaved && <span className="muted small" role="status">{es ? "Búsqueda guardada" : "Search saved"}</span>}
+        {result && isSaved && <span className="nota" role="status">{es ? "Búsqueda guardada" : "Search saved"}</span>}
         {saved.length > 0 && <details>
           <summary>{es ? "Búsquedas guardadas" : "Saved searches"} ({saved.length})</summary>
           <ul>{saved.map((item, index) => {
@@ -232,10 +228,10 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
               if (field === "orientation") return value === "landscape" ? t.orientation_landscape : t.orientation_portrait;
               return value;
             });
-            const label = [item.query, ...terms].filter(Boolean).join(" · ");
+            const label = [item.query, ...terms].filter(Boolean).join(", ");
             return <li key={JSON.stringify(item)}>
-              <button type="button" className="btn" onClick={() => repeatSearch(item)}>{label}</button>
-              <button type="button" className="btn" aria-label={(es ? "Quitar búsqueda " : "Remove search ") + label}
+              <button type="button" className="h-btn" onClick={() => repeatSearch(item)}>{label}</button>
+              <button type="button" className="h-btn" aria-label={(es ? "Quitar búsqueda " : "Remove search ") + label}
                 onClick={() => storeSearches(saved.filter((_, n) => n !== index))}>{es ? "Quitar" : "Remove"}</button>
             </li>;
           })}</ul>
@@ -244,23 +240,17 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
       {storageError && <p className="error-text" role="alert">{es ? "El navegador no ha podido guardar el cambio." : "The browser could not save the change."}</p>}
 
       {result?.translated_query && (
-        <p className="muted small search-translated-note">{t.searched_for(result.translated_query)}</p>
+        <p className="nota aparte">{t.searched_for(result.translated_query)}</p>
       )}
       {!result?.translated_query && result?.translate_error && (
-        <p className="muted small search-translated-note" title={result.translate_error}>
+        <p className="nota aparte" title={result.translate_error}>
           {t.not_translated}
         </p>
       )}
       {result?.note && result.embedder === "fake-colorhist-v1" && (
-        <div className="notice notice-warn">
-          <AlertTriangle size={18} />
-          <div>
-            <strong>{t.fallback_title}</strong>
-            <p>{t.fallback_body}</p>
-          </div>
-          <button className="btn" onClick={onOpenSettings}>
-            {t.open_settings}
-          </button>
+        <div className="h-aviso">
+          <span className="h-crece">{t.fallback_title}. {t.fallback_body}</span>
+          <button className="h-btn h-btn-0 h-btn-s" type="button" onClick={onOpenSettings}>{t.open_settings}</button>
         </div>
       )}
       {result && result.embedder !== "fake-colorhist-v1" &&
@@ -270,28 +260,27 @@ export default function SearchPage({ t, platformIsWindows, onOpenSettings }: Pro
         // English note shown verbatim in the Spanish UI: the UI now words
         // each note itself, from its code.
         noteLines(result, t).map((line) => (
-          <p key={line} className="muted small search-translated-note">
+          <p key={line} className="nota aparte">
             {line}
           </p>
         ))}
-      {error && <div role="alert">
+      {error && <div role="alert" className="aparte">
         <p className="error-text">{error}</p>
-        {submitted && <button className="btn" type="button" onClick={() => void runSearch(submitted)}>{es ? "Reintentar" : "Retry"}</button>}
+        {submitted && <button className="h-btn" type="button" onClick={() => void runSearch(submitted)}>{es ? "Reintentar" : "Retry"}</button>}
       </div>}
-      {result?.mode === "filtered_listing" && <p className="muted small">{t.filtered_listing_note}{result.has_more && ` ${t.filtered_listing_limit}`}</p>}
+      {result?.mode === "filtered_listing" && <p className="nota aparte">{t.filtered_listing_note}{result.has_more && ` ${t.filtered_listing_limit}`}</p>}
 
       {result === null && !loading && !error && (
-        <div className="empty-state">
-          <SearchIcon size={40} />
-          <h3>{t.empty_search_title}</h3>
-          <p>{t.empty_search_body}</p>
+        <div className="h-vacio">
+          <b>{t.empty_search_title}</b>
+          <span>{t.empty_search_body}</span>
         </div>
       )}
-      {loading && <p className="muted" role="status">{t.loading}</p>}
-      {result !== null && !loading && results.length === 0 && <p className="muted">{t.no_results}</p>}
+      {loading && <p className="nota aparte" role="status">{t.loading}</p>}
+      {result !== null && !loading && results.length === 0 && <p className="nota aparte">{t.no_results}</p>}
       {result && !loading && (results.length > 0 || result.mode === "filtered_listing") && (
         <>
-          <p className="muted result-count">
+          <p className="nota aparte">
             {result?.mode === "filtered_listing"
               ? t.filtered_count(result.returned, result.indexed_total)
               : !result?.has_more ? t.photos_count(results.length) : t.ranked_count(result.returned, result.indexed_total)}

@@ -1,5 +1,5 @@
+import Icon from "../icons";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { dict, type Dict } from "../i18n";
 import type { ProductionShot } from "../types";
 import { formatProductionTime } from "./production-time";
@@ -63,20 +63,20 @@ export default function ProductionPreview({ shots, t, archived, onJump }: {
       <figcaption>{shot.caption || shot.name}</figcaption>
     </figure>
     <div className="toolbar">
-      <button className="btn" type="button" disabled={index === 0} onClick={() => select(index - 1)}
-        aria-label={es ? "Toma anterior" : "Previous shot"}><ChevronLeft size={16} aria-hidden /></button>
-      <button className="btn" type="button" onClick={toggle}>
-        {playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+      <button className="h-btn" type="button" disabled={index === 0} onClick={() => select(index - 1)}
+        aria-label={es ? "Toma anterior" : "Previous shot"}><Icon name="left" /></button>
+      <button className="h-btn" type="button" onClick={toggle}>
+        {playing ? <Icon name="pause" />: <Icon name="play" />}
         {playing ? (es ? "Pausar montaje" : "Pause preview")
           : finished ? (es ? "Volver a reproducir" : "Play again") : (es ? "Reproducir montaje" : "Play preview")}
       </button>
-      <button className="btn" type="button" disabled={index + 1 === shots.length} onClick={() => select(index + 1)}
-        aria-label={es ? "Siguiente toma" : "Next shot"}><ChevronRight size={16} aria-hidden /></button>
-      <span className="muted">{index + 1} / {shots.length} · {formatProductionTime(shot.duration_ms, t)}</span>
+      <button className="h-btn" type="button" disabled={index + 1 === shots.length} onClick={() => select(index + 1)}
+        aria-label={es ? "Siguiente toma" : "Next shot"}><Icon name="right" /></button>
+      <span className="muted">{index + 1} / {shots.length}, {formatProductionTime(shot.duration_ms, t)}</span>
       <span className="muted production-preview__timing">
         {formatProductionTime(shot.start_ms, t)} – {formatProductionTime(shot.end_ms, t)}
       </span>
-      <button className="btn" type="button" onClick={() => onJump(shot.key)}>
+      <button className="h-btn" type="button" onClick={() => onJump(shot.key)}>
         {archived ? (es ? "Ver esta toma" : "View this shot") : (es ? "Editar esta toma" : "Edit this shot")}
       </button>
     </div>

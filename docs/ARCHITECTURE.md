@@ -78,6 +78,13 @@
 - `compositor.py` -- bounded read-only `.comp` package preflight and immutable
   manifest/PNG snapshot; per-layer unsupported-property and conversion reports.
   Native import/save/reopen is composed through `CraftEngines`.
+- `develop.py` -- pure module (numpy and Pillow): the whole recipe turned into pixels. Exposure and white balance act in
+  linear light; highlights, shadows, whites and blacks are weighed by a blurred, edge-keeping copy of the picture
+  (a guided filter at 256 px), so an area moves as a whole; then contrast, veil, clarity and colour. It also crops,
+  straightens without empty corners and suggests a correction. `frontend/src/develop/engine.ts` does the same maths in
+  a WebGL2 shader for the live preview: change both together.
+- `developing.py` -- where the developed picture is used: thumbnails whose address carries a mark of the recipe, previews,
+  downloads, family materials, `photo_develop` and `photos_develop_batch`.
 - `xmp.py` -- pure module (no database, no FastAPI): the retouch recipe model
   and its validation, the mapping to and from the `crs:` / `xmp:` / `dc:` /
   `tiff:` properties and Daguerre's own `daguerre:Recipe`, a safe XMP parser
@@ -202,8 +209,8 @@ Daguerre Develop CLIs, each launched with isolated application data and file pat
 - `/api/craft/status` -- owned executable status; `/api/craft/artifacts/{filename}`
   serves only generated ID-named raster outputs and `.dglayers` documents.
 - UI routes (not audited): `/api/photos`, `/api/photos/{id}`,
-  `/thumbnail`, `/preview` (large JPEG of the original, EXIF-rotated,
-  also for HEIC/TIFF), `/open`, `/caption`, `/api/search` (auto-translates
+  `/thumbnail`, `/preview` (large JPEG, developed; `original=1` leaves the recipe out;
+  also for HEIC/TIFF), `/developed` (full size, JPEG or PNG), `/develop-suggestion`, `/api/photos/develop` (POST, several photos), `/open`, `/caption`, `/api/search` (auto-translates
   a non-English query -- see "Shared model backend" below), `/api/similar`,
   `/api/duplicates`, `/api/timeline`, `/api/places`, `/api/roots`,
   `/api/scan`, `/api/jobs`, `/api/albums`, `/api/settings`, `/api/model`,

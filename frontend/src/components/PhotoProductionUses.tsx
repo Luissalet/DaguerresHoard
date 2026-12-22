@@ -29,14 +29,14 @@ export default function PhotoProductionUses({ id, t }: { id: string; t: Dict }) 
     <summary>{es ? "Usos en producción" : "Production uses"}</summary>
     {loading && <p className="muted" role="status">{t.loading}</p>}
     {error && <p className="error-text" role="alert">{error}{" "}
-      <button className="btn" type="button" onClick={() => void load()}>{t.albums_search_retry}</button>
+      <button className="h-btn" type="button" onClick={() => void load()}>{t.albums_search_retry}</button>
     </p>}
     {uses && !uses.boards.length && !uses.deliveries.length &&
       <p className="muted">{es ? "Esta foto aún no se ha usado en producción." : "This photo has no production uses yet."}</p>}
     {!!uses?.boards.length && <ul>
       {uses.boards.map(use => <li key={use.shot.uri + use.shot.locator}>
-        <a href={productionBoardPath(use.board_id, use.shot.revision, use.key)}>{use.title} · {es ? "Toma" : "Shot"} {use.position}</a>
-        <span className="muted"> · {use.current ? (es ? "Actual" : "Current") : (es ? "Revisión anterior" : "Past revision")}</span>
+        <a href={productionBoardPath(use.board_id, use.shot.revision, use.key)}>{use.title}, {es ? "Toma" : "Shot"} {use.position}</a>
+        <span className="muted">, {use.current ? (es ? "Actual" : "Current") : (es ? "Revisión anterior" : "Past revision")}</span>
       </li>)}
     </ul>}
     {!!uses?.deliveries.length && <>
@@ -44,7 +44,7 @@ export default function PhotoProductionUses({ id, t }: { id: string; t: Dict }) 
       <ul>
         {uses.deliveries.map(use => <li key={use.request_id + use.key}>
           {createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
-            <a href={familyReferenceAddress(use.destination)}>{use.label || (es ? "Abrir entrega" : "Open delivery")} · {PRODUCTION_APP_NAMES[use.target]}</a>)}
+            <a href={familyReferenceAddress(use.destination)}>{use.label || (es ? "Abrir entrega" : "Open delivery")}, {PRODUCTION_APP_NAMES[use.target]}</a>)}
           <a href={productionBoardPath(use.board_id, use.shot.revision, use.key)}>{es ? "Ver toma enviada" : "View sent shot"}</a>
         </li>)}
       </ul>

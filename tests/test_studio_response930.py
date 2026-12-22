@@ -47,4 +47,4 @@ async def test_photo_exports_keep_artifact_bytes_outside_editor_shell(tmp_path,p
     if portable:
         assert body==payload
     else:
-        assert b'/studio-assets/' in body
+        assert b'studio-owner' in body and b'/api/family/gestures.js' in body

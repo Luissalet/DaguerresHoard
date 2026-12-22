@@ -87,6 +87,11 @@ TOOLS = [
          'source_uri': {'type': 'string', 'description': 'hoard:// address of what it was made from.'}, 'source_revision': {'type': 'string'}}),
     tool('photo_palette', 'The main colours of a photo with their share, names in Spanish and English, and as a style/json palette. Keywords: palette, main colours, paleta, colores de una foto',
         {'photo_id': {'type': 'string'}, 'colors': {'type': 'integer', 'minimum': 2, 'maximum': 16, 'default': 6}}, ['photo_id'], read=True),
+    tool('photo_develop', 'See how a photo would look with some develop settings, without saving anything. Returns an image, before and after side by side, and the whole recipe. auto=true starts from a correction measured on the photo. When it looks right, save the changes with photos_set_edits; while proposing, each setting then waits for the person on the photo itself. Only useful if you can see images. Settings: exposure (EV -5..5), contrast, highlights, shadows, whites, blacks, clarity, dehaze, vibrance, saturation (-100..100), temperature (K, 5500 is neutral, higher is warmer), tint (-150..150, positive is magenta), crop {left, top, right, bottom, angle}. Keywords: retouch, develop, edit photo, retocar, revelar, corregir foto',
+        {'photo_id': {'type': 'string'}, 'recipe': {'type': 'object', 'description': 'Only the settings to change; null clears one.'},
+         'auto': {'type': 'boolean', 'default': False}, 'compare': {'type': 'boolean', 'default': True}, 'size': {'type': 'integer', 'minimum': 256, 'maximum': 1600, 'default': 1024}}, ['photo_id'], read=True),
+    tool('photos_develop_batch', 'Give several photos the same light and colour: the settings in recipe, or those of another photo (from_photo). The crop and rotation of each photo stay. Returns the updated and failed ids. Keywords: paste settings, batch develop, copiar revelado, mismo aspecto, retocar varias',
+        {'photo_ids': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 500}, 'recipe': {'type': 'object'}, 'from_photo': {'type': 'string'}}, ['photo_ids']),
     tool('board_video', 'Turn a production board into an MP4: every shot for its own time, with its framing and its caption. Returns the path. Keywords: animatic, montage video, vídeo del montaje, storyboard',
         {'board_id': {'type': 'string'}, 'revision': {'type': 'string'}, 'captions': {'type': 'boolean', 'default': True},
          'format': {'type': 'string', 'enum': ['16:9', '9:16', '1:1', '4:5'], 'default': '16:9'}}, ['board_id']),
@@ -105,6 +110,16 @@ def catalog():
     photo = json.loads(Path(__file__).with_name('photo-catalog.json').read_text(encoding='utf-8'))
     native = json.loads((VECTOR/'mcp-catalog.json').read_text(encoding='utf-8'))
     return {'photos':photo,'vector':native,'host':TOOLS}
+
+
+#: What the pages of every module ask the family for: one service answers all of them.
+PAGES=('/photos','/vector')
+SHARED=('/api/family/things','/api/family/proposals','/api/family/gestures','/api/family/fonts/','/api/family/hub/')
+
+
+def shared(path):
+    from .hoard_link.fam_gestures import GESTURES_PUBLIC_PATHS
+    return path=='/api/family/material' or path.startswith(SHARED) or path in GESTURES_PUBLIC_PATHS
 
 
 class Studio:
@@ -143,6 +158,14 @@ class Studio:
         if app is None: raise ValueError('photos is OFF. Enable it explicitly in Modules.')
         return app.state.library
 
+    def busy(self):
+        """True while stopping the app would cut something short: a job, or a module asked to look for new photos by itself.
+        A module that is merely on comes back on its own when it is used."""
+        if any(m.automatic and m.phase!='off' for m in self.modules.values()): return True
+        app=self.modules['photos'].app if 'photos' in self.modules else None
+        try: return bool(app is not None and app.state.library.jobs.running())
+        except Exception: return False
+
     def invoke(self,name,args):
         """Run one tool from a worker thread, as an agent call that is not kept apart."""
         async def run():
@@ -164,11 +187,12 @@ class Studio:
     def family_app(self):
         if self.family is None:
             from fastapi import FastAPI
-            from .hoard_link import fam_proposals
+            from .hoard_link import fam_gestures,fam_proposals
             from .family_materials import install
             app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
             install(app,self.root)
             fam_proposals.install_fastapi(app,self.proposals)
+            fam_gestures.install_fastapi(app,app_id='daguerre',name='Daguerre',root=ROOT,inject=False)
             self.family=app
         return self.family
 
@@ -263,7 +287,7 @@ class Studio:
             if action=='vector': return await self.modules['vector'].work(self.figure_vector,args)
             if action=='layers': return await self.modules['photos'].work(self.figure_layers,args)
             raise ValueError('Figure action must be import, get, vector or layers.')
-        if name in ('photo_import','photo_palette','board_video','board_rename','board_from_album'):
+        if name in ('photo_import','photo_palette','photo_develop','photos_develop_batch','board_video','board_rename','board_from_album'):
             from .library import NotFoundError, ValidationError
             def made():
                 lib=self.library()
@@ -271,6 +295,9 @@ class Studio:
                     paths=[*([args['path']] if args.get('path') else []),*(args.get('paths') or [])]
                     return lib.import_files(paths,**{k:args[k] for k in ('title','caption','keywords','album_id','album','board_id','source_uri','source_revision') if args.get(k)})
                 if name=='photo_palette': return lib.photo_palette(args['photo_id'],args.get('colors',6))
+                if name=='photo_develop':
+                    return lib.develop_look(args['photo_id'],args.get('recipe'),auto=bool(args.get('auto')),compare=args.get('compare',True),size=args.get('size') or 1024)
+                if name=='photos_develop_batch': return lib.develop_many(args['photo_ids'],args.get('recipe'),args.get('from_photo') or '')
                 if name=='board_video': return lib.production_video(args['board_id'],args.get('revision'),captions=args.get('captions',True),format=args.get('format','16:9'))
                 if name=='board_rename': return lib.rename_production_board(args['board_id'],args['title'])
                 album=lib.get_album(args['album_id'])
@@ -498,14 +525,16 @@ class Studio:
                 from .studio_ui.api import create_app
                 self.copilot=create_app(self.root)
             return await self.copilot(scope,receive,send)
+        for prefix in PAGES:
+            if path.startswith(prefix) and shared(path[len(prefix):]):   # the same service, asked from inside a module's page
+                raw=scope.get('raw_path') or path.encode()
+                path=path[len(prefix):];scope=dict(scope,path=path,raw_path=raw[len(prefix):])
         if path=='/api/health':
-            return await self.json(send,{'service':'daguerres-hoard','name':"Daguerre's Hoard",'status':'ok','demo':self.demo,
-                'modules':[m.status() for m in self.modules.values()],
-                # An active module was turned on by hand and would come back off: the app stays loaded meanwhile.
-                **({'busy':True} if any(m.phase!='off' for m in self.modules.values()) else {})})
+            return await self.json(send,{'service':'daguerres-hoard','name':"Daguerre's Hoard",'status':'ok','busy':self.busy(),'demo':self.demo,
+                'modules':[m.status() for m in self.modules.values()]})
         if path in ('/api/agent/tools','/api/studio/catalog'):
             return await self.json(send,{'app':'daguerre','tools':sum(self.catalogs.values(),[])})
-        if path.startswith('/api/family/things') or path=='/api/family/material' or path.startswith('/api/family/proposals'):
+        if shared(path):
             if path.startswith('/api/family/proposals') and not path.endswith('.js') and '/blob/' not in path and (method=='POST' or (self.root/'proposals.db').is_file()):
                 await self.modules['photos'].wake()
                 if self.modules['photos'].phase!='on': raise ValueError('photos is OFF. Enable it explicitly in Modules.')
@@ -516,6 +545,7 @@ class Studio:
             query=parse_qs(scope.get('query_string',b'').decode())
             offset=max(0,int(query.get('offset',['0'])[0]))
             result={'photos':[],'vector':[]}
+            for module in self.modules.values(): await module.wake()   # its page shows what they hold; one stopped by hand stays stopped
             if self.modules['photos'].phase=='on':
                 result['photos']=await self.modules['photos'].work(lambda:self.modules['photos'].app.state.library.list_photos(limit=50,offset=offset)['results'])
             if self.modules['vector'].phase=='on':
@@ -594,17 +624,19 @@ class Studio:
                 if path in (prefix,prefix+'/'): await self.modules[module].wake()
                 if path in (prefix,prefix+'/') and self.modules[module].phase=='off':
                     from starlette.responses import HTMLResponse
-                    html=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daguerre · {module}</title><link rel="stylesheet" href="/studio-assets/studio.css"><script src="/studio-assets/off.js" defer></script></head><body class="studio-home" data-module="{module}"><main><h1>{module.title()}</h1><p id="message">This module is OFF.</p><button id="activate">Activate</button> <a href="/">Projects / Proyectos</a><p id="error" role="alert"></p></main></body></html>'''
-                    return await HTMLResponse(html)(scope,receive,send)
+                    name={'photos':'Fotos','vector':'Ilustración'}[module]
+                    html=f'''<!doctype html><html lang="es" data-hoard-app="daguerre"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daguerre</title><link rel="icon" href="/studio-assets/app-icon.png"><link rel="stylesheet" href="/api/family/theme.css"><link rel="stylesheet" href="/studio-assets/studio.css"><script src="/studio-assets/off.js" defer></script></head><body class="h apagado" data-module="{module}"><nav class="studio-owner" aria-label="Daguerre"><b><i class="h-canal"></i>Daguerre</b><a href="/photos/">Fotos</a><a href="/vector/">Ilustración</a><a href="/">Proyectos</a></nav><main class="h-vacio"><b id="message">{name} está apagado</b><button class="h-btn h-btn-1" id="activate" type="button">Encender</button><p id="error" role="alert"></p></main></body></html>'''
+                    from .hoard_link.fam_gestures import inject_script
+                    return await HTMLResponse(inject_script(html.encode()))(scope,receive,send)
                 return await self.native(module,path[len(prefix):] or '/',scope,receive,send)
         if path=='/':
-            from starlette.responses import FileResponse
-            return await FileResponse(Path(__file__).with_name('studio_ui')/'index.html')(scope,receive,send)
+            from starlette.responses import HTMLResponse
+            from .hoard_link.fam_gestures import inject_script
+            page=(Path(__file__).with_name('studio_ui')/'index.html').read_bytes()
+            return await HTMLResponse(inject_script(page))(scope,receive,send)
         if path.startswith('/studio-assets/'):
             name=path.removeprefix('/studio-assets/')
-            font=Path(name)
-            is_font=len(font.parts)==2 and font.parts[0]=='fonts' and font.suffix in ('.woff2','.txt')
-            if name not in ('studio.js','studio.css','native.js','off.js','app-icon.png') and not is_font:
+            if name not in ('studio.js','studio.css','native.js','off.js','app-icon.png'):
                 return await self.json(send,{'error':'not_found'},404)
             from starlette.responses import FileResponse
             file=ROOT/'app-icon.png' if name=='app-icon.png' else Path(__file__).with_name('studio_ui')/name

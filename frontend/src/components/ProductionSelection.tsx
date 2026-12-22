@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { api, errorText, fileName, type ProductionPick } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { Photo, ProductionBoardSummary } from "../types";
-import "./selection-album.css";
-import "./production-picks.css";
 
 export default function ProductionSelection({ photos, t, initialTitle = "", albumId }: {
   photos: Photo[];
@@ -78,7 +76,7 @@ export default function ProductionSelection({ photos, t, initialTitle = "", albu
     {active ? <div data-production-review>
       <div className="toolbar">
         <strong aria-live="polite">{chosen.length} / {photos.length} {es ? "para el montaje" : "for production"}</strong>
-        <button type="button" className="btn" disabled={saving} onClick={() => setReview(null)}>
+        <button type="button" className="h-btn" disabled={saving} onClick={() => setReview(null)}>
           {es ? "Volver a todas" : "Use all photos"}
         </button>
       </div>
@@ -87,7 +85,7 @@ export default function ProductionSelection({ photos, t, initialTitle = "", albu
         : "Adjacent previews are compared. Stars take priority. Check the photos to keep, in the original order."}</p>
       <div className="production-picks" role="region" aria-label={es ? "Comparar tomas" : "Compare shots"}>
         {active.groups.map((group, i) => <fieldset key={group[0].photo_id} disabled={saving} style={{ flexBasis: Math.min(group.length, 6) * 226 }}>
-          <legend>{es ? "Grupo" : "Group"} {i + 1} · {group.length}</legend>
+          <legend>{es ? "Grupo" : "Group"} {i + 1}, {group.length}</legend>
           <div className="production-picks__grid">
             {group.map(shot => {
               const photo = byId.get(shot.photo_id)!;
@@ -95,15 +93,15 @@ export default function ProductionSelection({ photos, t, initialTitle = "", albu
               return <div key={photo.id} className="production-picks__item" data-included={included}>
                 <label>
                   <img src={photo.thumbnail_url} alt="" loading="lazy" />
-                  <span><input type="checkbox" checked={included} onChange={() => change(photo.id)} />
+                  <span><input type="checkbox" className="h-cas" checked={included} onChange={() => change(photo.id)} />
                     {fileName(photo.path)}</span>
                 </label>
-                <span>{shot.selected && <b>{es ? "Sugerida" : "Suggested"} · </b>}{reasons[shot.reason]}</span>
+                <span>{shot.selected && <b>{es ? "Sugerida" : "Suggested"}, </b>}{reasons[shot.reason]}</span>
                 {shot.rating > 0 && <span className="production-picks__stars">{"★".repeat(shot.rating)}</span>}
                 {shot.detail !== null && <small className="muted">
-                  {es ? "Detalle" : "Detail"} {Math.round(shot.detail)} · {shot.clipped_pct}% {es ? "en tonos extremos" : "at tonal extremes"}
+                  {es ? "Detalle" : "Detail"} {Math.round(shot.detail)}, {shot.clipped_pct}% {es ? "en tonos extremos" : "at tonal extremes"}
                 </small>}
-                {group.length > 1 && <button className="btn" type="button" onClick={() => change(photo.id, group)}>
+                {group.length > 1 && <button className="h-btn" type="button" onClick={() => change(photo.id, group)}>
                   {es ? "Solo esta del grupo" : "Only this one in group"}
                 </button>}
               </div>;
@@ -112,24 +110,24 @@ export default function ProductionSelection({ photos, t, initialTitle = "", albu
         </fieldset>)}
       </div>
     </div> : photos.length > 0 ? <>
-      <ol className="selection-album__photos">{photos.map(photo => <li key={photo.id}>{fileName(photo.path)}</li>)}</ol>
-      {photos.length <= 250 ? <button className="btn" type="button" disabled={saving || analysing} onClick={analyse}>
+      <ol className="selection-album__photos">{photos.map(photo => <li key={photo.id}><img src={photo.thumbnail_url} alt={fileName(photo.path)} title={fileName(photo.path)} loading="lazy" /></li>)}</ol>
+      {photos.length <= 250 ? <button className="h-btn" type="button" disabled={saving || analysing} onClick={analyse}>
         {analysing ? t.loading : (es ? "Sugerir tomas" : "Suggest shots")}
       </button> : <p className="muted">{es ? "Selecciona hasta 250 fotos para comparar tomas." : "Select up to 250 photos to compare shots."}</p>}
     </> : <p className="muted">{t.export_choose}</p>}
     <form className="selection-album__form" onSubmit={save}>
       {!!boards?.length && <label>
         <span>{es ? "Tablero de destino" : "Destination board"}</span>
-        <select className="input" value={boardId} disabled={saving} onChange={event => setBoardId(event.target.value)}>
+        <select className="h-sel" value={boardId} disabled={saving} onChange={event => setBoardId(event.target.value)}>
           <option value="">{es ? "Nuevo tablero" : "New board"}</option>
           {boards.map(board => <option key={board.id} value={board.id}>{board.title}</option>)}
         </select>
       </label>}
       {!boardId && <label>
         <span>{es ? "Título del tablero" : "Board title"}</span>
-        <input className="input" value={title} disabled={saving} onChange={event => setTitle(event.target.value)} />
+        <input className="h-campo" value={title} disabled={saving} onChange={event => setTitle(event.target.value)} />
       </label>}
-      <button className="btn btn-primary" type="submit" disabled={saving || analysing || !chosen.length}>
+      <button className="h-btn h-btn-1" type="submit" disabled={saving || analysing || !chosen.length}>
         {saving ? t.loading : boardId ? (es ? "Añadir al tablero" : "Add to board") : (es ? "Crear tablero" : "Create board")}
       </button>
     </form>

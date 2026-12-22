@@ -353,6 +353,12 @@ class SetEditsBody(BaseModel):
     keywords: list[str] | None = None
 
 
+class DevelopBody(BaseModel):
+    photo_ids: list[str]
+    recipe: dict[str, Any] | None = None
+    from_photo: str = ""
+
+
 class UiEditsBody(BaseModel):
     recipe: dict[str, Any] | None = None
     rating: Any = None
@@ -665,10 +671,8 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     @app.get("/api/photos/{photo_id}/thumbnail")
     def get_thumbnail(photo_id: str):
-        from .thumbnails import thumb_path
-
         _check_id(photo_id)
-        p = thumb_path(settings.thumbs_dir, photo_id)
+        p = run(lambda: lib.thumbnail_file(photo_id))
         if not p.exists():
             raise ApiError(404, "not_found", "thumbnail not ready")
         return FileResponse(p, media_type="image/webp", headers={"Cache-Control": "private, max-age=3600"})
@@ -688,12 +692,28 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         })
 
     @app.get("/api/photos/{photo_id}/preview")
-    def get_preview(photo_id: str, size: int = 1600):
-        """Large JPEG of the original for the lightbox (handles HEIC/TIFF,
-        which browsers cannot show, and EXIF rotation)."""
+    def get_preview(photo_id: str, size: int = 1600, original: bool = False, orientation: int | None = None):
+        """Large JPEG of the photo as it is developed (handles HEIC/TIFF, which browsers cannot show, and EXIF
+        rotation). ``original`` gives it without its recipe: what the page develops while a slider moves."""
         _check_id(photo_id)
-        data = run(lambda: lib.render_preview(photo_id, size=size))
+        data = run(lambda: lib.render_preview(photo_id, size=size, original=original, orientation=orientation))
         return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=600"})
+
+    @app.get("/api/photos/{photo_id}/developed")
+    def get_developed(photo_id: str, format: str = "jpg", size: int = 0):
+        """The developed photo as a file, at full size unless ``size`` gives its longest side."""
+        _check_id(photo_id)
+        path, name = run(lambda: lib.developed_file(photo_id, format, size))
+        return FileResponse(path, filename=name, headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/photos/{photo_id}/develop-suggestion")
+    def develop_suggestion(photo_id: str):
+        _check_id(photo_id)
+        return {"recipe": run(lambda: lib.suggest_recipe(photo_id))}
+
+    @app.post("/api/photos/develop")
+    def develop_photos(body: DevelopBody):
+        return run(lambda: lib.develop_many(body.photo_ids, body.recipe, body.from_photo))
 
     @app.post("/api/photos/{photo_id}/open")
     def open_in_explorer(photo_id: str):
@@ -1518,7 +1538,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
 
     # The shared Faustus assistant panel: relay routes and the floating launcher. Mounted before the /api
     # catch-all and the SPA catch-all so its routes are not shadowed.
-    from .hoard_link import fam_open
+    from .hoard_link import fam_known, fam_open
     from .hoard_link.related_element import RELATED_JS
 
     @app.post("/api/photos/selection-pdf")
@@ -1591,6 +1611,7 @@ def create_app(data_dir: Path, static_dir: Path | None = None, port: int = 8814,
         return fam_open.open_target(uri, locator)
 
     fam_open.install_fastapi(app)
+    fam_known.install_fastapi(app)
     install_copilot(app, "daguerre", str(settings.data_dir), app_name="Daguerre's Hoard")
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])

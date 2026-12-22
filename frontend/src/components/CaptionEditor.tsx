@@ -34,19 +34,19 @@ export default function CaptionEditor({ id, caption, t, onSaved }: Props) {
   }
 
   return draft === null ? <>
-    <button className="btn btn-block" type="button" onClick={() => { setDraft(caption); setSaved(false); }}>
+    <button className="h-btn" type="button" onClick={() => { setDraft(caption); setSaved(false); }}>
       {es ? "Editar descripción" : "Edit caption"}
     </button>
-    {saved && <p className="muted small" role="status">{es ? "Descripción guardada." : "Caption saved."}</p>}
+    {saved && <p className="nota" role="status">{es ? "Descripción guardada." : "Caption saved."}</p>}
   </> : (
     <form onSubmit={save} aria-busy={saving}>
-      <textarea className="input btn-block" aria-label={t.caption} value={draft} rows={4}
+      <textarea className="h-campo" aria-label={t.caption} value={draft} rows={4}
         onChange={event => setDraft(event.target.value)} readOnly={saving} />
       <div className="toolbar">
-        <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? t.loading : (es ? "Guardar descripción" : "Save caption")}</button>
-        <button className="btn" type="button" disabled={saving} onClick={() => { setDraft(null); setError(false); }}>{t.cancel}</button>
+        <button className="h-btn h-btn-1" type="submit" disabled={saving}>{saving ? t.loading : (es ? "Guardar descripción" : "Save caption")}</button>
+        <button className="h-btn" type="button" disabled={saving} onClick={() => { setDraft(null); setError(false); }}>{t.cancel}</button>
       </div>
-      {error && <p className="error-text small" role="alert">{es ? "No se ha podido guardar la descripción." : "Could not save the caption."}</p>}
+      {error && <p className="error-text" role="alert">{es ? "No se ha podido guardar la descripción." : "Could not save the caption."}</p>}
     </form>
   );
 }

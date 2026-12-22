@@ -669,7 +669,7 @@
     },
     {
       "name": "photos_set_edits",
-      "description": "Set rating, label, keywords or develop recipe of a photo; keeps its .xmp sidecar in step (write). Valorar y etiquetar.\n\nOnly the arguments you pass change. `recipe` is merged setting by setting (a setting set to null is cleared);\naccepted settings: exposure (EV -5..5), contrast, highlights, shadows, whites, blacks, vibrance, saturation,\nclarity, dehaze (-100..100), temperature (K 2000-50000), tint (-150..150), crop {left, top, right, bottom as\n0-1 fractions, angle}, orientation (EXIF 1-8). `rating` is -1 (rejected) or 0-5 stars; `label` a short text such\nas \"Red\"; `keywords` the full list (replaces the old one).\n\nThe photo file is never modified. If the owner turned on \"Write .xmp sidecars\" in Settings (off by default),\nDaguerre also writes or merges `<photo name>.xmp` next to the photo in the standard form RAW developers read\n(a foreign sidecar is backed up first and every field Daguerre does not own is kept); otherwise the edits stay\nin Daguerre. Returns the same object as photos_edits plus `sidecar_write` ({written, path, merged, ...} or the\nreason it was not written). Only exposure is rendered by Daguerre itself (craft_develop_photo).\nKeywords: rate photo, give stars, label photo, tag photo, keywords, retouch recipe, write xmp, valorar foto,\nponer estrellas, etiquetar foto, palabras clave, receta de retoque, escribir xmp\n",
+      "description": "Set rating, label, keywords or develop recipe of a photo; keeps its .xmp sidecar in step (write). Valorar y etiquetar.\n\nOnly the arguments you pass change. `recipe` is merged setting by setting (a setting set to null is cleared);\naccepted settings: exposure (EV -5..5), contrast, highlights, shadows, whites, blacks, vibrance, saturation,\nclarity, dehaze (-100..100), temperature (K 2000-50000), tint (-150..150), crop {left, top, right, bottom as\n0-1 fractions, angle}, orientation (EXIF 1-8). `rating` is -1 (rejected) or 0-5 stars; `label` a short text such\nas \"Red\"; `keywords` the full list (replaces the old one).\n\nThe photo file is never modified. If the owner turned on \"Write .xmp sidecars\" in Settings (off by default),\nDaguerre also writes or merges `<photo name>.xmp` next to the photo in the standard form RAW developers read\n(a foreign sidecar is backed up first and every field Daguerre does not own is kept); otherwise the edits stay\nin Daguerre. Returns the same object as photos_edits plus `sidecar_write` ({written, path, merged, ...} or the\nreason it was not written). Every setting is developed by Daguerre itself:\nthumbnails, previews, albums and what other apps receive show the photo with them. See the result with photo_develop.\nKeywords: rate photo, give stars, label photo, tag photo, keywords, retouch recipe, write xmp, valorar foto,\nponer estrellas, etiquetar foto, palabras clave, receta de retoque, escribir xmp\n",
       "inputSchema": {
         "properties": {
           "photo_id": {
@@ -5611,6 +5611,74 @@
       }
     },
     {
+      "name": "photo_develop",
+      "description": "See how a photo would look with some develop settings, without saving anything. Returns an image, before and after side by side, and the whole recipe. auto=true starts from a correction measured on the photo. When it looks right, save the changes with photos_set_edits; while proposing, each setting then waits for the person on the photo itself. Only useful if you can see images. Settings: exposure (EV -5..5), contrast, highlights, shadows, whites, blacks, clarity, dehaze, vibrance, saturation (-100..100), temperature (K, 5500 is neutral, higher is warmer), tint (-150..150, positive is magenta), crop {left, top, right, bottom, angle}. Keywords: retouch, develop, edit photo, retocar, revelar, corregir foto\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_id": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "object",
+            "description": "Only the settings to change; null clears one."
+          },
+          "auto": {
+            "type": "boolean",
+            "default": false
+          },
+          "compare": {
+            "type": "boolean",
+            "default": true
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 256,
+            "maximum": 1600,
+            "default": 1024
+          }
+        },
+        "required": [
+          "photo_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "photos_develop_batch",
+      "description": "Give several photos the same light and colour: the settings in recipe, or those of another photo (from_photo). The crop and rotation of each photo stay. Returns the updated and failed ids. Keywords: paste settings, batch develop, copiar revelado, mismo aspecto, retocar varias\nKeywords: photos, vector, project, fotos, vector, proyecto",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "photo_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500
+          },
+          "recipe": {
+            "type": "object"
+          },
+          "from_photo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo_ids"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "board_video",
       "description": "Turn a production board into an MP4: every shot for its own time, with its framing and its caption. Returns the path. Keywords: animatic, montage video, vídeo del montaje, storyboard\nKeywords: photos, vector, project, fotos, vector, proyecto",
       "inputSchema": {
@@ -6048,6 +6116,43 @@
       },
       "annotations": {
         "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "x-common": "proposals"
+    },
+    {
+      "name": "proposal_document",
+      "description": "Read a thing as its changes address it: its tables (lists whose rows have an id, with path and columns) and, if it is short, the whole document. With path, the rows of that table or the value there. Call it before proposal_add to know the places. uri is hoard://daguerre/photo/<id>, hoard://daguerre/album/<id> or hoard://daguerre/board/<id>.\nLeer una cosa con sus sitios y sus tablas.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "uri"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "description": "The thing."
+          },
+          "path": {
+            "type": "string",
+            "description": "A table (\"rows\") or any place (\"slides/01KB/title\"). Empty: the outline."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "First row."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Rows, 200 by default."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
         "destructiveHint": false,
         "openWorldHint": false
       },

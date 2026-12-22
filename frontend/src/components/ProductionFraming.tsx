@@ -1,7 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { api, errorText } from "../api";
 import type { FrameFormat, FramePlacement, FrameReport, ProductionBoard, ProductionShot } from "../types";
-import "./production-framing.css";
 
 function point(event: PointerEvent<HTMLDivElement>) {
   const box = event.currentTarget.getBoundingClientRect();
@@ -50,7 +49,7 @@ export default function ProductionFraming({ boardId, shot, es, onSaved }: {
   }
 
   return <details className="production-framing" onToggle={e => setOpened(e.currentTarget.open)}>
-    <summary>{es ? "Comparar encuadres" : "Compare frames"}{shot.framing && " · " + shot.framing.format}</summary>
+    <summary>{es ? "Comparar encuadres" : "Compare frames"}{shot.framing && ", " + shot.framing.format}</summary>
     {opened && <>
       <div className="framing-editor">
         <div className="framing-source" onPointerDown={event => {
@@ -68,17 +67,17 @@ export default function ProductionFraming({ boardId, shot, es, onSaved }: {
             : "Drag on the photo to mark the subject or adjust the edges as percentages."}</p>
           <div className="framing-limits">
             {labels.map((label, index) => <label key={label}>{label} (%)
-              <input className="input" type="number" step="0.1" min="0" max="100" disabled={pending}
+              <input className="h-campo" type="number" step="0.1" min="0" max="100" disabled={pending}
                 value={Number((subject[index] * 100).toFixed(2))}
                 onChange={e => mark(subject.map((v, i) => i === index ? Number(e.target.value) / 100 : v))} />
             </label>)}
           </div>
           {!valid && <p role="alert">{es ? "Marca un rectángulo dentro de la foto." : "Mark a rectangle inside the photo."}</p>}
           <div className="toolbar">
-            <button type="button" className="btn" disabled={!valid || pending} onClick={() => void submit()}>
+            <button type="button" className="h-btn" disabled={!valid || pending} onClick={() => void submit()}>
               {es ? "Comparar formatos" : "Compare formats"}
             </button>
-            {shot.framing && <button type="button" className="btn" disabled={pending} onClick={() => void submit("original")}>
+            {shot.framing && <button type="button" className="h-btn" disabled={pending} onClick={() => void submit("original")}>
               {es ? "Quitar recorte" : "Remove crop"}
             </button>}
           </div>
@@ -86,10 +85,10 @@ export default function ProductionFraming({ boardId, shot, es, onSaved }: {
       </div>
       {report && <>
         <div className="toolbar">
-          <button type="button" className="btn" aria-pressed={placement === "center"} onClick={() => setPlacement("center")}>
+          <button type="button" className="h-btn" aria-pressed={placement === "center"} onClick={() => setPlacement("center")}>
             {es ? "Centrar foto" : "Center photo"}
           </button>
-          <button type="button" className="btn" aria-pressed={placement === "subject"} onClick={() => setPlacement("subject")}>
+          <button type="button" className="h-btn" aria-pressed={placement === "subject"} onClick={() => setPlacement("subject")}>
             {es ? "Proteger motivo" : "Protect subject"}
           </button>
         </div>
@@ -104,14 +103,14 @@ export default function ProductionFraming({ boardId, shot, es, onSaved }: {
                   <image href={photo} x={-x} y={-y} width={report.size[0]} height={report.size[1]} preserveAspectRatio="none" />
                 </svg>
               </svg>
-              <strong>{choice.format} · {x1 - x} × {y1 - y}</strong>
+              <strong>{choice.format}, {x1 - x} × {y1 - y}</strong>
               <span className={crop.clipped ? "framing-loss" : ""}>{crop.clipped
                 ? (es ? "Se pierde " : "Cropped out ") + (crop.lost_pct ? loss(crop.lost_pct) : "< " + loss(.01))
                 : es ? "Motivo completo" : "Subject intact"}</span>
               <small className="muted">{placement === "subject"
                 ? (es ? "Al centrar " : "Centered loss ") + loss(choice.center.lost_pct)
                 : (es ? "Al proteger " : "Adjusted loss ") + loss(choice.subject.lost_pct)}</small>
-              <button type="button" className="btn" disabled={pending} onClick={() => void submit(choice.format)}>
+              <button type="button" className="h-btn" disabled={pending} onClick={() => void submit(choice.format)}>
                 {es ? "Guardar " : "Save "}{choice.format}
               </button>
             </div>;

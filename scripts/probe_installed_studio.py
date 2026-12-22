@@ -98,10 +98,8 @@ async def exercise(target,profile,port,manifest):
                             fetched=await client.get(resource)
                             assert fetched.status_code==200,(path,resource,fetched.status_code)
                             surfaces[path]['resources'].append({'url':resource,'bytes':len(fetched.content),'sha256':hashlib.sha256(fetched.content).hexdigest()})
-                for name in ('cinzel','source-sans-3'):
-                    font=await client.get('/studio-assets/fonts/'+name+'-latin-400-normal.woff2')
-                    assert font.status_code==200 and font.content[:4]==b'wOF2'
-                    assert (await client.get('/studio-assets/fonts/'+name+'-LICENSE.txt')).status_code==200
+                font=await client.get('/api/family/fonts/radio-canada.woff2')
+                assert font.status_code==200 and font.content[:4]==b'wOF2'
                 await call('visual_demo_prepare',{})
                 async with asyncio.timeout(30):
                     while True:

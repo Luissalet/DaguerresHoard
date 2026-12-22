@@ -7,7 +7,8 @@ import { createServer } from "vite";
 test("shipping video view preserves later drafts and isolates pending exports across A to B", async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   globalThis.window = new EventTarget();
-  const server = await createServer({ configFile: false, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, watch: null }, ssr: { external: ["react", "react-dom", "lucide-react"] } });
+  globalThis.document = { createElement: () => ({ remove() {} }), head: { append() {} }, documentElement: { lang: "en" } };
+  const server = await createServer({ configFile: false, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, watch: null }, ssr: { external: ["react", "react-dom"] } });
   let view;
   try {
     const { default: VideosPage } = await server.ssrLoadModule("/src/pages/VideosPage.tsx");
@@ -34,7 +35,7 @@ test("shipping video view preserves later drafts and isolates pending exports ac
     assert.equal(view.root.findAllByType("a").find(link => link.props.download.endsWith(".mp4")).props.href, "/photos/api/exports/out-A/clip.mp4");
     assert.match(text(), /3.25/);
     await submit();
-    await act(async () => view.root.findAllByType("button").find(button => button.children.includes(dict.en.nav_videos)).props.onClick());
+    await act(async () => view.root.findAllByType("button").find(button => button.props["aria-label"] === dict.en.nav_videos).props.onClick());
     await open(1); await change(0, "1.25"); await change(1, "3.25"); await submit();
     await act(async () => pending.shift().resolve(receipt("A", 3.75)));
     assert.match(text(), /Exporting/); assert.doesNotMatch(text(), /out-A/);
@@ -50,7 +51,7 @@ test("shipping video view preserves later drafts and isolates pending exports ac
     assert.equal(context.object_id, "B"); assert.equal(context.fields.export.requested.end_s, 2.5);
     // The host's detail read is also tied to the explicit choice. A slow A
     // must not reopen A after the user has already reached B's export form.
-    await act(async () => view.root.findAllByType("button").find(button => button.children.includes(dict.en.nav_videos)).props.onClick());
+    await act(async () => view.root.findAllByType("button").find(button => button.props["aria-label"] === dict.en.nav_videos).props.onClick());
     let finishA;
     api.getVideo = id => id === "A" ? new Promise(resolve => { finishA = resolve; }) : Promise.resolve(video(id));
     await act(async () => { void view.root.findAllByProps({ className: "video-card" })[0].props.onClick(); });

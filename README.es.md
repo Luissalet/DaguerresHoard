@@ -14,7 +14,7 @@ Daguerre's Hoard indexa carpetas locales de fotos y vídeos y permite buscar por
 
 El indexado usa embeddings de imagen CLIP con ONNX Runtime (sin PyTorch, sin llamadas a la nube), lee EXIF y GPS, geocodifica sin conexión y encuentra duplicados exactos y casi idénticos. Daguerre nunca modifica, mueve ni borra un original. El único archivo que puede escribir junto a una foto es un `.xmp` opcional con tus valoraciones y tu receta de retoque, desactivado por defecto.
 
-La misma app aloja además un estudio visual (Fotos, Capas, Revelado y un editor vectorial) cuyos módulos empiezan apagados y se activan de forma explícita.
+La misma app aloja además un estudio visual (Fotos, Capas, Revelado y un editor de ilustración). Cada módulo se enciende al abrirlo y se puede apagar desde Proyectos.
 
 ## Qué hace
 
@@ -24,7 +24,15 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Los escaneos incrementales en segundo plano omiten las imágenes sin cambios y avisan de las que no se pueden leer. Si una foto se mueve o renombra sin cambiar su contenido, puede conservar el identificador, el vector, la descripción y los álbumes. Admite JPEG, PNG, WebP, GIF, BMP y TIFF, además de HEIC/HEIF cuando el decodificador está disponible.
 - Los vídeos (MP4, MOV, MKV, AVI, WebM y otros) usan FFmpeg para indexar fotogramas clave. Se priorizan los cambios de escena y, por defecto, se usa un fotograma de respaldo cada 30 s, con un límite de 48 por vídeo. Los fotogramas pueden aparecer en las búsquedas y abrirse en el visor de fotos. En Vídeos se puede reproducir el archivo desde un instante seleccionado. Usa `DAGUERRE_FFMPEG` y, si hace falta, `DAGUERRE_FFPROBE` para indicar ejecutables fuera de `PATH`. Consulta o cambia el límite de fotogramas, el intervalo y el indexado con `GET` o `POST /photos/api/video-settings`.
 - Fecha EXIF con desfase horario cuando está disponible, cámara, objetivo, exposición, ISO, distancia focal, orientación y GPS. Si se usa la fecha del archivo, se indica.
-- Cuadrícula de miniaturas con desplazamiento infinito y filtro por carpeta indexada, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
+- Cuadrícula por días con cada foto en su proporción y el tamaño que elijas. **Mayúsculas** elige un tramo y **Ctrl** suma fotos sueltas; la barra de abajo las lleva a un álbum o a un tablero, las valora, etiqueta, exporta o les pega un revelado. Suelta archivos en la ventana o usa **Añadir fotos** para copiarlos a la biblioteca.
+- Visor con zoom, tira de fotos y pestañas Revelado, Ficha, Relacionado y Hacer. Las flechas pasan de foto, **Y** compara antes y después y **Esc** cierra. **Espacio** enseña en grande lo que hay bajo el puntero y **Ctrl K** busca y hace. Temas claro y oscuro, español e inglés, y uso desde el móvil.
+
+**Revelado**
+- Al abrir una foto, la imagen ocupa la pantalla y sus ajustes quedan al lado: exposición, contraste, altas luces, sombras, blancos, negros, temperatura, matiz, intensidad, saturación, claridad y neblina, con histograma y aviso de lo quemado. Lo que mueves se ve en el momento y se guarda solo.
+- **Automático** mide la foto y propone una corrección moderada. **Encuadrar** recorta en libre o en proporción fija, endereza y gira. La línea de **Antes y después** se arrastra sobre la foto.
+- Lo revelado es lo que se ve en todas partes: cuadrícula, álbumes, tableros, PDF, descargas y lo que reciben otras aplicaciones. El archivo original no se toca y **Volver al original** quita los ajustes.
+- **Copiar revelado** y **Pegar revelado** llevan la luz y el color de una foto a otras. Cada una conserva su encuadre.
+- Cuando un agente propone un retoque, se ve sobre la foto. Compara **Ahora** con **Propuesta** y conserva o descarta cada ajuste, el encuadre, las estrellas y las palabras clave por separado, o todo a la vez. En álbumes y tableros las propuestas aparecen en cada foto o toma.
 
 **Búsqueda**
 - **Texto exacto** encuentra fotos por nombre de archivo, descripción o palabras clave. Es compatible con filtros y búsquedas guardadas.
@@ -49,7 +57,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Los fotogramas recibidos de Prospero se abren en un álbum de revisión con el orden, la dirección y el instante de origen de cada fotograma.
 - **Importar PDF de Kafka** crea un álbum con las páginas del PDF o las incorpora al final de un álbum abierto. El álbum conserva un enlace a cada documento de origen. Una dirección con página importa solo esa página. Daguerre y Kafka comparten el almacenamiento de intercambio. Daguerre recoge las imágenes que Kafka genera en Taller.
 - Busca en la cuadrícula por un fragmento del nombre y añade una selección de fotos a un álbum en un paso. **Ordenar fotos** guarda la secuencia de la cuadrícula y del visor del álbum. **Renombrar álbum** conserva su dirección. **Duplicar álbum** abre una copia con nombre propio, las mismas referencias, orden y portada.
-- Por foto: de 0 a 5 estrellas o rechazada, etiqueta, palabras clave y receta de retoque no destructiva. En el visor puedes marcar la foto como rechazada y quitar el rechazo (vuelve a cero estrellas), o guardar y quitar la exposición, la temperatura y el matiz de la receta. La [sección de archivos auxiliares](#valoraciones-recetas-de-retoque-y-archivos-xmp) enumera los campos admitidos y cómo se guardan y leen.
+- Por foto: de 0 a 5 estrellas o rechazada, etiqueta, palabras clave y receta de retoque no destructiva. En la pestaña Ficha puedes marcar la foto como rechazada y quitar el rechazo (vuelve a cero estrellas). La [sección de archivos auxiliares](#valoraciones-recetas-de-retoque-y-archivos-xmp) enumera los campos admitidos y cómo se guardan y leen.
 - Genera descripciones bajo demanda para una foto o en un lote en segundo plano con el modelo global de Faustus con visión. Las descripciones guardadas se indexan para la búsqueda de texto completo.
 - Iguala la exposición y el color globales a los de una foto de referencia y exporta copias PNG con un manifiesto. Desde un vídeo indexado, exporta un intervalo como MP4 independiente con un recibo JSON (requiere FFmpeg).
 
@@ -58,7 +66,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - En cada toma del tablero, abre **Comparar encuadres**. Marca el motivo arrastrando o introduce sus límites en porcentaje. Compara los recortes centrados y ajustados en 16:9, 1:1, 4:5 y 9:16. Guarda el encuadre en una revisión y descarga el PNG por separado o en el ZIP junto con el original. Los envíos siguen usando el original.
 - **Preparar para producción** guarda una selección ordenada con los pies, las duraciones y los originales de cada toma. Puedes añadir fotos desde la biblioteca o un álbum a un tablero existente. **Traer tomas de otro tablero** incorpora las tomas marcadas de su versión actual o de una revisión guardada y permite editarlas por separado. La lista muestra la portada, el número de tomas y la duración total de cada tablero. Permite buscar por título y conserva el filtro al volver desde una ficha. La ficha de Producción permite reordenar, duplicar, quitar, editar o sustituir tomas y conserva sus revisiones. En **Ordenar tomas**, marca varias para moverlas juntas al principio o al final. Abre una revisión guardada para comparar sus tomas con el tablero actual y restaurar una toma con su original, pie y duración. También puedes recuperar una revisión completa como tablero actual. Publica la revisión abierta para recuperar su título, sus pies y los enlaces exactos de sus entregas confirmadas desde la memoria central. **Relacionado** abre las entregas confirmadas de esa revisión y usa el título y los pies para encontrar elementos de otras aplicaciones. Duplica el tablero o la revisión abierta para trabajar sobre una copia. **Crear tablero con tomas elegidas** conserva solo las tomas marcadas, en su orden original. **Previsualizar montaje** reproduce las tomas con sus pies y duraciones. Desde la previsualización, salta a la toma visible para editarla o consultarla. La ficha muestra la duración total y el tramo de cada toma. **Editar pies de tomas** guarda los pies modificados en una sola revisión. **Ajustar duración de tomas** permite prever el nuevo total y guardar una duración común para las tomas marcadas en una sola revisión. Busca en el selector por pie o nombre de archivo y salta a la posición original de la toma. La dirección del tablero conserva la toma elegida al recargar la página. Descarga el original retenido de cada toma o la revisión abierta en un ZIP con un manifiesto ordenado. Enviar la revisión a Atlas guarda el ZIP en el proyecto elegido y enlaza el archivo en el recibo. **Enviar a la familia** comparte un tablero completo o las tomas elegidas por Atlas y enlaza las entregas confirmadas de Prospero, Vitruvius o Seurat. En el envío a Prospero puedes elegir una toma como referencia de estilo y abrirla en su revisión exacta desde el recibo. Puedes abrir y compartir una revisión guardada o una toma exacta desde el historial. El historial muestra la duración total de cada revisión, permite abrir su última entrega confirmada por destino y filtrar las revisiones que tienen una. Los álbumes de fotogramas enlazan con el montaje y el proyecto de origen. Cuando el tablero procede de un único proyecto recibido, el formulario lo propone y las tomas conservan los instantes de origen. La ficha de foto enlaza sus usos en tableros vigentes y en revisiones anteriores, junto con las entregas confirmadas. **Entregas de esta toma** abre sus destinos exactos desde el tablero y señala las entregas que usaron la foto anterior. El historial muestra todas las tomas enviadas, incluidas las retiradas o sustituidas, y permite abrir el plano, la lámina o la pose que identifique el recibo. Actualiza los recibos pendientes y permite reintentar con la revisión y los datos originales. Desde un recibo anterior puedes enviar la revisión actual completa al mismo destino.
 - El estudio en `/` enlaza con Fotos, que incluye Capas y Revelado, en `/photos/` y con el editor vectorial en `/vector/`. Puedes transferir una foto a un documento vectorial editable, conservar sus revisiones y exportar un PNG de vuelta a la biblioteca. Los proyectos conservan figuras de diagrama completas (`.vfigure`) para consultarlas y descargarlas, y pueden crear copias ráster en Vector o Capas. Se admite importar un subconjunto ráster de un paquete de Compositor como documento por capas editable.
-- Fotos y Vector empiezan apagados. Activa cada módulo antes de abrirlo. Los catálogos y el historial de proyectos se pueden consultar con ambos apagados. Véanse el [manual del estudio](docs/STUDIO930.md), los [motores de imagen por capas](docs/CRAFT-ENGINES.es.md) y las [conexiones nativas](docs/NATIVE-CONNECTIONS.md).
+- Fotos e Ilustración se encienden al abrirlos. En Proyectos puedes apagarlos, y así se quedan hasta que los enciendas. Los catálogos y el historial de proyectos se pueden consultar con ambos apagados. Véanse el [manual del estudio](docs/STUDIO930.md), los [motores de imagen por capas](docs/CRAFT-ENGINES.es.md) y las [conexiones nativas](docs/NATIVE-CONNECTIONS.md).
 
 **Actividad del asistente**
 - Las llamadas del asistente sobre fotos y vídeos que llegan a la biblioteca aparecen en «Actividad del asistente», con la herramienta, un resumen de los argumentos, la duración y si hubo éxito o error. Las acciones de la interfaz usan rutas propias.
@@ -89,7 +97,7 @@ python3 -m venv .venv
 .venv/bin/python -m daguerre_hoard --demo --no-browser
 ```
 
-Abre <http://127.0.0.1:8814>. Para la demostración, activa Fotos y elige **Preparar demo sintética** en el inicio del estudio. Añade tus carpetas y, si quieres, patrones de exclusión desde Fotos → Ajustes en el perfil habitual.
+Abre <http://127.0.0.1:8814>. Para la demostración, elige **Preparar la demo** en el menú de Proyectos. Añade tus carpetas y, si quieres, patrones de exclusión desde Fotos → Ajustes en el perfil habitual.
 
 La aplicación admite `--port`, `--data-dir`, `--demo` y `--no-browser`. El perfil contiene la base de datos, miniaturas, vectores, caché del modelo y registros de la aplicación. La ubicación se elige por este orden: `--data-dir`, `DAGUERRE_DATA_DIR` y, si ejecutas desde el código, `data/` o `data-demo/`. El [paquete de Windows](docs/STUDIO930.md#installed-windows-package) usa un perfil separado por defecto.
 
@@ -97,7 +105,7 @@ La aplicación admite `--port`, `--data-dir`, `--demo` y `--no-browser`. El perf
 
 Daguerre declara su conexión con Faustus en `faustus-plugin.json`. Para descubrirlo, arranca la aplicación y añádela desde las apps cercanas de Faustus. Su dirección por defecto es `127.0.0.1:8814` y `GET /api/health` identifica el servicio. Tú decides qué módulos activar al conectarte o consultar las herramientas.
 
-**Abrir por dirección.** La memoria de la familia guarda fotos, álbumes y lugares como `hoard://daguerre/photo/<id>`, `hoard://daguerre/album/<id>` y `hoard://daguerre/place/<clave>`. El bloque `x-family.open` del manifiesto las traduce a `/photos/?photo=<id>` (el visor en esa foto), `/photos/?album=<id>` (el álbum) y `/photos/?place=<clave>` (las fotos del lugar exacto en la página Lugares), de modo que el Hub y las demás apps abren el elemento concreto. `GET /photos/api/places/by-key/<clave>` devuelve los datos del lugar y su grupo de ciudad. El sufijo `/photos` lista las fotos del lugar por páginas. Fotos tiene que estar activado para que estas páginas se abran. Desde el detalle del álbum o al guardar una selección puedes copiar su dirección o publicar el título y la dirección en la memoria central. **Crear ficha en Kafka** archiva ese título y las direcciones del álbum y de sus fotos como documento de texto, con acceso directo a la ficha. Los detalles de álbum y fotografía muestran «Relacionado en la familia» y abren los resultados en su aplicación. El visor permite copiar la dirección de la foto.
+**Abrir por dirección.** La memoria de la familia guarda fotos, álbumes y lugares como `hoard://daguerre/photo/<id>`, `hoard://daguerre/album/<id>` y `hoard://daguerre/place/<clave>`. El bloque `x-family.open` del manifiesto las traduce a `/photos/?photo=<id>` (el visor en esa foto), `/photos/?album=<id>` (el álbum) y `/photos/?place=<clave>` (las fotos del lugar exacto en la página Lugares), de modo que el Hub y las demás apps abren el elemento concreto. `GET /photos/api/places/by-key/<clave>` devuelve los datos del lugar y su grupo de ciudad. El sufijo `/photos` lista las fotos del lugar por páginas. Fotos se enciende al abrirlas. Desde el detalle del álbum o al guardar una selección puedes copiar su dirección o publicar el título y la dirección en la memoria central. **Crear ficha en Kafka** archiva ese título y las direcciones del álbum y de sus fotos como documento de texto, con acceso directo a la ficha. Los detalles de álbum y fotografía muestran «Relacionado en la familia» y abren los resultados en su aplicación. El visor permite copiar la dirección de la foto.
 
 Para un cliente MCP por stdio, sustituye `<repositorio>` por la ruta completa al repositorio.
 
@@ -123,7 +131,7 @@ El lanzador instala el paquete en modo editable (`python -m pip install -e . --n
 | Duplicados | `photos_duplicates` |
 | Vídeos | `videos_list`, `videos_describe`, `videos_export_clip` |
 | Biblioteca y álbumes | `photos_add_folder` (solo añade), `photos_album` (solo añade), `photos_export` |
-| Ediciones y archivos auxiliares | `photos_edits`, `photos_set_edits`, `photos_sidecar`, `photos_match_reference` |
+| Revelado, ediciones y archivos auxiliares | `photo_develop` (enseña la foto con unos ajustes, sin guardarlos), `photos_develop_batch`, `photos_edits`, `photos_set_edits`, `photos_sidecar`, `photos_match_reference` |
 | Capas y Revelado | `image_engines`, `image_tools`, `image_call`, `image_develop_photo`, `image_create_layered_document`, `image_create_layered_photo`, `image_import_compositor`, `image_open_editor`. Se conservan los nombres `craft_*` equivalentes que recoge la referencia |
 | Estudio y Vector | `visual_modules`, `visual_module_set`, `visual_projects`, `visual_project_create`, `visual_project_photo`, `visual_project_export`, `visual_project_figure`, `visual_demo_prepare` y las [herramientas vectoriales](daguerre_hoard/studio_native/durer/mcp-catalog.json) |
 
@@ -153,7 +161,7 @@ se entrega sin los metadatos de origen.
 
 ## Valoraciones, recetas de retoque y archivos .xmp
 
-Daguerre guarda las ediciones en su base de datos y conserva intacto el archivo de la foto. Usa el visor (**Valoración y retoque**), `PUT /photos/api/photos/{photo_id}/edits` o `photos_set_edits`.
+Daguerre guarda las ediciones en su base de datos y conserva intacto el archivo de la foto. Usa el visor (**Revelado** y **Ficha**), `PUT /photos/api/photos/{photo_id}/edits` o `photos_set_edits`.
 
 | Campo de la receta | Rango | Propiedad XMP |
 | --- | --- | --- |
@@ -170,7 +178,7 @@ Daguerre guarda las ediciones en su base de datos y conserva intacto el archivo 
 - Daguerre fusiona sus campos con los del archivo existente si es válido y escribe el resultado de forma atómica. Guarda una copia de los archivos auxiliares que haya creado o cambiado otro programa en `xmp-backups/` dentro del perfil. El XMP no válido queda intacto.
 - **La lectura siempre está activa.** Los escaneos leen archivos auxiliares nuevos o modificados, y comprueban el XMP incrustado de las fotos nuevas o modificadas que carecen de archivo auxiliar. Los ajustes importados que quedan sin aplicar, como las curvas de tono, HSL y máscaras, se enumeran y se conservan en el origen.
 - El XML de los archivos no es de fiar: se rechazan DOCTYPE y declaraciones de entidades y se limitan tamaño, profundidad y número de nodos.
-- La receta guardada conserva metadatos para reveladores compatibles. La exportación independiente de Revelado puede aplicar la exposición en una imagen derivada. La biblioteca indexa los formatos de foto y vídeo indicados arriba.
+- Daguerre revela la receta completa y la conserva además como metadatos para otros reveladores. Sus cálculos son propios: otro programa puede dar un resultado parecido, no idéntico. La biblioteca indexa los formatos de foto y vídeo indicados arriba.
 
 ## Arquitectura
 
@@ -221,14 +229,15 @@ En Windows usa `.venv/Scripts/python.exe` para las órdenes de Python.
 - La búsqueda vectorial calcula la similitud de coseno por fuerza bruta sobre los vectores indexados.
 - Un grupo de casi duplicados puede encadenar fotos parecidas, por eso su espacio se muestra como «hasta».
 - Usa las bandas de relevancia de la búsqueda para orientar la revisión de los resultados ordenados.
-- Algunos motivos y nombres de países aún aparecen en inglés en la interfaz en español.
+- Algunos motivos y los nombres de las ciudades aún aparecen en inglés en la interfaz en español.
 
 <details>
 <summary>Pantallas</summary>
 
 ![Búsqueda de «puesta de sol sobre el mar»](docs/media/search.png)
-![Visor con panel EXIF y fotos similares](docs/media/lightbox.png)
-![Casi duplicados con la copia sugerida](docs/media/duplicates.png)
+![Una foto con sus ajustes de revelado](docs/media/lightbox.png)
+![Un retoque propuesto, ajuste por ajuste](docs/media/proposal.png)
+![Tablero de tomas](docs/media/board.png)
 ![Línea temporal por año y mes](docs/media/timeline.png)
 ![Lugares agrupados por país y ciudad](docs/media/places.png)
 ![Ajustes](docs/media/settings.png)

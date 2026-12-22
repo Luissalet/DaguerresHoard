@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Play, Video as VideoIcon } from "lucide-react";
 import { api, errorText, formatBytes } from "../api";
 import FrameStrip from "../components/FrameStrip";
 import Lightbox from "../components/Lightbox";
 import VideoClipExport from "../components/VideoClipExport";
 import { useCopilotOpen, useCopilotRefresh } from "../copilot-hooks";
+import { useThing } from "../family";
 import type { Dict } from "../i18n";
+import Icon from "../icons";
 import { frameAsPhoto, type LibraryStatus, type VideoDetail, type VideoSummary } from "../types";
 
 interface Props {
   t: Dict;
   platformIsWindows: boolean;
   status: LibraryStatus | null;
+  /** A video to open at once (the page was reached through ?video=<id>). */
+  initialVideoId?: string | null;
 }
 
-export default function VideosPage({ t, platformIsWindows, status }: Props) {
+export default function VideosPage({ t, platformIsWindows, status, initialVideoId }: Props) {
   const [videos, setVideos] = useState<VideoSummary[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -59,7 +62,10 @@ export default function VideosPage({ t, platformIsWindows, status }: Props) {
     }
   });
 
-  async function openVideo(v: VideoSummary) {
+  useThing(open ? `hoard://daguerre/video/${open.id}` : null);
+  useEffect(() => { if (initialVideoId) void openVideo({ id: initialVideoId }); }, [initialVideoId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function openVideo(v: Pick<VideoSummary, "id">) {
     const ticket = ++opening.current;
     try {
       const detail = await api.getVideo(v.id);
@@ -86,22 +92,12 @@ export default function VideosPage({ t, platformIsWindows, status }: Props) {
   if (open) {
     const photos = open.frames.map((f) => frameAsPhoto(open, f));
     return (
-      <div>
-        <button className="btn" onClick={() => { opening.current++; setOpen(null); }}>
-          <ArrowLeft size={14} /> {t.nav_videos}
-        </button>
-        <h2 title={open.path}>{open.name}</h2>
-        <p className="muted small">
-          {[
-            open.duration_label,
-            open.width && open.height ? `${open.width} × ${open.height}` : null,
-            open.taken_at ? open.taken_at.slice(0, 10) : null,
-            formatBytes(open.size),
-            t.video_frames_n(open.frame_count),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+      <div className="un-video">
+        <div className="cabeza">
+          <button className="h-btn h-btn-0 h-btn-i" type="button" aria-label={t.nav_videos} title={t.nav_videos} onClick={() => { opening.current++; setOpen(null); }}><Icon name="back" /></button>
+          <h2 title={open.path}>{open.name}</h2>
+          <span className="nota">{[open.duration_label, open.width && open.height ? `${open.width} × ${open.height}` : null, open.taken_at ? open.taken_at.slice(0, 10) : null, formatBytes(open.size)].filter(Boolean).join(", ")}</span>
+        </div>
         {playing ? (
           <>
             <video
@@ -120,21 +116,19 @@ export default function VideosPage({ t, platformIsWindows, status }: Props) {
               onLoadedMetadata={() => setPlayerReady(true)}
               onError={() => setPlayerFailed(true)}
             />
-            {playerFailed && <p className="error-text small">{t.video_player_failed}</p>}
-            <button className="btn" onClick={() => setPlaying(false)}>
+            {playerFailed && <p className="error-text">{t.video_player_failed}</p>}
+            <button className="h-btn" onClick={() => setPlaying(false)}>
               {t.video_hide_player}
             </button>
           </>
         ) : (
-          <button className="btn" onClick={() => setPlaying(true)}>
-            <Play size={14} /> {t.video_play_from(open.frames[0]?.timestamp ?? "00:00")}
+          <button className="h-btn" onClick={() => setPlaying(true)}>
+            <Icon name="play" /> {t.video_play_from(open.frames[0]?.timestamp ?? "00:00")}
           </button>
         )}
         <VideoClipExport key={open.id} video={open} t={t} positionReady={playing && playerReady && !playerFailed}
           getPosition={() => playerRef.current && playerRef.current.readyState >= 1 ? playerRef.current.currentTime : null} />
-        <div className="side-label" style={{ marginTop: 14 }}>
-          {t.video_key_frames}
-        </div>
+        <h4>{t.video_frames_n(open.frame_count)}</h4>
         {open.frames.length === 0 ? (
           <p className="muted">{open.error ?? t.video_no_frames}</p>
         ) : (
@@ -163,36 +157,19 @@ export default function VideosPage({ t, platformIsWindows, status }: Props) {
     );
   }
 
-  if (loaded && videos.length === 0) {
-    return (
-      <div className="empty-state">
-        <VideoIcon size={40} />
-        <h3>{error ? t.error_generic : t.videos_empty_title}</h3>
-        <p>{error ?? note ?? t.videos_empty_body}</p>
-      </div>
-    );
-  }
+  if (loaded && videos.length === 0) return <div className="h-vacio"><b>{error ? t.error_generic : t.videos_empty_title}</b><span>{error ?? note ?? t.videos_empty_body}</span></div>;
 
-  return (
-    <div>
-      {note && <p className="muted small">{note}</p>}
-      {error && <p className="error-text">{error}</p>}
-      <div className="grid">
-        {videos.map((v) => (
-          <button key={v.id} className="video-card" onClick={() => openVideo(v)} title={v.path}>
-            <div className="video-cover">
-              {v.thumbnail_url && <img src={v.thumbnail_url} alt="" loading="lazy" decoding="async" />}
-              {v.duration_label && <span className="video-badge">{v.duration_label}</span>}
-            </div>
-            <div className="video-info">
-              <div className="name">{v.name}</div>
-              <div className="muted small">
-                {[v.taken_at ? v.taken_at.slice(0, 10) : null, t.video_frames_n(v.frame_count)].filter(Boolean).join(" · ")}
-              </div>
-            </div>
-          </button>
-        ))}
-      </div>
+  return <div>
+    {note && <p className="nota aparte">{note}</p>}
+    {error && <p className="error-text aparte" role="alert">{error}</p>}
+    <div className="h-cosas" data-look="content">
+      {videos.map((v) => <div key={v.id} className="h-cosa video" data-hoard-thing={`hoard://daguerre/video/${v.id}`} data-hoard-type="video" data-hoard-title={v.name}>
+        <button className="video-card" type="button" onClick={() => openVideo(v)} title={v.path} aria-label={v.name}>
+          {v.thumbnail_url && <img src={v.thumbnail_url} alt="" loading="lazy" decoding="async" />}
+          {v.duration_label && <span className="foto-dato">{v.duration_label}</span>}
+        </button>
+        <b>{v.name}</b><small>{[v.taken_at ? v.taken_at.slice(0, 10) : null, t.video_frames_n(v.frame_count)].filter(Boolean).join(", ")}</small>
+      </div>)}
     </div>
-  );
+  </div>;
 }

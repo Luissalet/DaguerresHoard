@@ -55,7 +55,7 @@ def apply_photo(lib: Any, ref: fam_proposals.Ref, value: Any) -> None:
 def label_photo(doc: Any, path: str) -> str:
     parts = fam_proposals.split_path(path)
     if parts and parts[0] == "recipe":
-        return "Retoque · " + SETTINGS.get(parts[1], parts[1]) if len(parts) > 1 else "Retoque"
+        return "Revelado, " + SETTINGS.get(parts[1], parts[1]) if len(parts) > 1 else "Revelado"
     return {"caption": "Descripción", "rating": "Valoración", "label": "Etiqueta", "keywords": "Palabras clave"}.get(parts[0] if parts else "", path)
 
 
@@ -210,6 +210,19 @@ def translate(lib: Any, name: str, a: dict, proposals: fam_proposals.Proposals |
             elif key in now:
                 changes.append({"path": f"recipe/{key}", "op": "delete"})
         return {"uri": photo(a["photo_id"]), "changes": changes}
+    if name == "photos_develop_batch":
+        from .develop import COLOUR, LIGHT
+        source = load_photo(lib, a["from_photo"])["recipe"] if a.get("from_photo") else None
+        wanted = {k: source.get(k) for k in (*LIGHT, *COLOUR)} if source is not None else {k: v for k, v in lib._clean_recipe(a.get("recipe") or {}).items() if k not in ("crop", "orientation")}
+        changes = []
+        for ident in dict.fromkeys(a.get("photo_ids") or []):
+            now = load_photo(lib, ident)["recipe"]
+            for key, value in wanted.items():
+                if value is not None and now.get(key) != value:
+                    changes.append({"uri": photo(ident), "path": f"recipe/{key}", "after": value, "split": False})
+                elif value is None and key in now:
+                    changes.append({"uri": photo(ident), "path": f"recipe/{key}", "op": "delete"})
+        return {"uri": changes[0]["uri"], "changes": changes} if changes else None
     if name == "visual_photo_set_caption":
         return {"uri": photo(a["photo_id"]), "changes": [{"path": "caption", "after": a["caption"].strip(), "split": False}]}
     if name in ("visual_photo_rate", "visual_photo_add_keywords"):

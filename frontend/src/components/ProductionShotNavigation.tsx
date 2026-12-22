@@ -26,7 +26,7 @@ export default function ProductionShotNavigation({ board, selected, onSelect, t 
   return <div className="production-shot-navigation">
     {board.shots.length > 1 && <label>
       <span>{es ? "Buscar toma" : "Find a shot"}</span>
-      <input className="input" type="search" value={query} onChange={event => setQuery(event.target.value)}
+      <input className="h-campo" type="search" value={query} onChange={event => setQuery(event.target.value)}
         onKeyDown={event => {
           if (event.key === "Enter" && words.length && matches.length === 1) {
             event.preventDefault();
@@ -36,17 +36,17 @@ export default function ProductionShotNavigation({ board, selected, onSelect, t 
     </label>}
     <label>
       <span>{es ? "Ir a una toma" : "Go to a shot"}</span>
-      <select className="input" value={selectedIsVisible ? selected ?? "" : ""} disabled={!matches.length}
+      <select className="h-sel" value={selectedIsVisible ? selected ?? "" : ""} disabled={!matches.length}
         onChange={event => onSelect(event.target.value)}>
         <option value="" disabled>{es ? "Elegir toma" : "Choose a shot"}</option>
         {matches.map(({ shot, index }) => <option value={shot.key} key={shot.key}>
-          {index + 1}. {shot.caption || shot.name} · {formatProductionTime(shot.start_ms, t)}
+          {index + 1}. {shot.caption || shot.name}, {formatProductionTime(shot.start_ms, t)}
         </option>)}
       </select>
     </label>
     {!matches.length && <p className="muted production-shot-navigation__empty" role="status">
       {es ? "No hay tomas que coincidan." : "No shots match your search."}
     </p>}
-    <p className="muted">{es ? "Duración total" : "Total duration"} · {formatProductionTime(board.total_duration_ms, t)}</p>
+    <p className="muted">{es ? "Duración total" : "Total duration"}, {formatProductionTime(board.total_duration_ms, t)}</p>
   </div>;
 }

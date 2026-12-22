@@ -1,5 +1,4 @@
 import { createElement, useState } from "react";
-import { Archive } from "lucide-react";
 import { api } from "../api";
 import { dict, type Dict } from "../i18n";
 import { FAMILY, loadScript } from "./family-links";
@@ -26,17 +25,17 @@ export default function PhotoArchive({ id, t }: { id: string; t: Dict }) {
   }
 
   return <section className="side-section">
-    <button className="btn btn-block" type="button" onClick={archive} disabled={pending}>
-      <Archive size={14} /> {pending ? (es ? "Archivando original…" : "Filing original…")
+    <button className="h-btn" type="button" onClick={archive} disabled={pending}>
+      {pending ? (es ? "Archivando original…" : "Filing original…")
         : (es ? "Archivar original en Kafka" : "File original in Kafka")}
     </button>
     {filed && <>
-      <p className="muted small" role="status">{filed.created
+      <p className="nota" role="status">{filed.created
         ? (es ? "Original archivado." : "Original filed.")
         : (es ? "El original ya estaba archivado." : "The original was already filed.")}</p>
       {createElement("hoard-links", { endpoint: `${FAMILY}/open`, lang: es ? "es" : "en" },
         <a href={filed.uri}>{es ? "Abrir documento en Kafka" : "Open document in Kafka"}</a>)}
     </>}
-    {error && <p className="error-text small" role="alert">{es ? "Kafka no ha podido archivar el original." : "Kafka could not file the original."}</p>}
+    {error && <p className="error-text" role="alert">{es ? "Kafka no ha podido archivar el original." : "Kafka could not file the original."}</p>}
   </section>;
 }

@@ -118,7 +118,7 @@ if ("$editable".Trim() -ne "True") {
 }
 
 # 3) frontend ------------------------------------------------------------
-if (-not (Test-Path (Join-Path $RepoRoot "frontend\dist\index.html")) -or -not (Test-Path (Join-Path $RepoRoot "daguerre_hoard\studio_ui\fonts\cinzel-latin-400-normal.woff2"))) {
+if (-not (Test-Path (Join-Path $RepoRoot "frontend\dist\index.html"))) {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
         Fail "the interface is not built and npm was not found. Install Node.js 22 and retry."
     }

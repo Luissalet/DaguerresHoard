@@ -31,7 +31,7 @@ export default function ProductionShotDeliveries({ boardId, shotKey, savedRevisi
   return <details className="production-shot-deliveries" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{es ? "Entregas de esta toma" : "Deliveries for this shot"}</summary>
     {!deliveries && !error && <p role="status">{t.loading}</p>}
-    {error && <p className="error-text" role="alert">{error} <button type="button" className="btn"
+    {error && <p className="error-text" role="alert">{error} <button type="button" className="h-btn"
       onClick={() => setAttempt(value => value + 1)}>{t.albums_search_retry}</button></p>}
     {!error && deliveries?.length === 0 && <p role="status">
       {es ? "Esta toma aún no tiene un enlace de destino." : "This shot has no destination link yet."}
@@ -40,9 +40,9 @@ export default function ProductionShotDeliveries({ boardId, shotKey, savedRevisi
       {deliveries.map(delivery => <li key={delivery.request_id}>
         {createElement("hoard-links", { endpoint: FAMILY + "/open", lang: es ? "es" : "en" },
           <a href={familyReferenceAddress(delivery.destination)}>
-            {PRODUCTION_APP_NAMES[delivery.target]} · {delivery.label || (es ? "Abrir toma" : "Open shot")}
+            {PRODUCTION_APP_NAMES[delivery.target]}, {delivery.label || (es ? "Abrir toma" : "Open shot")}
           </a>)}
-        {delivery.photo_replaced && <span className="muted">{es ? " · Foto anterior" : " · Previous photo"}</span>}
+        {delivery.photo_replaced && <span className="muted">{es ? ", Foto anterior" : ", Previous photo"}</span>}
       </li>)}
     </ul>}
   </details>;

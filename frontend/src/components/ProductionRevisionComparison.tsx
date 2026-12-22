@@ -17,7 +17,7 @@ function ShotVersion({ boardId, shot, label, lang, returnQuery }: {
   return <figure>
     <img src={shot.preview_url} alt="" loading="lazy" />
     <figcaption>
-      <a href={productionBoardPath(boardId, shot.ref.revision, shot.key, returnQuery)}>{label} · {shot.position}. {shot.name}</a>
+      <a href={productionBoardPath(boardId, shot.ref.revision, shot.key, returnQuery)}>{label}, {shot.position}. {shot.name}</a>
       {shot.caption && <p>{shot.caption}</p>}
       <span className="muted">{new Intl.NumberFormat(lang).format(shot.duration_ms / 1000)} s</span>
     </figcaption>
@@ -70,19 +70,19 @@ export default function ProductionRevisionComparison({ board, t, returnQuery }: 
       {es ? "Toma restaurada en el tablero actual." : "Shot restored to the current board."}
     </p>}
     {error && <p className="error-text" role="alert">{error}{" "}
-      <button className="btn" type="button" onClick={() => void load()}>{t.albums_search_retry}</button>
+      <button className="h-btn" type="button" onClick={() => void load()}>{t.albums_search_retry}</button>
     </p>}
     {!loading && !error && comparison?.changes.length === 0 &&
       <p className="muted" role="status">{es ? "Las tomas coinciden con el tablero actual." : "The shots match the current board."}</p>}
     {!loading && !error && !!comparison?.changes.length && <ul>
       {comparison.changes.map(change => <li key={change.key}>
-        <strong>{change.kinds.map(kind => labels[lang][kind]).join(" · ")}</strong>
+        <strong>{change.kinds.map(kind => labels[lang][kind]).join(", ")}</strong>
         <div className="production-comparison__versions">
           {change.before && <ShotVersion boardId={board.id} shot={change.before} label={es ? "Antes" : "Before"} lang={lang} returnQuery={returnQuery} />}
           {change.after && <ShotVersion boardId={board.id} shot={change.after} label={es ? "Ahora" : "After"} lang={lang} returnQuery={returnQuery} />}
         </div>
         {change.before && change.kinds.some(kind => kind !== "moved") &&
-          <button className="btn production-comparison__restore" type="button" disabled={restoring !== null}
+          <button className="h-btn h-btn-0 h-btn-s production-comparison__restore" type="button" disabled={restoring !== null}
             onClick={() => void restore(change.key)}>
             {restoring === change.key ? t.loading : (es ? "Restaurar toma anterior" : "Restore previous shot")}
           </button>}

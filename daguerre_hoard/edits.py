@@ -30,8 +30,8 @@ log = logging.getLogger(__name__)
 SETTING_KEY = "xmp_sidecars"
 EDIT_FIELDS = ("recipe", "rating", "label", "keywords")
 RECIPE_NOTE = (
-    "A recipe is stored here and, with 'Write .xmp sidecars' on, in the photo's .xmp for RAW developers. "
-    "Daguerre itself renders only the exposure (craft_develop_photo); the photo file is never changed."
+    "Daguerre develops the photo with this recipe wherever it is shown, exported or handed to another app, and with "
+    "'Write .xmp sidecars' on it also goes to the photo's .xmp for RAW developers. The photo file is never changed."
 )
 BATCH = 400
 

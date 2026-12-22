@@ -38,6 +38,7 @@ from .formats import HEIF_AVAILABLE
 from .geocode import GEOCODER_VERSION, ReverseGeocoder, download_geonames
 from .hashing import content_hash
 from .hoard_link import BackendError, Unavailable
+from .developing import DevelopMixin, forget as forget_developed
 from .imports import ImportsMixin
 from .jobs import JobHandle, JobManager
 from .production import ProductionMixin
@@ -199,7 +200,7 @@ class _Prepared:
     error: str | None = None
 
 
-class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, ProductionSendMixin, ImportsMixin):
+class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, ProductionSendMixin, ImportsMixin, DevelopMixin):
     def __init__(self, settings: Settings, conn: sqlite3.Connection | None = None, embedder: Embedder | None = None,
                  *, automatic: bool = True):
         settings.ensure_dirs()
@@ -307,6 +308,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
         for pid in ids:
             try:
                 thumb_path(self.settings.thumbs_dir, pid).unlink(missing_ok=True)
+                forget_developed(self.settings.thumbs_dir, pid)
             except OSError:
                 pass
 
@@ -617,7 +619,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
             "size": row["size"],
             "width": row["width"],
             "height": row["height"],
-            "thumbnail_url": f"/api/photos/{row['id']}/thumbnail",
+            "thumbnail_url": self.thumbnail_url(row["id"]),
         }
         if score is not None:
             d["score"] = round(float(score), 4)
@@ -1194,31 +1196,22 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
                                   f"?ev={ev}&sha256={report['source_sha256']}")
         return report
 
-    def render_preview(self, photo_id: str, size: int = 1600, max_bytes: int | None = None) -> bytes:
-        """A JPEG of the original, orientation-corrected, long side <= size.
-        Reads the original; never writes it."""
-        from PIL import Image, ImageOps
+    def render_preview(self, photo_id: str, size: int = 1600, max_bytes: int | None = None, *,
+                       original: bool = False, orientation: int | None = None) -> bytes:
+        """A JPEG of the photo as it is developed, long side <= size. ``original`` leaves out its recipe and only turns it
+        upright (or as ``orientation`` says). Reads the original; never writes it."""
+        from . import develop
 
         row = self._resolve_photo(photo_id, None)
         src = Path(row["path"])
         if not src.exists():
             raise NotFoundError(f"the original file is not reachable right now: {src}")
         size = max(64, min(int(size), 4096))
-        with Image.open(src) as img:
-            try:
-                img.draft("RGB", (size, size))
-            except Exception:  # noqa: BLE001
-                pass
-            img = ImageOps.exif_transpose(img)
-            img = img.convert("RGB")
-            img.thumbnail((size, size), Image.LANCZOS)
-            if max_bytes:
-                return encode_jpeg_under(img, max_bytes)
-            import io
-
-            buf = io.BytesIO()
-            img.save(buf, format="JPEG", quality=88)
-            return buf.getvalue()
+        if original or row["video_id"]:
+            img = develop.opened(src, size, orientation if orientation in range(1, 9) else None)
+        else:
+            img = develop.picture(src, self.recipe_of(row["id"]), size)
+        return encode_jpeg_under(img, max_bytes) if max_bytes else develop.jpeg(img)
 
     def read_photo_text(self, photo_id: str, language: str = "es") -> dict:
         from tempfile import TemporaryDirectory
@@ -1660,7 +1653,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
         result: dict[str, Any] = {
             "on_this_day": [
                 {"id": r["id"], "taken_at": r["taken_at"], "place": r["city"],
-                 "thumbnail_url": f"/api/photos/{r['id']}/thumbnail"}
+                 "thumbnail_url": self.thumbnail_url(r["id"])}
                 for r in otd_rows[:10]
             ],
             "on_this_day_count": len(otd_rows),
@@ -1698,7 +1691,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
         by_country: dict[str, list[dict]] = {}
         for r in rows:
             by_country.setdefault(r["country"] or "?", []).append(
-                {"city": r["place"], "count": r["c"], "sample_thumbnail_url": f"/api/photos/{r['sample_id']}/thumbnail"}
+                {"city": r["place"], "count": r["c"], "sample_thumbnail_url": self.thumbnail_url(r["sample_id"])}
             )
         # A11 (live report): beyond geocode.NEARBY_KM a photo gets a country
         # but no city (see _format_place) -- surfaced here so the UI can
@@ -1955,7 +1948,7 @@ class Library(VideoMixin, EditsMixin, ProductionMixin, StillDeliveryMixin, Produ
             {
                 "id": r["id"], "name": r["name"], "created_at": r["created_at"], "created_by": r["created_by"],
                 "photo_count": r["photo_count"],
-                "cover_thumbnail_url": f"/api/photos/{r['cover_id']}/thumbnail" if r["cover_id"] else None,
+                "cover_thumbnail_url": self.thumbnail_url(r["cover_id"]) if r["cover_id"] else None,
             }
             for r in rows
             if not match or match in _fold_album_name(r["name"])

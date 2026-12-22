@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en" data-hoard-app="daguerre">
+<html lang="es" data-hoard-app="daguerre" data-hoard-copilot-position="left" data-studio-shell>
   <head>
     <meta charset="UTF-8" />
-    <meta name="theme-color" content="#141c1c" />
+    <meta name="theme-color" content="#2a2a29" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Daguerre's Hoard</title>
+    <title>Daguerre</title>
+    <script>try { if (localStorage.getItem("daguerre-theme") === "light") document.documentElement.dataset.theme = "light"; } catch { /* private window */ }</script>
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
   </head>
-  <body>
+  <body class="h">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

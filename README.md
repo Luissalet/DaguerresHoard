@@ -14,7 +14,7 @@ Daguerre's Hoard indexes local photo and video folders and searches them by cont
 
 Indexing uses CLIP image embeddings through ONNX Runtime (no PyTorch, no cloud call), reads EXIF and GPS, reverse-geocodes offline and finds exact and near duplicates. Daguerre never modifies, moves or deletes an original. The only file it may write next to a photo is an optional `.xmp` sidecar with your ratings and retouch recipe, off by default.
 
-The same app also hosts a visual studio (Photos, Layers, Develop and a vector editor) whose modules start off and are activated explicitly.
+The same app also hosts a visual studio (Photos, Layers, Develop and an illustration editor). Each module turns on when you open it and can be turned off from Projects.
 
 ## What it does
 
@@ -24,7 +24,15 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Background, incremental scans skip unchanged image files and report unreadable ones. A move or rename with identical bytes can retain the photo's ID, embedding, caption and albums. JPEG, PNG, WebP, GIF, BMP and TIFF are supported, plus HEIC/HEIF when its decoder is available.
 - Videos (MP4, MOV, MKV, AVI, WebM and others) use FFmpeg for key-frame indexing. Scene changes take priority, with a fallback every 30 s and a limit of 48 frames per video by default. Frames can appear in searches and open in the photo viewer. The Videos view can play the source at a selected timestamp. Set `DAGUERRE_FFMPEG` and optionally `DAGUERRE_FFPROBE` for executables outside `PATH`. Read or change the frame limit, interval and indexing with `GET` or `POST /photos/api/video-settings`.
 - EXIF date with offset when available, camera, lens, exposure, ISO, focal length, orientation and GPS. File time is used as a flagged fallback.
-- Thumbnail grid with infinite scroll and an indexed-folder filter, lightbox with zoom and pan on a large preview, EXIF panel, similar-photo strip, light and dark themes, English and Spanish.
+- Grid by day with every photo in its own proportions, at the size you choose. **Shift** picks a run and **Ctrl** adds single photos; the bar below takes them to an album or a board, rates, tags or exports them, or pastes develop settings on them. Drop files on the window or use **Add photos** to copy them into the library.
+- Viewer with zoom, film strip and the tabs Develop, Details, Related and Do. The arrows change photo, **Y** compares before and after and **Esc** closes. **Space** shows what is under the pointer in large and **Ctrl K** finds and does. Light and dark themes, English and Spanish, usable from a phone.
+
+**Develop**
+- An open photo fills the screen with its settings beside it: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation, clarity and dehaze, with a histogram that warns of burnt areas. What you move shows at once and is saved by itself.
+- **Automatic** measures the photo and applies a moderate correction. **Crop** frames freely or at a fixed proportion, straightens and rotates. The **Before and after** line is dragged over the photo.
+- The developed photo is what every place shows: grid, albums, boards, PDFs, downloads and what other apps receive. The original file is never touched and **Back to the original** removes the settings.
+- **Copy develop settings** and **Paste develop settings** take the light and colour of one photo to others. Each keeps its own crop.
+- When an agent proposes a retouch, it is seen on the photo. Compare **Now** with **Proposed** and keep or discard each setting, the crop, the stars and the keywords one by one, or all at once. In albums and boards, proposals appear on each photo or shot.
 
 **Search**
 - **Exact text** finds photos by filename, caption or keyword. It works with filters and saved searches.
@@ -50,7 +58,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Stills received from Prospero open in a review album with their original sequence, source address and timestamp.
 - **Import PDF from Kafka** creates an album with rendered pages or appends them to an open album. The album links to each source document. A page fragment imports that page alone. Daguerre and Kafka need shared storage for the handoff. Daguerre reads the rendered images from the document workshop.
 - Search the album grid by part of a name and add a photo selection to an album in one step. **Reorder photos** sets the sequence in the album grid and viewer. **Rename album** keeps its existing address. **Duplicate album** opens a separately named copy with the same photo references, order and cover.
-- Per photo: 0–5 stars or rejected, label, keywords and a non-destructive retouch recipe. In the viewer you can mark a photo as rejected and clear the rejection (back to zero stars), or save and clear recipe exposure, temperature and tint. The [sidecar section](#ratings-retouch-recipes-and-xmp-sidecars) lists all supported fields and how they are stored and read.
+- Per photo: 0–5 stars or rejected, label, keywords and a non-destructive retouch recipe. In the Details tab you can mark a photo as rejected and clear the rejection (back to zero stars). The [sidecar section](#ratings-retouch-recipes-and-xmp-sidecars) lists all supported fields and how they are stored and read.
 - Generate captions on request for one photo or as a background batch using Faustus's global model with vision. Saved captions are indexed for full-text search.
 - Match global exposure and colour to a reference photo and export PNG copies with a manifest. From an indexed video, export an interval as a separate MP4 with a JSON receipt (FFmpeg required).
 
@@ -59,7 +67,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - In a production board, open **Compare frames** on a shot. Mark the subject by dragging or entering percentages. Compare centered and adjusted crops at 16:9, 1:1, 4:5 and 9:16. Save the selected frame in a revision and download the PNG separately or in the board ZIP alongside the original. Deliveries still use the original.
 - **Prepare for production** retains an ordered selection, captions, shot durations and originals. Add photos from the library or an album to an existing board. **Bring shots from another board** appends selected shots from its current or saved revision with independent shot keys. The board list includes cover previews, shot counts, total durations and title search. The list retains the search when you return from a board. Reorder, duplicate, remove, edit or replace shots on a production board and retrieve earlier revisions. In **Order shots**, select several shots to move them together to the start or end. Compare a saved revision with the current board and restore individual shots with their original assets and captions. Restore a whole revision to continue working from that version. Publish the open revision to central memory with its title, captions and the exact links to its confirmed deliveries. **Related** opens confirmed deliveries for this revision and searches for items from other apps using the captions and board title. Duplicate the open board or saved revision to work on a separate copy. **Create board from selected shots** keeps only the chosen shots in their original order. **Preview storyboard** plays the shots with their captions and durations. Jump from the preview to the displayed shot to edit or view it. The board shows its total duration and each shot’s position in time. **Edit shot captions** saves the changed captions together in one revision. **Set shot durations** previews the new total and saves a shared duration for the selected shots in one revision. Filter the shot selector by caption or filename to jump to the matching shot. The board address keeps the selected shot so reloads return to it. Download an individual shot’s retained original, or the open revision as a ZIP with an ordered manifest. Sending the revision to Atlas saves this ZIP in the chosen project and links the file in the receipt. **Send to family** shares a whole board or selected shots through Atlas and links to confirmed results from Prospero, Vitruvius or Seurat. A Prospero delivery can use a shot as its style reference. Its receipt opens the exact source revision and shot. Open and share a retained revision or an exact shot from the board. The revision history shows each revision’s total duration and delivery status, opens its last confirmed result and can show only revisions with a confirmed delivery. Received albums link back to the source production and project. The board keeps still timestamps and suggests that project when its received stills come from one project. The photo detail opens current and historical production uses, with links to confirmed deliveries. **Deliveries for this shot** opens exact destinations straight from the board and marks deliveries that used the previous photo. The delivery history shows every sent shot, including removed or replaced photos, and opens an exact destination shot when the receipt includes its address. It refreshes pending receipts and can retry the original delivery with its saved revision and settings. Send the entire current revision to the same destination from an earlier receipt.
 - The studio at `/` links to Photos, including Layers and Develop, at `/photos/` and the vector editor at `/vector/`. Transfer a photo into an editable vector document, retain revisions and export a PNG back into the library. Projects retain complete diagram figures (`.vfigure`) for inspection and download, and can create raster copies in Vector or Layers. A supported raster subset of a Compositor package can be imported as an editable layered document.
-- Photos and Vector start off. Activate either explicitly, then open it. Catalogues and project history are available while both are off. See the [studio manual](docs/STUDIO930.md), [layered-image engines](docs/CRAFT-ENGINES.md) and [native connections](docs/NATIVE-CONNECTIONS.md).
+- Photos and Illustration turn on when you open them. You can turn them off in Projects, and they stay off until you turn them on. Catalogues and project history are available while both are off. See the [studio manual](docs/STUDIO930.md), [layered-image engines](docs/CRAFT-ENGINES.md) and [native connections](docs/NATIVE-CONNECTIONS.md).
 
 **Assistant activity**
 - Photo and video agent calls that reach the library are logged under “Assistant activity”, with the tool, an argument summary, duration, and success or error. Interface actions use separate routes.
@@ -90,7 +98,7 @@ python3 -m venv .venv
 .venv/bin/python -m daguerre_hoard --demo --no-browser
 ```
 
-Open <http://127.0.0.1:8814>. For the demo, activate Photos and choose **Prepare synthetic demo** from the studio home. Add your own folders and optional exclusion patterns under Photos → Settings in the regular profile.
+Open <http://127.0.0.1:8814>. For the demo, choose **Prepare the demo** in the menu of Projects. Add your own folders and optional exclusion patterns under Photos → Settings in the regular profile.
 
 The app accepts `--port`, `--data-dir`, `--demo` and `--no-browser`. The profile holds the database, thumbnails, vectors, model cache and app logs. Its location is chosen in this order: `--data-dir`, `DAGUERRE_DATA_DIR`, then `data/` or `data-demo/` in a source checkout. The [Windows package](docs/STUDIO930.md#installed-windows-package) uses a separate profile by default.
 
@@ -124,7 +132,7 @@ The source launcher installs the package in editable mode (`python -m pip instal
 | Duplicates | `photos_duplicates` |
 | Videos | `videos_list`, `videos_describe`, `videos_export_clip` |
 | Library and albums | `photos_add_folder` (adds only), `photos_album` (adds only), `photos_export` |
-| Edits and sidecars | `photos_edits`, `photos_set_edits`, `photos_sidecar`, `photos_match_reference` |
+| Develop, edits and sidecars | `photo_develop` (shows the photo with some settings, without saving them), `photos_develop_batch`, `photos_edits`, `photos_set_edits`, `photos_sidecar`, `photos_match_reference` |
 | Layers and Develop | `image_engines`, `image_tools`, `image_call`, `image_develop_photo`, `image_create_layered_document`, `image_create_layered_photo`, `image_import_compositor`, `image_open_editor`. The reference also lists the equivalent `craft_*` names |
 | Studio and vector | `visual_modules`, `visual_module_set`, `visual_projects`, `visual_project_create`, `visual_project_photo`, `visual_project_export`, `visual_project_figure`, `visual_demo_prepare` and the [vector tools](daguerre_hoard/studio_native/durer/mcp-catalog.json) |
 
@@ -170,7 +178,7 @@ Daguerre stores edits in its database and keeps the photo file intact. Use the v
 - Daguerre merges its fields into valid existing sidecars and writes the result atomically. It backs up sidecars created or changed by another program in `xmp-backups/` under the profile. Invalid XMP is left intact.
 - **Reading is always on.** Scans read new or changed sidecars and check embedded XMP for new or changed photos without a sidecar. Unapplied imported settings, for example tone curves, HSL and masks, are listed and retained in the source.
 - XML from files is untrusted: DOCTYPE and entity declarations are rejected and size, depth and node count are capped.
-- The saved recipe stores metadata for compatible developers. The separate Develop export can render exposure to a derived image. The library indexes the image and video formats above.
+- Daguerre develops the whole recipe and also keeps it as metadata for other developers. The maths are its own: another program may give a similar result, not an identical one. The library indexes the image and video formats above.
 
 ## Architecture
 
@@ -227,8 +235,9 @@ On Windows use `.venv/Scripts/python.exe` for the Python commands.
 <summary>Screens</summary>
 
 ![Search for "sunset over the sea"](docs/media/search.png)
-![Lightbox with EXIF panel and similar photos](docs/media/lightbox.png)
-![Near duplicates with the suggested keeper](docs/media/duplicates.png)
+![A photo with its develop settings](docs/media/lightbox.png)
+![A proposed retouch, setting by setting](docs/media/proposal.png)
+![A board of shots](docs/media/board.png)
 ![Timeline by year and month](docs/media/timeline.png)
 ![Places grouped by country and city](docs/media/places.png)
 ![Settings](docs/media/settings.png)

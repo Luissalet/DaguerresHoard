@@ -1,8 +1,7 @@
+import Icon from "../icons";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { errorText } from "../api";
 import { dict, type Dict } from "../i18n";
-import "./album-order.css";
 
 interface OrderItem {
   key: string;
@@ -63,10 +62,10 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
   return <section aria-label={label}>
     {ordered.length === 0 && <p className="muted" role="status">{t.photos_count(0)}</p>}
     {batchMove && ordered.length > 1 && <div className="toolbar album-order__batch">
-      <button className="btn" type="button" disabled={pending || !canMoveGroup} onClick={() => moveGroup(true)}>
+      <button className="h-btn" type="button" disabled={pending || !canMoveGroup} onClick={() => moveGroup(true)}>
         {es ? "Mover al principio" : "Move to start"}
       </button>
-      <button className="btn" type="button" disabled={pending || !canMoveGroup} onClick={() => moveGroup(false)}>
+      <button className="h-btn" type="button" disabled={pending || !canMoveGroup} onClick={() => moveGroup(false)}>
         {es ? "Mover al final" : "Move to end"}
       </button>
     </div>}
@@ -74,26 +73,26 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
       {ordered.map(({ key, name, preview }, index) => <li key={key}>
           <img src={preview} alt="" loading="lazy" />
           {batchMove && ordered.length > 1 ? <label className="album-order__name album-order__pick">
-            <input type="checkbox" checked={selected.has(key)} disabled={pending} onChange={event => {
+            <input type="checkbox" className="h-cas" checked={selected.has(key)} disabled={pending} onChange={event => {
               const checked = event.target.checked;
               setPicked(current => checked ? [...current, key] : current.filter(item => item !== key));
             }} />
             <span>{index + 1}. {name}</span>
           </label> : <span className="album-order__name">{index + 1}. {name}</span>}
-          <button className="btn" type="button" aria-label={t.album_order_up + ": " + name}
-            disabled={pending || index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
-          <button className="btn" type="button" aria-label={t.album_order_down + ": " + name}
-            disabled={pending || index === ordered.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} /></button>
-          {removeLabel && <button className="btn" type="button" aria-label={removeLabel + ": " + name} title={removeLabel}
-            disabled={pending} onClick={() => setOrdered(current => current.filter(item => item.key !== key))}><X size={16} /></button>}
+          <button className="h-btn" type="button" aria-label={t.album_order_up + ": " + name}
+            disabled={pending || index === 0} onClick={() => move(index, -1)}><Icon name="up" /></button>
+          <button className="h-btn" type="button" aria-label={t.album_order_down + ": " + name}
+            disabled={pending || index === ordered.length - 1} onClick={() => move(index, 1)}><Icon name="below" /></button>
+          {removeLabel && <button className="h-btn" type="button" aria-label={removeLabel + ": " + name} title={removeLabel}
+            disabled={pending} onClick={() => setOrdered(current => current.filter(item => item.key !== key))}><Icon name="x" /></button>}
         </li>)}
     </ol>
     <div className="toolbar">
-      <button className="btn btn-primary" type="button" onClick={save} disabled={pending || !changed}>
+      <button className="h-btn h-btn-1" type="button" onClick={save} disabled={pending || !changed}>
         {pending ? t.loading : removeLabel ? t.save : t.album_order_save}
       </button>
-      <button className="btn" type="button" disabled={pending} onClick={onCancel}>{t.cancel}</button>
+      <button className="h-btn" type="button" disabled={pending} onClick={onCancel}>{t.cancel}</button>
     </div>
-    {error && <p className="error-text small" role="alert">{error}</p>}
+    {error && <p className="error-text" role="alert">{error}</p>}
   </section>;
 }

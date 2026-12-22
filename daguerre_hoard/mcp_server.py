@@ -30,7 +30,7 @@ import httpx
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp.utilities.types import Image
-from mcp.types import TextContent, ToolAnnotations
+from mcp.types import ImageContent, TextContent, ToolAnnotations
 
 APP_NAME = "Daguerre's Hoard"
 DEFAULT_URL = "http://127.0.0.1:8814"
@@ -894,7 +894,8 @@ def photos_set_edits(
     next to the photo in the standard form RAW developers read
     (a foreign sidecar is backed up first and every field Daguerre does not own is kept); otherwise the edits stay
     in Daguerre. Returns the same object as photos_edits plus `sidecar_write` ({written, path, merged, ...} or the
-    reason it was not written). Only exposure is rendered by Daguerre itself (craft_develop_photo).
+    reason it was not written). Every setting is developed by Daguerre itself:
+    thumbnails, previews, albums and what other apps receive show the photo with them. See the result with photo_develop.
     Keywords: rate photo, give stars, label photo, tag photo, keywords, retouch recipe, write xmp, valorar foto,
     poner estrellas, etiquetar foto, palabras clave, receta de retoque, escribir xmp
     """
@@ -1131,7 +1132,9 @@ def _install_visual_catalog():
                 if native.isError:
                     raise ToolError('\n'.join(getattr(c,'text','') for c in native.content))
                 return native.content
-            return [TextContent(type='text',text=json.dumps(result,ensure_ascii=False))]
+            picture=result.pop('_image',None) if isinstance(result,dict) else None
+            said=[TextContent(type='text',text=json.dumps(result,ensure_ascii=False))]
+            return said+[ImageContent(type='image',data=picture['data'],mimeType=picture['mime'])] if picture else said
         except (httpx.ConnectError,httpx.ConnectTimeout) as error:
             raise ToolError(UNAVAILABLE) from error
         except httpx.HTTPError as error:
