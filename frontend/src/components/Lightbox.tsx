@@ -19,6 +19,8 @@ import CopyFamilyAddress from "./CopyFamilyAddress";
 import PhotoProductionUses from "./PhotoProductionUses";
 import PhotoExposure from "./PhotoExposure";
 import PhotoPalette from "./PhotoPalette";
+import LiveStage from "./LiveStage";
+import { resetLive, setLive, tryOut, useLive } from "./liveDevelop";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
 
@@ -48,6 +50,8 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   // the saved develop recipe of the open photo, and whether the original is being looked at instead
   const [look, setLook] = useState<{ id: string; mark: string } | null>(null);
   const [original, setOriginal] = useState(false);
+  const live = useLive();
+  const [liveReady, setLiveReady] = useState(false);
   const [captioning, setCaptioning] = useState(false);
   const [captionError, setCaptionError] = useState<string | null>(null);
   const [video, setVideo] = useState<VideoDetail | null>(null);
@@ -80,6 +84,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     setFullLoaded(false);
     setFullFailed(false);
     setOriginal(false);
+    resetLive();
     setCaptionError(null);
     setAlbumMsg(null);
     setCraftResult(null);
@@ -108,6 +113,8 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     if (playing && playerRef.current && photo?.frame_ts !== undefined) playerRef.current.currentTime = photo.frame_ts;
   }, [photo?.id, playing]);
 
+  useEffect(() => resetLive, []);
+
   function go(delta: number) {
     const next = index + delta;
     if (next < 0 || next >= photos.length) return;
@@ -119,7 +126,8 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     function onKey(e: KeyboardEvent) {
       if (document.querySelector("dialog.photo-exposure[open]")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && live.cropping) { setLive({ cropping: false }); tryOut({ crop: undefined }); }
+      else if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "ArrowRight") go(1);
       else if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(MAX_ZOOM, z * 1.25));
@@ -240,6 +248,11 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   let version = 0;
   for (const c of recipeMark) version = (version * 31 + c.charCodeAt(0)) | 0;
   const shown = api.previewUrl(photo.id) + (recipeMark ? (original ? "&original=true" : `&v=${version >>> 0}`) : "");
+  // Something is being tried or compared: the picture is developed here instead of asked of the server.
+  const trying = !photo.video_id && (Object.keys(live.draft).length > 0 || live.cropping || live.compare);
+  const tried: Record<string, unknown> = {};
+  if (trying) for (const [key, value] of Object.entries({ ...(recipeMark ? JSON.parse(recipeMark) : {}), ...live.draft })) if (value !== null) tried[key] = value;
+  const covered = trying && liveReady;
   const photoUri = photo.video_id ? null : familyAddress("photo", photo.id);
   const exposure = [
     d?.f_number ? `f/${d.f_number}` : null,
@@ -281,7 +294,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         )}
         <div
           className="lightbox-stage"
-          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, visibility: covered ? "hidden" : "visible" }}
         >
           {!fullLoaded && <img src={photo.thumbnail_url} alt="" draggable={false} className="lightbox-img" />}
           {!fullFailed && (
@@ -297,13 +310,15 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
             />
           )}
         </div>
-        {recipeMark && (
+        {trying && <LiveStage key={`live:${photo.id}`} id={photo.id} recipe={tried} live={live} original={original} onReady={setLiveReady} t={t} />}
+        {(recipeMark || trying) && !live.cropping && (
           <div className="develop-view" role="group" aria-label={t === dict.es ? "Vista" : "View"} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
             <button type="button" className="btn btn-sm" aria-pressed={!original} onClick={() => setOriginal(false)}>{t === dict.es ? "Revelada" : "Developed"}</button>
-            <button type="button" className="btn btn-sm" aria-pressed={original} onClick={() => setOriginal(true)}>{t === dict.es ? "Original" : "Original"}</button>
+            <button type="button" className="btn btn-sm" aria-pressed={original} onClick={() => setOriginal(true)}>Original</button>
+            <button type="button" className="btn btn-sm" aria-pressed={live.compare} onClick={() => { setOriginal(false); setLive({ compare: !live.compare }); }}>{t === dict.es ? "Antes y después" : "Before and after"}</button>
           </div>
         )}
-        <div className="zoom-controls">
+        <div className="zoom-controls" style={covered ? { display: "none" } : undefined}>
           <button onClick={() => setZoom((z) => Math.max(1, z / 1.25))} aria-label="Zoom out">
             <Minus size={15} />
           </button>

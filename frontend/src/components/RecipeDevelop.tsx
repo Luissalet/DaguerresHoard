@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Copy, Download, RotateCw, Wand2 } from "lucide-react";
+import { Copy, Crop as CropIcon, Download, RotateCw, Wand2 } from "lucide-react";
 import { api, errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
+import { setLive, tryOut, useLive } from "./liveDevelop";
 import { ALL_KEYS, RATIOS, SETTINGS, WHOLE_FRAME, asLook, centred, copiedDevelop, copyDevelop, cropOrNull, turned, type Crop, type Recipe } from "./recipe";
 
 interface Props {
@@ -17,7 +18,8 @@ interface Props {
  * Every change is a recipe saved in Daguerre; the original is never written. */
 export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Props) {
   const es = t === dict.es;
-  const [draft, setDraft] = useState<Record<string, number>>({});
+  const live = useLive();
+  const draft = live.draft;
   const [frame, setFrame] = useState<{ width: number; height: number; orientation: number } | null>(null);
   const [before, setBefore] = useState<Recipe | null>(null);
   const [measuring, setMeasuring] = useState(false);
@@ -31,9 +33,11 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
     return () => { alive = false; };
   }, [photoId]);
   // What was tried is dropped once it is what is saved.
-  useEffect(() => setDraft({}), [JSON.stringify(recipe)]);
+  const forget = () => tryOut(Object.fromEntries([...SETTINGS.map((s) => s.key), "crop"].map((key) => [key, undefined])));
+  useEffect(forget, [JSON.stringify(recipe)]);
+  const tried = (draft.crop as Crop | undefined) ?? crop;
 
-  const value = (key: string) => draft[key] ?? (typeof recipe[key] === "number" ? (recipe[key] as number) : 0);
+  const value = (key: string) => (draft[key] ?? recipe[key] ?? 0) as number;
   const touched = ALL_KEYS.some((key) => recipe[key] !== undefined);
   // The width and height the photo has once turned as its recipe says.
   const sideways = [5, 6, 7, 8].includes((recipe.orientation as number | undefined) ?? frame?.orientation ?? 1) !== [5, 6, 7, 8].includes(frame?.orientation ?? 1);
@@ -58,7 +62,7 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
     for (const key of ALL_KEYS) patch[key] = before[key] ?? null;
     if (await onSave(patch)) setBefore(null);
   }
-  const changed = Object.keys(draft).filter((key) => draft[key] !== (recipe[key] ?? 0));
+  const changed = SETTINGS.map((s) => s.key).filter((key) => draft[key] !== undefined && draft[key] !== (recipe[key] ?? 0));
 
   return (
     <div className="side-section edits-form" data-develop="">
@@ -74,7 +78,7 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
         <label key={setting.key} className="craft-exposure">
           <span>{setting[es ? "es" : "en"]} · {value(setting.key) > 0 ? "+" : ""}{value(setting.key)}</span>
           <input type="range" min="-100" max="100" step="1" value={value(setting.key)} aria-label={setting[es ? "es" : "en"]}
-            onChange={(e) => setDraft({ ...draft, [setting.key]: Number(e.target.value) })} />
+            onChange={(e) => tryOut({ [setting.key]: Number(e.target.value) })} />
         </label>
       ))}
       <button type="button" className="btn btn-primary" disabled={busy || !changed.length}
@@ -87,28 +91,45 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
       <details>
       <summary>{es ? "Encuadre" : "Framing"}</summary>
       <div className="edits-form">
-      <button type="button" className="btn" disabled={busy || !frame} onClick={() => void onSave(turned(recipe, frame!.orientation))}>
+      <button type="button" className="btn" disabled={busy || !frame || live.cropping} onClick={() => void onSave(turned(recipe, frame!.orientation))}>
         <RotateCw size={14} /> {es ? "Girar 90°" : "Rotate 90°"}
       </button>
-      <label className="small">{es ? "Recorte centrado" : "Centred crop"}
-        <select className="input" disabled={busy || !size} value="" aria-label={es ? "Recorte centrado" : "Centred crop"}
+      {!live.cropping && (
+        <button type="button" className="btn" disabled={busy} onClick={() => { tryOut({ crop }); setLive({ cropping: true, ratio: null }); }}>
+          <CropIcon size={14} /> {es ? "Recortar sobre la foto" : "Crop on the photo"}
+        </button>
+      )}
+      <label className="small">{live.cropping ? (es ? "Proporción" : "Proportion") : (es ? "Recorte centrado" : "Centred crop")}
+        <select className="input" disabled={busy || !size} value={live.cropping ? (RATIOS.find((r) => r.of === live.ratio)?.id ?? "") : ""}
+          aria-label={es ? "Recorte centrado" : "Centred crop"}
           onChange={(e) => {
             const ratio = RATIOS.find((r) => r.id === e.target.value);
-            if (ratio && size) void onSave({ crop: cropOrNull(centred(ratio.of, size[0], size[1], crop.angle)) });
+            if (live.cropping) {
+              setLive({ ratio: ratio?.of ?? null });
+              if (ratio && size) tryOut({ crop: centred(ratio.of, size[0], size[1], tried.angle) });
+            } else if (ratio && size) void onSave({ crop: cropOrNull(centred(ratio.of, size[0], size[1], crop.angle)) });
           }}>
-          <option value="">{es ? "Elegir proporción…" : "Choose proportion…"}</option>
+          <option value="">{live.cropping ? (es ? "Libre" : "Free") : (es ? "Elegir proporción…" : "Choose proportion…")}</option>
           {RATIOS.map((r) => <option key={r.id} value={r.id}>{r.id}</option>)}
         </select>
       </label>
       <label className="craft-exposure">
-        <span>{es ? "Enderezar" : "Straighten"} · {(draft.angle ?? crop.angle).toFixed(1)}°</span>
-        <input type="range" min="-45" max="45" step="0.5" value={draft.angle ?? crop.angle} aria-label={es ? "Enderezar" : "Straighten"}
-          onChange={(e) => setDraft({ ...draft, angle: Number(e.target.value) })}
-          onPointerUp={(e) => void onSave({ crop: cropOrNull({ ...crop, angle: Number(e.currentTarget.value) }) })}
-          onKeyUp={(e) => void onSave({ crop: cropOrNull({ ...crop, angle: Number(e.currentTarget.value) }) })} />
+        <span>{es ? "Enderezar" : "Straighten"} · {tried.angle.toFixed(1)}°</span>
+        <input type="range" min="-45" max="45" step="0.5" value={tried.angle} aria-label={es ? "Enderezar" : "Straighten"}
+          onChange={(e) => tryOut({ crop: { ...tried, angle: Number(e.target.value) } })}
+          onPointerUp={(e) => { if (!live.cropping) void onSave({ crop: cropOrNull({ ...crop, angle: Number(e.currentTarget.value) }) }); }}
+          onKeyUp={(e) => { if (!live.cropping) void onSave({ crop: cropOrNull({ ...crop, angle: Number(e.currentTarget.value) }) }); }} />
       </label>
-      <button type="button" className="btn" disabled={busy || (!recipe.crop && recipe.orientation === undefined)}
-        onClick={() => void onSave({ crop: null, orientation: null })}>{es ? "Foto entera" : "Whole photo"}</button>
+      {live.cropping ? <>
+        <button type="button" className="btn btn-primary" disabled={busy}
+          onClick={async () => { if (await onSave({ crop: cropOrNull(tried) })) { setLive({ cropping: false }); tryOut({ crop: undefined }); } }}>
+          {es ? "Guardar recorte" : "Save crop"}
+        </button>
+        <button type="button" className="btn" onClick={() => { setLive({ cropping: false }); tryOut({ crop: undefined }); }}>{t.cancel}</button>
+      </> : (
+        <button type="button" className="btn" disabled={busy || (!recipe.crop && recipe.orientation === undefined)}
+          onClick={() => void onSave({ crop: null, orientation: null })}>{es ? "Foto entera" : "Whole photo"}</button>
+      )}
       </div>
       </details>
 

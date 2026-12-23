@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCopilotForm } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
+import { tryOut } from "./liveDevelop";
 
 const keys = ["temperature", "tint"] as const;
 type Field = typeof keys[number];
@@ -35,6 +36,14 @@ export default function RecipeWhiteBalance({ photoId, recipe, busy, t, onSave }:
   }, [recipe.temperature, recipe.tint]); // Other recipe settings cannot reset these drafts.
 
   const changed = keys.filter(key => draft[key] !== text(recipe[key]));
+  // shown on the photo while it is typed, before it is saved; a temperature half typed is not one yet
+  useEffect(() => {
+    tryOut(Object.fromEntries(keys.map(key => {
+      const typed = Number(draft[key]);
+      const whole = draft[key] !== "" && (key === "temperature" ? typed >= 2000 && typed <= 50000 : Math.abs(typed) <= 150);
+      return [key, changed.includes(key) && whole ? typed : undefined];
+    })));
+  }, [draft, recipe.temperature, recipe.tint]);
   useCopilotForm(() => ({ kind: "photo-white-balance", object_id: photoId, dirty: changed.length > 0,
     fields: { ...draft, saved_recipe: { temperature: recipe.temperature ?? null, tint: recipe.tint ?? null } } }));
 

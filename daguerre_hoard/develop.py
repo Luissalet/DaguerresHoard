@@ -1,6 +1,6 @@
 """Develops a photo from its recipe: white balance, light, colour, straightening and crop. Nothing here writes a file.
 
-The page paints the same thing while a slider moves (``frontend/src/develop/engine.ts``): the steps, their order and every
+The page paints the same thing while a slider moves (``frontend/src/components/developEngine.ts``): the steps, their order and every
 number are the same in both, so what is seen is what is handed over. Change one and change the other.
 """
 

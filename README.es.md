@@ -28,8 +28,8 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - **Importar fotos**, en la Biblioteca, copia fotos y vídeos desde este dispositivo. `/photos/?video={id}` abre ese vídeo.
 
 **Revelado**
-- Abre una foto y usa **Ajustes sugeridos**, **Luz y color** (contraste, altas luces, sombras, blancos, negros, intensidad, saturación, claridad, neblina) y los formularios de exposición y balance de blancos; cada uno se guarda con su botón. **Revelada** / **Original** cambia la vista.
-- **Encuadre** gira, endereza y recorta centrado en una proporción fija.
+- Abre una foto y usa **Ajustes sugeridos**, **Luz y color** (contraste, altas luces, sombras, blancos, negros, intensidad, saturación, claridad, neblina) y los formularios de exposición y balance de blancos; la foto cambia mientras se mueve un control y cada grupo se guarda con su botón. **Revelada** / **Original** cambia la vista y **Antes y después** pone una línea que se arrastra sobre la foto.
+- **Encuadre** gira, endereza, recorta arrastrando un marco sobre la foto (libre o en proporción fija) o centrado en una proporción.
 - Lo revelado es lo que reciben la cuadrícula, los álbumes, los tableros, los PDF, las descargas y otras aplicaciones. El archivo original no se toca y **Volver al original** quita los ajustes. Se descarga en JPEG o PNG.
 - **Copiar revelado** y **Pegar revelado** llevan la luz y el color de una foto a otras, y **Revelar selección** lo hace con varias a la vez. Cada una conserva su encuadre.
 - **Colores** muestra la paleta de una foto; al pulsar se copia el código.

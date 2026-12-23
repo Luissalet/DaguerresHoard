@@ -28,8 +28,8 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - **Import photos** in the Library copies pictures and videos from this device. `/photos/?video={id}` opens that video.
 
 **Develop**
-- Open a photo and use **Suggested settings**, **Light and colour** (contrast, highlights, shadows, whites, blacks, vibrance, saturation, clarity, dehaze) and the exposure and white balance forms; each is saved with its own button. **Developed** / **Original** switches the view.
-- **Framing** rotates, straightens and crops to a fixed proportion, centred.
+- Open a photo and use **Suggested settings**, **Light and colour** (contrast, highlights, shadows, whites, blacks, vibrance, saturation, clarity, dehaze) and the exposure and white balance forms; the photo changes as a control moves and each group is saved with its own button. **Developed** / **Original** switches the view and **Before and after** puts a draggable line on the photo.
+- **Framing** rotates, straightens, crops by dragging a frame over the photo (free or at a fixed proportion) or centred at a proportion.
 - The developed photo is what the grid, albums, boards, PDFs, downloads and other apps receive. The original file is never touched and **Back to the original** removes the settings. Download it as JPEG or PNG.
 - **Copy develop settings** and **Paste develop settings** take the light and colour of one photo to others, and **Develop selection** does it for several at once. Each keeps its own crop.
 - **Colours** lists the palette of a photo; a click copies the code.

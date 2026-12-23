@@ -41,8 +41,15 @@ def mask_paths(page) -> None:
             const fix = t => roots.reduce((out, [real, shown]) => out.split(real).join(shown), t);
             const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
             while (w.nextNode()) { const n = w.currentNode, f = fix(n.nodeValue); if (f !== n.nodeValue) n.nodeValue = f; }
+            document.querySelectorAll('input').forEach(el => { if (el.value) el.value = fix(el.value); });
             document.querySelectorAll('[title]').forEach(el => { el.title = fix(el.title); });
         }""")
+
+
+def nav(page, label: str) -> None:
+    page.locator(".sidebar-item", has_text=label).first.click()
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(500)
 
 
 def main() -> None:
@@ -52,14 +59,18 @@ def main() -> None:
     parser.add_argument("--lang", choices=["en", "es"], default="en")
     parser.add_argument("--theme", choices=["light", "dark"], default="dark")
     parser.add_argument("--query", default="sunset over the sea")
-    parser.add_argument("--photo", default="", help="a photo with a proposal waiting, for proposal.png")
-    parser.add_argument("--board", default="", help="a board, for board.png")
+    parser.add_argument("--board", default="", help="a production board, for board.png")
     args = parser.parse_args()
-    photos = f"http://127.0.0.1:{args.port}/photos/"
+    base = f"http://127.0.0.1:{args.port}/photos"
     args.out.mkdir(parents=True, exist_ok=True)
+    labels = {
+        "en": ["Search", "Duplicates", "Near duplicates", "Timeline", "Places", "Settings"],
+        "es": ["Buscar", "Duplicados", "Duplicados aproximados", "Cronología", "Lugares", "Ajustes"],
+    }[args.lang]
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"])
+        # the live develop preview needs WebGL
+        browser = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
         context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1,
                                       locale="es-ES" if args.lang == "es" else "en-US")
         context.add_init_script(
@@ -67,47 +78,47 @@ def main() -> None:
         )
         page = context.new_page()
 
-        def shot(name: str) -> None:
-            page.wait_for_load_state("networkidle")
-            page.wait_for_timeout(1200)
-            mask_paths(page)
-            save_png(page.screenshot(), args.out / f"{name}.png")
+        page.goto(f"{base}/", wait_until="networkidle")
+        page.wait_for_selector(".grid .thumb")
+        page.wait_for_timeout(900)
+        mask_paths(page); save_png(page.screenshot(), args.out / "library.png")
 
-        def go(row: int) -> None:
-            page.goto(photos, wait_until="networkidle")
-            page.locator(".h-lateral > div:first-child .h-fila").nth(row).click()
+        nav(page, labels[0])
+        page.locator(".search-input-wrap input").fill(args.query)
+        page.locator("form.search-bar button[type=submit]").click()
+        page.wait_for_selector(".grid .thumb")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(700)
+        mask_paths(page); save_png(page.screenshot(), args.out / "search.png")
 
-        page.goto(photos, wait_until="networkidle")
-        shot("library")
-        page.locator(".foto-abrir").nth(4).click()
-        page.wait_for_selector(".lienzo canvas:not([hidden])")
-        page.locator(".revelado .linea .h-btn").first.click()   # Automatic
-        page.wait_for_timeout(1200)
-        page.locator(".revelado [aria-pressed]").first.click()  # Before and after
-        shot("lightbox")
-        page.locator(".revelado .final .h-btn").first.click()   # Back to the original
+        page.locator(".grid .thumb").first.click()
+        page.wait_for_selector("[data-develop]")
+        page.locator("[data-develop] button").first.click()   # suggested settings
+        page.wait_for_timeout(1500)
+        page.locator(".develop-view [aria-pressed]").last.click()   # before and after
+        page.wait_for_selector(".split-line")
+        page.locator("[data-develop] summary").first.click()
+        page.locator("[data-develop]").evaluate("e => e.scrollIntoView()")
+        page.wait_for_timeout(900)
+        mask_paths(page); save_png(page.screenshot(), args.out / "lightbox.png")
+        page.locator("[data-develop] > button", has_text={"en": "Back to the original", "es": "Volver al original"}[args.lang]).click()
         page.wait_for_timeout(1000)
-        go(1)
-        page.locator(".buscador .h-campo").fill(args.query)
-        page.keyboard.press("Enter")
-        page.wait_for_selector(".foto")
-        shot("search")
-        go(2)
-        shot("timeline")
-        go(3)
-        shot("places")
-        go(7)
-        page.locator(".cabeza .h-seg button").nth(1).click()
-        shot("duplicates")
-        page.goto(photos, wait_until="networkidle")
-        page.locator(".abajo .h-fila").nth(1).click()
-        shot("settings")
-        if args.photo:
-            page.goto(f"{photos}?photo={args.photo}", wait_until="networkidle")
-            shot("proposal")
+        page.locator(".lightbox-close").click()
+
+        nav(page, labels[3])
+        mask_paths(page); save_png(page.screenshot(), args.out / "timeline.png")
+
+        nav(page, labels[4])
+        mask_paths(page); save_png(page.screenshot(), args.out / "places.png")
+
+        nav(page, labels[5])
+        mask_paths(page); save_png(page.screenshot(), args.out / "settings.png")
+
         if args.board:
-            page.goto(f"{photos}?board={args.board}", wait_until="networkidle")
-            shot("board")
+            page.goto(f"{base}/?board={args.board}", wait_until="networkidle")
+            page.wait_for_timeout(1500)
+            mask_paths(page); save_png(page.screenshot(), args.out / "board.png")
+
         browser.close()
 
 
