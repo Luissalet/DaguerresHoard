@@ -99,7 +99,7 @@ export default function VideosPage({ t, platformIsWindows, status, initialId }: 
         <button className="btn" onClick={() => { opening.current++; setOpen(null); }}>
           <ArrowLeft size={14} /> {t.nav_videos}
         </button>
-        <h2 title={open.path}>{open.name}</h2>
+        <h2 data-hoard-thing={`hoard://daguerre/video/${open.id}`} data-hoard-type="video" data-hoard-title={open.name} title={open.path}>{open.name}</h2>
         <p className="muted small">
           {[
             open.duration_label,
@@ -189,7 +189,7 @@ export default function VideosPage({ t, platformIsWindows, status, initialId }: 
       {linkError && <p className="error-text" role="alert">{linkError}</p>}
       <div className="grid">
         {videos.map((v) => (
-          <button key={v.id} className="video-card" onClick={() => openVideo(v)} title={v.path}>
+          <button data-hoard-thing={`hoard://daguerre/video/${v.id}`} data-hoard-type="video" data-hoard-title={v.name} key={v.id} className="video-card" onClick={() => openVideo(v)} title={v.path}>
             <div className="video-cover">
               {v.thumbnail_url && <img src={v.thumbnail_url} alt="" loading="lazy" decoding="async" />}
               {v.duration_label && <span className="video-badge">{v.duration_label}</span>}

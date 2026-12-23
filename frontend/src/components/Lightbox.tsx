@@ -347,7 +347,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         </div>
       </div>
       <aside className="lightbox-side">
-        <h3 className="lightbox-title" title={photo.path} ref={titleRef} tabIndex={arrived ? -1 : undefined}>
+        <h3 data-hoard-thing={photoUri ? `hoard://daguerre/photo/${photo.id}` : undefined} data-hoard-type="image" data-hoard-title={fileName(photo.path)} className="lightbox-title" title={photo.path} ref={titleRef} tabIndex={arrived ? -1 : undefined}>
           {photo.video_id ? `${photo.video_name ?? fileName(photo.path)} · ${photo.timestamp}` : fileName(photo.path)}
         </h3>
         {photoUri && <div className="toolbar">

@@ -96,7 +96,7 @@ export default function DuplicatesPage({ t, platformIsWindows }: Props) {
           </div>
           <div className="duplicate-row">
             {g.photos.map((p, i) => (
-              <figure key={p.id} className={`duplicate-card${p.id === g.keeper_id ? " keeper" : ""}`}>
+              <figure data-hoard-thing={`hoard://daguerre/photo/${p.id}`} data-hoard-type="image" data-hoard-title={fileName(p.path)} key={p.id} className={`duplicate-card${p.id === g.keeper_id ? " keeper" : ""}`}>
                 <button className="duplicate-img" onClick={() => setOpen({ photos: g.photos, index: i })}>
                   {p.id === g.keeper_id && <span className="keeper-badge">{t.keeper}</span>}
                   <img src={p.thumbnail_url} alt={fileName(p.path)} loading="lazy" />

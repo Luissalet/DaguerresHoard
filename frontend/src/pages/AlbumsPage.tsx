@@ -251,7 +251,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
           }}>
             <ArrowLeft size={14} /> {t.nav_albums}
           </button>
-          <h2 className="section-title" ref={titleRef} tabIndex={-1}>{openAlbum.name}</h2>
+          <h2 data-hoard-thing={`hoard://daguerre/album/${openAlbum.id}`} data-hoard-type="image" data-hoard-title={openAlbum.name} className="section-title" ref={titleRef} tabIndex={-1}>{openAlbum.name}</h2>
           <span className="muted">{t.photos_count(photos.length)}</span>
           {selecting && selected.size > 0 && <span className="muted">· {t.selected} {selected.size}</span>}
           <span className="spacer" />
@@ -456,7 +456,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
       ) : (
         <div className="album-grid">
           {albums.map((a) => (
-            <button key={a.id} className="album-card" onClick={() => openDetail(a)}>
+            <button data-hoard-thing={`hoard://daguerre/album/${a.id}`} data-hoard-type="image" data-hoard-title={a.name} key={a.id} className="album-card" onClick={() => openDetail(a)}>
               <div className="album-cover">
                 {a.cover_thumbnail_url ? <img src={a.cover_thumbnail_url} alt="" /> : <FolderOpen size={28} />}
               </div>

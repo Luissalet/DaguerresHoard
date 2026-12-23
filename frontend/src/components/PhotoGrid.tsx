@@ -21,6 +21,10 @@ export default function PhotoGrid({ photos, onOpen, selectable, selectedIds, onT
         return (
           <button
             key={p.id}
+            // While selecting, Space ticks the photo, so it is not a thing to look at.
+            data-hoard-thing={selectable ? undefined : p.video_id ? `hoard://daguerre/video/${p.video_id}` : `hoard://daguerre/photo/${p.id}`}
+            data-hoard-type={p.video_id ? "video" : "image"}
+            data-hoard-title={p.video_name ?? fileName(p.path)}
             className={`thumb${selected ? " selected" : ""}`}
             onClick={() => (selectable ? onToggleSelect?.(p.id) : onOpen(i))}
             title={fileName(p.path)}

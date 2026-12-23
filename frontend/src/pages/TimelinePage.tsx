@@ -98,7 +98,7 @@ export default function TimelinePage({ t, platformIsWindows }: Props) {
           </h3>
           <div className="similar-strip">
             {data.on_this_day.map((p) => (
-              <img key={p.id} src={p.thumbnail_url} alt="" title={p.taken_at.slice(0, 10)} />
+              <img data-hoard-thing={`hoard://daguerre/photo/${p.id}`} data-hoard-type="image" data-hoard-title={p.taken_at.slice(0, 10)} key={p.id} src={p.thumbnail_url} alt="" title={p.taken_at.slice(0, 10)} />
             ))}
           </div>
         </section>

@@ -295,7 +295,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
   if (board) return <section data-drop-board={initialRevision ? undefined : board.id}>
     <div className="toolbar">
       <a className="btn" href={productionListPath(query)}>{t.nav_production}</a>
-      <h2 className="section-title" ref={titleRef} tabIndex={-1}>{board.title}</h2>
+      <h2 data-hoard-thing={`hoard://daguerre/board/${board.id}`} data-hoard-type="image" data-hoard-title={board.title} className="section-title" ref={titleRef} tabIndex={-1}>{board.title}</h2>
       {initialRevision
         ? <CopyFamilyAddress uri={familyReferenceAddress(board.revision_ref)} t={t}
             label={es ? "Copiar enlace de la revisión" : "Copy revision link"} />
@@ -436,7 +436,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       : <a href="/photos/">{es ? "Elegir fotos para crear un tablero" : "Choose photos to create a board"}</a>}
     </p>}
     {!!boards?.length && <ul className="production-board-list">
-      {boards.map(item => <li key={item.id}>
+      {boards.map(item => <li key={item.id} data-hoard-thing={`hoard://daguerre/board/${item.id}`} data-hoard-title={item.title}>
         <a href={productionBoardPath(item.id, undefined, undefined, query)}>
           {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <span aria-hidden="true" />}
           <span><strong>{item.title}</strong><br />
