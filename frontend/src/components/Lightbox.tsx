@@ -125,7 +125,15 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (document.querySelector("dialog.photo-exposure[open]")) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // a still with something to compare: «\» held shows it as it was, «y» draws the before and after line, 1–5 rate it
+      if (!photo?.video_id && photo) {
+        if (/^[1-5]$/.test(e.key) && !e.repeat) { void rate(Number(e.key)); return; }
+        if (e.key === "\\" && recipeMark) { setOriginal(true); return; }
+        if (e.key.toLowerCase() === "y" && recipeMark && !live.cropping) { setOriginal(false); setLive({ compare: !live.compare }); return; }
+      }
+      if (e.key === "Enter" && live.cropping && !(e.target instanceof HTMLButtonElement)) { setLive({ cropping: false }); return; }
       if (e.key === "Escape" && live.cropping) { setLive({ cropping: false }); tryOut({ crop: undefined }); }
       else if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") go(-1);
@@ -137,9 +145,19 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         setPan({ x: 0, y: 0 });
       }
     }
+    const up = (e: KeyboardEvent) => { if (e.key === "\\") setOriginal(false); };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", up); };
   });
+  async function rate(stars: number) {
+    const id = photo.id;
+    try {
+      const now = (await api.getEdits(id)).rating ?? 0;
+      await api.setEdits(id, { rating: now === stars ? 0 : stars });
+      window.dispatchEvent(new Event("daguerre:edits"));
+    } catch { /* the stars in the panel stay as they were */ }
+  }
 
   // Wheel / trackpad-pinch zoom needs a non-passive listener to stop the page scrolling.
   useEffect(() => {

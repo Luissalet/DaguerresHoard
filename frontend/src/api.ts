@@ -171,8 +171,8 @@ export const api = {
     post<{ ok: boolean; updated: string[]; failed: string[] }>("/photos/api/photos/develop", { photo_ids, ...what }),
   photoPalette: (id: string) =>
     request<{ colors: { value: string; share: number; name: { es: string; en: string } }[] }>(`/photos/api/photos/${encodeURIComponent(id)}/palette`),
-  importPhoto: (file: File) =>
-    request<unknown>(`/photos/api/photos/import?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file }),
+  importPhoto: (file: File, to: { album_id?: string; board_id?: string } = {}) =>
+    request<unknown>(`/photos/api/photos/import?${new URLSearchParams({ name: file.name, ...(to.album_id ? { album_id: to.album_id } : {}), ...(to.board_id ? { board_id: to.board_id } : {}) })}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file }),
   getEdits: (id: string) => request<PhotoEdits>(`/photos/api/photos/${id}/edits`),
   setEdits: (
     id: string,

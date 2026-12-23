@@ -1,3 +1,4 @@
+import { ADDED } from "../components/DropPhotos";
 import { createElement, useCallback, useEffect, useState } from "react";
 import { api, errorText, fileName } from "../api";
 import CopyFamilyAddress from "../components/CopyFamilyAddress";
@@ -227,6 +228,13 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
     return () => { active = false; };
   }, [boardId, revision, historyOpen, relatedOpen, deliveryChanges]);
 
+  useEffect(() => {
+    if (!boardId || initialRevision) return;
+    const added = () => { api.getProduction(boardId).then(setBoard).catch(failure => setError(errorText(failure))); };
+    window.addEventListener(ADDED, added);
+    return () => window.removeEventListener(ADDED, added);
+  }, [boardId, initialRevision]);
+
   function changeQuery(value: string) {
     setQuery(value);
     window.history.replaceState(window.history.state, "", productionListPath(value));
@@ -284,7 +292,7 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       {es ? "Ver tablero actual" : "View current board"}
     </a>}
   </div>;
-  if (board) return <section>
+  if (board) return <section data-drop-board={initialRevision ? undefined : board.id}>
     <div className="toolbar">
       <a className="btn" href={productionListPath(query)}>{t.nav_production}</a>
       <h2 className="section-title" ref={titleRef} tabIndex={-1}>{board.title}</h2>

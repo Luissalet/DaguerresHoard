@@ -19,3 +19,5 @@
   .album-order--with-remove .album-order__name { grid-column: 2 / -1; grid-row: 1; }
   .album-order--with-remove .btn:first-of-type { grid-column: 2; }
 }
+.album-order li { cursor: grab; }
+.album-order li[data-dragging] { opacity: 0.45; }

@@ -1,3 +1,4 @@
+import { ADDED } from "../components/DropPhotos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Images, Settings } from "lucide-react";
 import { api, errorText, fileName } from "../api";
@@ -27,6 +28,12 @@ export default function LibraryPage(props: Props) {
   const active = roots.find(root => root.id === folder);
   const names = roots.map(root => fileName(root.path));
   const [arrivals, setArrivals] = useState(0);
+  const { onImported } = props;
+  useEffect(() => {
+    const added = () => { setArrivals(n => n + 1); onImported(); };
+    window.addEventListener(ADDED, added);
+    return () => window.removeEventListener(ADDED, added);
+  }, [onImported]);
 
   return <>
     <div className="toolbar">

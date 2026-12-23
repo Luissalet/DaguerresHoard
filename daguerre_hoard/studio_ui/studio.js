@@ -90,6 +90,26 @@ $('theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='li
 document.documentElement.dataset.theme=localStorage.getItem('daguerre-theme')||'dark';
 $('create').onsubmit=async event=>{event.preventDefault();try{await api('projects','POST',{title:new FormData(event.target).get('title')});event.target.reset();await projects();}catch(e){fail(e);}};
 translate();
+// A figure dropped on an open project joins it, as with its «Import figure» field.
+const dragsFiles=event=>[...(event.dataTransfer?.types||[])].includes('Files');
+let dropTimer=0;
+function dropNote(message){
+  let note=$('drop-note');
+  if(!note){note=element('p','',document.body);note.id='drop-note';note.setAttribute('role','status');}
+  note.textContent=message;note.hidden=!message;clearTimeout(dropTimer);
+}
+document.addEventListener('dragover',event=>{
+  if(!dragsFiles(event))return;event.preventDefault();
+  dropNote(projectId?text('Drop the .vfigure file to add it to the project','Suelta el archivo .vfigure para añadirlo al proyecto'):text('Open a project to drop a figure on it','Abre un proyecto para soltar en él una figura'));
+  dropTimer=setTimeout(()=>dropNote(''),250);
+});
+document.addEventListener('drop',async event=>{
+  if(!dragsFiles(event))return;event.preventDefault();dropNote('');
+  const file=[...event.dataTransfer.files].find(item=>/\.vfigure$/i.test(item.name)),id=projectId;
+  $('error').textContent='';
+  if(!id||!file){$('error').textContent=text('Open a project and drop a .vfigure file on it. Photos are added on the Photos page.','Abre un proyecto y suelta un archivo .vfigure. Las fotos se añaden en Fotos.');return;}
+  try{await api('projects/'+id+'/figure','POST',{action:'import',figure:JSON.parse(await file.text())});if(projectId===id)await openProject(id);}catch(error){fail(error);}
+});
 fetch('/api/health').then(r=>r.json()).then(health=>{
   if(!health.demo)return;
   const button=element('button',null,document.querySelector('main section'));

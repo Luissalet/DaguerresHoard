@@ -69,6 +69,16 @@ $$('[data-tool]').forEach(b=>b.onclick=()=>{$$('.tool').forEach(x=>x.classList.r
 $('#applyTransform').onclick=()=>{if(!selectedIds.length){toast(lang==='es'?'Selecciona primero un objeto':'Select an object first');return}let args={ids:selectedIds,dx:Number($('#moveX').value)||0,dy:Number($('#moveY').value)||0,scale:Number($('#scaleValue').value)||100,rotate:Number($('#rotationValue').value)||0};actions([{name:'transform',arguments:args}])};
 $('#openNative').onclick=async()=>{if(!current)return;toast(lang==='es'?'Abriendo Dürer…':'Opening Dürer…');try{await req('/vector/api/illustrations/'+current.id+'/open-gui',{method:'POST'});toast(lang==='es'?'Proyecto abierto en Dürer':'Project opened in Dürer')}catch(e){toast(e.message)}};
 $('#downloadNative').onclick=()=>{if(!current)return;let a=document.createElement('a');a.href='/vector/api/illustrations/'+current.id+'/native';a.download=current.id+'.durer';a.click()};
+// Keys over the open illustration: Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y) undo and redo, a letter picks its tool.
+const toolKeys={v:'[data-tool="select"]',r:'[data-shape="rectangle"]',e:'[data-shape="ellipse"]',g:'[data-shape="polygon"]',s:'[data-shape="star"]',p:'[data-tool="pen"]',t:'#textTool'};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){const open=$$('.catalog-modal:not(.hidden)')[0];if(open){open.querySelector('#cancelInput,#closeCatalog')?.click();return}}
+  if(!current||e.defaultPrevented||e.target.closest?.('input,select,textarea,[contenteditable],[role=dialog],dialog')||document.querySelector('.catalog-modal:not(.hidden),dialog[open]'))return;
+  const key=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&(key==='z'||key==='y')){e.preventDefault();$(key==='y'||e.shiftKey?'#redoButton':'#undoButton').onclick();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const tool=toolKeys[key]&&$(toolKeys[key]);if(tool){e.preventDefault();tool.click()}
+});
 // The Faustus copilot (copilot.js) reads the editor's state and refreshes it after a turn through this one door.
 globalThis.__durerCopilot={state:()=>({current,selectedIds,lastDocument,inputPurpose}),
   async refresh(){await refresh();await inspect();const missing=selectedIds.filter(id=>!(lastDocument&&objectById(lastDocument.layers,id)));if(missing.length){selectedIds=selectedIds.filter(id=>!missing.includes(id));reflectObjectProperties(null);await inspect()}},

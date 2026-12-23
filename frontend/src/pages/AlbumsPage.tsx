@@ -1,4 +1,5 @@
-import { createElement, useEffect, useState } from "react";
+import { ADDED } from "../components/DropPhotos";
+import { useRef, createElement, useEffect, useState } from "react";
 import { ArrowLeft, Bot, FolderOpen, Plus, Trash2, X } from "lucide-react";
 import { api, ApiError, errorText } from "../api";
 import Lightbox from "../components/Lightbox";
@@ -85,7 +86,13 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
 
   // The shared assistant panel: the open album, a reload in place when it finishes a turn, and the new-album form.
   useCopilotOpen("album", openAlbum ? openAlbum.id : null, openAlbum?.id ?? "");
-  useCopilotRefresh(() => {
+  const reread = useRef(() => {});
+  useEffect(() => {
+    const added = () => reread.current();
+    window.addEventListener(ADDED, added);
+    return () => window.removeEventListener(ADDED, added);
+  }, []);
+  useCopilotRefresh(reread.current = () => {
     refresh();
     const id = openAlbum?.id;
     if (!id) return;
@@ -234,7 +241,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
     });
     const productionPhotos = (selecting ? selectedPhotos : photos).filter(photo => !photo.video_id);
     return (
-      <div>
+      <div data-drop-album={openAlbum.id}>
         <div className="toolbar">
           <button className="btn" onClick={() => {
             setOpenAlbum(null);

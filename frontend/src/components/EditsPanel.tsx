@@ -87,7 +87,8 @@ export default function EditsPanel({ photoId, t, onExposure, onRecipe }: Props) 
   }, [photoId]);
 
   // The assistant finished a turn: reload this photo's edits in place; what the user typed stays.
-  useCopilotRefresh(() => {
+  const again = useRef(() => {});
+  again.current = () => {
     const scope = lifetime.current;
     api
       .getEdits(photoId)
@@ -95,7 +96,14 @@ export default function EditsPanel({ photoId, t, onExposure, onRecipe }: Props) 
         if (isCurrent(scope)) adopt(e, true);
       })
       .catch(() => {});
-  });
+  };
+  useCopilotRefresh(() => again.current());
+  // a rating given with the keyboard
+  useEffect(() => {
+    const told = () => again.current();
+    window.addEventListener("daguerre:edits", told);
+    return () => window.removeEventListener("daguerre:edits", told);
+  }, []);
 
   const changed = () => changedFields(baseRef.current, formRef.current);
   useCopilotForm(() => (edits ? { kind: "photo-edits", object_id: photoId, dirty: Object.keys(changed()).length > 0, fields: changed() } : null));

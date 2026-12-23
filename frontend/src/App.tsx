@@ -1,3 +1,4 @@
+import DropPhotos from "./components/DropPhotos";
 import { useCallback, useEffect, useState } from "react";
 import { Languages, Moon, Sun } from "lucide-react";
 import { api } from "./api";
@@ -205,6 +206,7 @@ export default function App() {
           {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} initialId={linkedVideo} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}
           {page === "activity" && <ActivityPage t={t} />}
+          <DropPhotos es={lang === "es"} />
           {linkedPhoto && <Lightbox arrived photos={[linkedPhoto]} index={0} onIndexChange={()=>{}} onClose={()=>setLinkedPhoto(null)} t={t} platformIsWindows={platformIsWindows} />}
         </main>
       </div>

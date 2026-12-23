@@ -1165,6 +1165,21 @@ table.activity-table td {
   color: var(--danger);
 }
 
+/* what a drop will do, and how it went */
+.drop-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 80;
+  margin: 0;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
 .notice-ok {
   border-color: #1a8f5c55;
   color: var(--ok);

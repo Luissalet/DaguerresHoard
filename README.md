@@ -26,6 +26,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - EXIF date with offset when available, camera, lens, exposure, ISO, focal length, orientation and GPS. File time is used as a flagged fallback.
 - Thumbnail grid with infinite scroll and an indexed-folder filter, lightbox with zoom and pan on a large preview, EXIF panel, similar-photo strip, light and dark themes, English and Spanish.
 - **Import photos** in the Library copies pictures and videos from this device. `/photos/?video={id}` opens that video.
+- Files dropped anywhere on the Photos page join the library, and the open album or production board too. In an open photo: 1–5 rate it, `\` held shows the original, `y` draws before and after, Enter ends a crop. Escape leaves a selection, and order rows can be dragged.
 
 **Develop**
 - Open a photo and use **Suggested settings**, **Light and colour** (contrast, highlights, shadows, whites, blacks, vibrance, saturation, clarity, dehaze) and the exposure and white balance forms; the photo changes as a control moves and each group is saved with its own button. **Developed** / **Original** switches the view and **Before and after** puts a draggable line on the photo.

@@ -26,6 +26,7 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
   const [picked, setPicked] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [dragging, setDragging] = useState<string | null>(null);
   const changed = ordered.length !== items.length || ordered.some((item, index) => items[index]?.key !== item.key);
   const selected = new Set(picked);
   const canMoveGroup = ordered.some(item => selected.has(item.key));
@@ -35,6 +36,18 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
       const updated = [...current];
       const next = index + offset;
       [updated[index], updated[next]] = [updated[next], updated[index]];
+      return updated;
+    });
+  }
+
+  // a row dragged over another takes its place
+  function place(key: string, over: string) {
+    setOrdered(current => {
+      const from = current.findIndex(item => item.key === key);
+      const to = current.findIndex(item => item.key === over);
+      if (from < 0 || to < 0 || from === to) return current;
+      const updated = [...current];
+      updated.splice(to, 0, ...updated.splice(from, 1));
       return updated;
     });
   }
@@ -71,8 +84,11 @@ export default function OrderList({ items, t, label, onCancel, onSave, removeLab
       </button>
     </div>}
     <ol className={removeLabel ? "album-order album-order--with-remove" : "album-order"}>
-      {ordered.map(({ key, name, preview }, index) => <li key={key}>
-          <img src={preview} alt="" loading="lazy" />
+      {ordered.map(({ key, name, preview }, index) => <li key={key} draggable={!pending} data-dragging={dragging === key || undefined}
+          onDragStart={event => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", key); setDragging(key); }}
+          onDragOver={event => { if (dragging) { event.preventDefault(); if (dragging !== key) place(dragging, key); } }}
+          onDrop={event => { if (dragging) event.preventDefault(); }} onDragEnd={() => setDragging(null)}>
+          <img src={preview} alt="" loading="lazy" draggable={false} />
           {batchMove && ordered.length > 1 ? <label className="album-order__name album-order__pick">
             <input type="checkbox" checked={selected.has(key)} disabled={pending} onChange={event => {
               const checked = event.target.checked;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Columns2, Download, FolderPlus, Star, Tag, Wand2, X } from "lucide-react";
 import type { Photo } from "../types";
 import { dict, type Dict } from "../i18n";
@@ -21,6 +21,17 @@ export default function PhotoSelection({ photos, onOpen, t }: { photos: Photo[];
   const available = new Map(photos.map(photo => [photo.id, photo]));
   const chosen = selected.flatMap(id => available.has(id) ? [available.get(id)!] : []);
   function toggle(id: string) { setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }
+  // Escape leaves the selection
+  useEffect(() => {
+    if (!selecting) return;
+    const key = (e: KeyboardEvent) => {
+      const at = e.target as HTMLElement;
+      if (e.key !== "Escape" || e.defaultPrevented || at.closest?.("input, textarea, select") || document.querySelector(".lightbox, dialog[open], [role=dialog]")) return;
+      setMode(null); setSelected([]);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [selecting]);
   return <>
     <div className="toolbar selection-toolbar">
       <button className="btn" type="button" aria-pressed={comparing} onClick={() => setComparing(!comparing)}><Columns2 size={14} /> {t.compare_title}</button>
