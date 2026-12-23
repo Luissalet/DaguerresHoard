@@ -4,6 +4,8 @@ import { api, errorText, fileName } from "../api";
 import Lightbox from "../components/Lightbox";
 import { useCopilotRefresh } from "../copilot-hooks";
 import PhotoSelection from "../components/PhotoSelection";
+import { DEVELOPED } from "../components/recipe";
+import ImportPhotos from "../components/ImportPhotos";
 import type { Dict } from "../i18n";
 import type { LibraryStatus, Photo } from "../types";
 import "./library-folder.css";
@@ -13,6 +15,7 @@ interface Props {
   platformIsWindows: boolean;
   status: LibraryStatus | null;
   onOpenSettings: () => void;
+  onImported: () => void;
 }
 
 const PAGE = 90;
@@ -23,8 +26,12 @@ export default function LibraryPage(props: Props) {
   const roots = status?.roots ?? [];
   const active = roots.find(root => root.id === folder);
   const names = roots.map(root => fileName(root.path));
+  const [arrivals, setArrivals] = useState(0);
 
   return <>
+    <div className="toolbar">
+      <ImportPhotos t={t} onImported={() => { setArrivals(n => n + 1); props.onImported(); }} />
+    </div>
     {roots.length > 0 && <label className="toolbar library-folder">
       <span>{t.library_folder}</span>
       <select className="input" value={active?.id ?? ""}
@@ -36,7 +43,7 @@ export default function LibraryPage(props: Props) {
         })}
       </select>
     </label>}
-    <LibraryGrid key={active?.id ?? "all"} {...props} rootId={active?.id}
+    <LibraryGrid key={`${active?.id ?? "all"}:${arrivals}`} {...props} rootId={active?.id}
       photoCount={active?.photo_count ?? status?.photo_count ?? 0} />
   </>;
 }
@@ -85,7 +92,7 @@ function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, pho
   }, [photoCount, indexing, loadMore]);
 
   // The assistant finished a turn: re-read what is already loaded (same photos, fresh data) without jumping the scroll.
-  useCopilotRefresh(() => {
+  const reread = () => {
     if (busy.current || openIndex !== null) return; // the open photo refreshes itself; the list behind it must not shift
     api
       .listPhotos({ offset: 0, limit: Math.min(500, Math.max(PAGE, loadedCount.current)), root_id: rootId })
@@ -95,7 +102,23 @@ function LibraryGrid({ t, platformIsWindows, status, onOpenSettings, rootId, pho
         setNextOffset(r.next_offset);
       })
       .catch(() => {});
-  });
+  };
+  useCopilotRefresh(reread);
+
+  // Photos developed here: their thumbnails are read again once the lightbox is not over the grid.
+  const stale = useRef(false);
+  const [developed, setDeveloped] = useState(0);
+  useEffect(() => {
+    const on = () => { stale.current = true; setDeveloped(n => n + 1); };
+    window.addEventListener(DEVELOPED, on);
+    return () => window.removeEventListener(DEVELOPED, on);
+  }, []);
+  useEffect(() => {
+    if (!stale.current || openIndex !== null) return;
+    stale.current = false;
+    reread();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [developed, openIndex]);
 
   useEffect(() => {
     const el = sentinelRef.current;

@@ -166,6 +166,13 @@ export const api = {
     post<{ updated: string[]; partial: string[]; failed: string[] }>("/photos/api/photos/keywords", { photo_ids, keywords }),
   readPhotoText: (id: string, lang: string) =>
     post<{ ok: boolean; text?: string; kind?: string }>(`/photos/api/photos/${encodeURIComponent(id)}/ocr?${qs({ lang })}`),
+  developSuggestion: (id: string) => request<{ recipe: Record<string, unknown> }>(`/photos/api/photos/${encodeURIComponent(id)}/develop-suggestion`),
+  developMany: (photo_ids: string[], what: { recipe?: Record<string, unknown>; from_photo?: string }) =>
+    post<{ ok: boolean; updated: string[]; failed: string[] }>("/photos/api/photos/develop", { photo_ids, ...what }),
+  photoPalette: (id: string) =>
+    request<{ colors: { value: string; share: number; name: { es: string; en: string } }[] }>(`/photos/api/photos/${encodeURIComponent(id)}/palette`),
+  importPhoto: (file: File) =>
+    request<unknown>(`/photos/api/photos/import?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file }),
   getEdits: (id: string) => request<PhotoEdits>(`/photos/api/photos/${id}/edits`),
   setEdits: (
     id: string,

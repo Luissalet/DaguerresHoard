@@ -25,13 +25,14 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - Videos (MP4, MOV, MKV, AVI, WebM and others) use FFmpeg for key-frame indexing. Scene changes take priority, with a fallback every 30 s and a limit of 48 frames per video by default. Frames can appear in searches and open in the photo viewer. The Videos view can play the source at a selected timestamp. Set `DAGUERRE_FFMPEG` and optionally `DAGUERRE_FFPROBE` for executables outside `PATH`. Read or change the frame limit, interval and indexing with `GET` or `POST /photos/api/video-settings`.
 - EXIF date with offset when available, camera, lens, exposure, ISO, focal length, orientation and GPS. File time is used as a flagged fallback.
 - Thumbnail grid with infinite scroll and an indexed-folder filter, lightbox with zoom and pan on a large preview, EXIF panel, similar-photo strip, light and dark themes, English and Spanish.
+- **Import photos** in the Library copies pictures and videos from this device. `/photos/?video={id}` opens that video.
 
 **Develop**
-- An open photo fills the screen with its settings beside it: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation, clarity and dehaze, with a histogram that warns of burnt areas. What you move shows at once and is saved by itself.
-- **Automatic** measures the photo and applies a moderate correction. **Crop** frames freely or at a fixed proportion, straightens and rotates. The **Before and after** line is dragged over the photo.
-- The developed photo is what every place shows: grid, albums, boards, PDFs, downloads and what other apps receive. The original file is never touched and **Back to the original** removes the settings.
-- **Copy develop settings** and **Paste develop settings** take the light and colour of one photo to others. Each keeps its own crop.
-- When an agent proposes a retouch, it is seen on the photo. Compare **Now** with **Proposed** and keep or discard each setting, the crop, the stars and the keywords one by one, or all at once. In albums and boards, proposals appear on each photo or shot.
+- Open a photo and use **Suggested settings**, **Light and colour** (contrast, highlights, shadows, whites, blacks, vibrance, saturation, clarity, dehaze) and the exposure and white balance forms; each is saved with its own button. **Developed** / **Original** switches the view.
+- **Framing** rotates, straightens and crops to a fixed proportion, centred.
+- The developed photo is what the grid, albums, boards, PDFs, downloads and other apps receive. The original file is never touched and **Back to the original** removes the settings. Download it as JPEG or PNG.
+- **Copy develop settings** and **Paste develop settings** take the light and colour of one photo to others, and **Develop selection** does it for several at once. Each keeps its own crop.
+- **Colours** lists the palette of a photo; a click copies the code.
 
 **Search**
 - **Exact text** finds photos by filename, caption or keyword. It works with filters and saved searches.
@@ -242,7 +243,6 @@ On Windows use `.venv/Scripts/python.exe` for the Python commands.
 
 ![Search for "sunset over the sea"](docs/media/search.png)
 ![A photo with its develop settings](docs/media/lightbox.png)
-![A proposed retouch, setting by setting](docs/media/proposal.png)
 ![A board of shots](docs/media/board.png)
 ![Timeline by year and month](docs/media/timeline.png)
 ![Places grouped by country and city](docs/media/places.png)

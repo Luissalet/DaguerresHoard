@@ -18,6 +18,7 @@ import CaptionEditor from "./CaptionEditor";
 import CopyFamilyAddress from "./CopyFamilyAddress";
 import PhotoProductionUses from "./PhotoProductionUses";
 import PhotoExposure from "./PhotoExposure";
+import PhotoPalette from "./PhotoPalette";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
 
@@ -44,6 +45,9 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [fullLoaded, setFullLoaded] = useState(false);
   const [fullFailed, setFullFailed] = useState(false);
+  // the saved develop recipe of the open photo, and whether the original is being looked at instead
+  const [look, setLook] = useState<{ id: string; mark: string } | null>(null);
+  const [original, setOriginal] = useState(false);
   const [captioning, setCaptioning] = useState(false);
   const [captionError, setCaptionError] = useState<string | null>(null);
   const [video, setVideo] = useState<VideoDetail | null>(null);
@@ -75,6 +79,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     setDetail(null);
     setFullLoaded(false);
     setFullFailed(false);
+    setOriginal(false);
     setCaptionError(null);
     setAlbumMsg(null);
     setCraftResult(null);
@@ -231,6 +236,10 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   }
 
   const d = detail?.id === photo.id ? detail : null;
+  const recipeMark = look?.id === photo.id ? look.mark : "";
+  let version = 0;
+  for (const c of recipeMark) version = (version * 31 + c.charCodeAt(0)) | 0;
+  const shown = api.previewUrl(photo.id) + (recipeMark ? (original ? "&original=true" : `&v=${version >>> 0}`) : "");
   const photoUri = photo.video_id ? null : familyAddress("photo", photo.id);
   const exposure = [
     d?.f_number ? `f/${d.f_number}` : null,
@@ -278,7 +287,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           {!fullFailed && (
             <img
               key={photo.id}
-              src={api.previewUrl(photo.id)}
+              src={shown}
               alt={fileName(photo.path)}
               draggable={false}
               className="lightbox-img"
@@ -288,6 +297,12 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
             />
           )}
         </div>
+        {recipeMark && (
+          <div className="develop-view" role="group" aria-label={t === dict.es ? "Vista" : "View"} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <button type="button" className="btn btn-sm" aria-pressed={!original} onClick={() => setOriginal(false)}>{t === dict.es ? "Revelada" : "Developed"}</button>
+            <button type="button" className="btn btn-sm" aria-pressed={original} onClick={() => setOriginal(true)}>{t === dict.es ? "Original" : "Original"}</button>
+          </div>
+        )}
         <div className="zoom-controls">
           <button onClick={() => setZoom((z) => Math.max(1, z / 1.25))} aria-label="Zoom out">
             <Minus size={15} />
@@ -439,7 +454,8 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           </button>
         )}
 
-        {!photo.video_id && <EditsPanel photoId={photo.id} t={t} onExposure={setCraftExposure} />}
+        {!photo.video_id && <PhotoPalette key={`colours:${photo.id}`} id={photo.id} version={recipeMark} t={t} />}
+        {!photo.video_id && <EditsPanel photoId={photo.id} t={t} onExposure={setCraftExposure} onRecipe={(mark) => setLook({ id: photo.id, mark })} />}
         {!photo.video_id && <ReferenceMatch photo={photo} photos={photos} t={t} />}
 
         <section className="side-section craft-actions">

@@ -25,13 +25,14 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Los vídeos (MP4, MOV, MKV, AVI, WebM y otros) usan FFmpeg para indexar fotogramas clave. Se priorizan los cambios de escena y, por defecto, se usa un fotograma de respaldo cada 30 s, con un límite de 48 por vídeo. Los fotogramas pueden aparecer en las búsquedas y abrirse en el visor de fotos. En Vídeos se puede reproducir el archivo desde un instante seleccionado. Usa `DAGUERRE_FFMPEG` y, si hace falta, `DAGUERRE_FFPROBE` para indicar ejecutables fuera de `PATH`. Consulta o cambia el límite de fotogramas, el intervalo y el indexado con `GET` o `POST /photos/api/video-settings`.
 - Fecha EXIF con desfase horario cuando está disponible, cámara, objetivo, exposición, ISO, distancia focal, orientación y GPS. Si se usa la fecha del archivo, se indica.
 - Cuadrícula de miniaturas con desplazamiento infinito y filtro por carpeta indexada, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
+- **Importar fotos**, en la Biblioteca, copia fotos y vídeos desde este dispositivo. `/photos/?video={id}` abre ese vídeo.
 
 **Revelado**
-- Al abrir una foto, la imagen ocupa la pantalla y sus ajustes quedan al lado: exposición, contraste, altas luces, sombras, blancos, negros, temperatura, matiz, intensidad, saturación, claridad y neblina, con histograma y aviso de lo quemado. Lo que mueves se ve en el momento y se guarda solo.
-- **Automático** mide la foto y propone una corrección moderada. **Encuadrar** recorta en libre o en proporción fija, endereza y gira. La línea de **Antes y después** se arrastra sobre la foto.
-- Lo revelado es lo que se ve en todas partes: cuadrícula, álbumes, tableros, PDF, descargas y lo que reciben otras aplicaciones. El archivo original no se toca y **Volver al original** quita los ajustes.
-- **Copiar revelado** y **Pegar revelado** llevan la luz y el color de una foto a otras. Cada una conserva su encuadre.
-- Cuando un agente propone un retoque, se ve sobre la foto. Compara **Ahora** con **Propuesta** y conserva o descarta cada ajuste, el encuadre, las estrellas y las palabras clave por separado, o todo a la vez. En álbumes y tableros las propuestas aparecen en cada foto o toma.
+- Abre una foto y usa **Ajustes sugeridos**, **Luz y color** (contraste, altas luces, sombras, blancos, negros, intensidad, saturación, claridad, neblina) y los formularios de exposición y balance de blancos; cada uno se guarda con su botón. **Revelada** / **Original** cambia la vista.
+- **Encuadre** gira, endereza y recorta centrado en una proporción fija.
+- Lo revelado es lo que reciben la cuadrícula, los álbumes, los tableros, los PDF, las descargas y otras aplicaciones. El archivo original no se toca y **Volver al original** quita los ajustes. Se descarga en JPEG o PNG.
+- **Copiar revelado** y **Pegar revelado** llevan la luz y el color de una foto a otras, y **Revelar selección** lo hace con varias a la vez. Cada una conserva su encuadre.
+- **Colores** muestra la paleta de una foto; al pulsar se copia el código.
 
 **Búsqueda**
 - **Texto exacto** encuentra fotos por nombre de archivo, descripción o palabras clave. Es compatible con filtros y búsquedas guardadas.
@@ -242,7 +243,6 @@ En Windows usa `.venv/Scripts/python.exe` para las órdenes de Python.
 
 ![Búsqueda de «puesta de sol sobre el mar»](docs/media/search.png)
 ![Una foto con sus ajustes de revelado](docs/media/lightbox.png)
-![Un retoque propuesto, ajuste por ajuste](docs/media/proposal.png)
 ![Tablero de tomas](docs/media/board.png)
 ![Línea temporal por año y mes](docs/media/timeline.png)
 ![Lugares agrupados por país y ciudad](docs/media/places.png)

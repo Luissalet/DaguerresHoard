@@ -5,14 +5,18 @@ import { changedFields, editsPatch, parseKeywords, rebaseForm } from "../copilot
 import { useCopilotForm, useCopilotRefresh } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
+import RecipeDevelop from "./RecipeDevelop";
 import RecipeExposure from "./RecipeExposure";
 import RecipeWhiteBalance from "./RecipeWhiteBalance";
+import { announceDeveloped } from "./recipe";
 
 interface Props {
   photoId: string;
   t: Dict;
   // the recipe's exposure becomes the starting point of the exposure slider below
   onExposure?: (ev: number) => void;
+  // how the saved recipe looks now, so the picture and its colours are read again
+  onRecipe?: (mark: string) => void;
 }
 
 interface FormValues {
@@ -30,7 +34,7 @@ function recipeSummary(recipe: Record<string, unknown>): string[] {
   });
 }
 
-export default function EditsPanel({ photoId, t, onExposure }: Props) {
+export default function EditsPanel({ photoId, t, onExposure, onRecipe }: Props) {
   const [edits, setEdits] = useState<PhotoEdits | null>(null);
   const [label, setLabel] = useState("");
   const [keywords, setKeywords] = useState("");
@@ -52,6 +56,7 @@ export default function EditsPanel({ photoId, t, onExposure }: Props) {
 
   function adopt(e: PhotoEdits, keepTyped = false) {
     setEdits(e);
+    onRecipe?.(Object.keys(e.recipe).length ? JSON.stringify(e.recipe) : "");
     const next: FormValues = { label: e.label ?? "", keywords: (e.keywords ?? []).join(", ") };
     const form = keepTyped && baseRef.current ? rebaseForm(baseRef.current, next, formRef.current) : next;
     baseRef.current = next;
@@ -103,6 +108,7 @@ export default function EditsPanel({ photoId, t, onExposure }: Props) {
     try {
       const updated = await fn();
       if (!isCurrent(scope)) return;
+      if (JSON.stringify(updated.recipe) !== JSON.stringify(edits?.recipe)) announceDeveloped();
       adopt(updated, keepTyped);
       if (updated.sidecar_write?.written) setMsg(t.sidecar_written);
       else if (updated.sidecar_write?.error) setError(updated.sidecar_write.error);
@@ -171,6 +177,8 @@ export default function EditsPanel({ photoId, t, onExposure }: Props) {
       <RecipeExposure key={photoId} photoId={photoId} value={edits.recipe.exposure} busy={busy} t={t}
         onSave={(exposure) => run(() => api.setEdits(photoId, { recipe: { exposure } }), true)} />
       <RecipeWhiteBalance key={`wb:${photoId}`} photoId={photoId} recipe={edits.recipe} busy={busy} t={t}
+        onSave={(recipe) => run(() => api.setEdits(photoId, { recipe }), true)} />
+      <RecipeDevelop key={`dev:${photoId}`} photoId={photoId} recipe={edits.recipe} busy={busy} t={t}
         onSave={(recipe) => run(() => api.setEdits(photoId, { recipe }), true)} />
       {importedCount > 0 && (
         <p className="muted small" title={Object.keys(edits.imported_not_applied?.crs ?? {}).join(", ")}>

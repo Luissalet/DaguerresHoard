@@ -54,6 +54,7 @@ export default function App() {
     const address = new URLSearchParams(location.search);
     if (address.get("board") || address.get("view") === "production") return "production";
     if (address.get("place")) return "places";
+    if (address.get("video")) return "videos";
     return address.get("album") ? "albums" : "library";
   });
   const [lang, setLang] = useState<Lang>(initialLang);
@@ -80,6 +81,8 @@ export default function App() {
   const [linkedShot] = useState(() => new URLSearchParams(location.search).get("shot"));
   const [linkedAlbum] = useState<string | null>(() => new URLSearchParams(location.search).get("album"));
   const [linkedPlace, setLinkedPlace] = useState(() => new URLSearchParams(location.search).get("place"));
+  // ?video=<id> opens that video (where hoard://daguerre/video links land).
+  const [linkedVideo, setLinkedVideo] = useState(() => new URLSearchParams(location.search).get("video"));
   const [platformIsWindows] = useState(() => navigator.userAgent.toLowerCase().includes("windows"));
 
   const t = dict[lang];
@@ -140,7 +143,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar page={page} onNavigate={next => { setLinkedPlace(null); setPage(next); }} t={t} status={status} />
+      <Sidebar page={page} onNavigate={next => { setLinkedPlace(null); setLinkedVideo(null); setPage(next); }} t={t} status={status} />
       <div className="main">
         <header className="topbar">
           <div className="topbar-title">
@@ -184,6 +187,7 @@ export default function App() {
               platformIsWindows={platformIsWindows}
               status={status}
               onOpenSettings={() => setPage("settings")}
+              onImported={refreshStatus}
             />
           )}
           {page === "search" && (
@@ -198,7 +202,7 @@ export default function App() {
           {page === "albums" && <AlbumsPage t={t} platformIsWindows={platformIsWindows} initialAlbumId={linkedAlbum} />}
           {page === "production" && <ProductionPage t={t} initialId={linkedBoard}
             initialRevision={linkedRevision} initialShot={linkedShot} />}
-          {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} />}
+          {page === "videos" && <VideosPage t={t} platformIsWindows={platformIsWindows} status={status} initialId={linkedVideo} />}
           {page === "settings" && <SettingsPage t={t} status={status} onChanged={refreshStatus} />}
           {page === "activity" && <ActivityPage t={t} />}
           {linkedPhoto && <Lightbox arrived photos={[linkedPhoto]} index={0} onIndexChange={()=>{}} onClose={()=>setLinkedPhoto(null)} t={t} platformIsWindows={platformIsWindows} />}

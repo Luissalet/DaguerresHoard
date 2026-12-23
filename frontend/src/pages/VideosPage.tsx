@@ -12,9 +12,10 @@ interface Props {
   t: Dict;
   platformIsWindows: boolean;
   status: LibraryStatus | null;
+  initialId?: string | null;
 }
 
-export default function VideosPage({ t, platformIsWindows, status }: Props) {
+export default function VideosPage({ t, platformIsWindows, status, initialId }: Props) {
   const [videos, setVideos] = useState<VideoSummary[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -73,6 +74,14 @@ export default function VideosPage({ t, platformIsWindows, status }: Props) {
       if (ticket === opening.current) setError(errorText(e));
     }
   }
+
+  // Arriving on one video (…?video=<id>).
+  // Its own message: loading the list must not wipe it.
+  const [linkError, setLinkError] = useState<string | null>(null);
+  useEffect(() => {
+    if (initialId) api.getVideo(initialId).then(setOpen).catch((e) => setLinkError(errorText(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function seekTo(ts: number) {
     const el = playerRef.current;
@@ -177,6 +186,7 @@ export default function VideosPage({ t, platformIsWindows, status }: Props) {
     <div>
       {note && <p className="muted small">{note}</p>}
       {error && <p className="error-text">{error}</p>}
+      {linkError && <p className="error-text" role="alert">{linkError}</p>}
       <div className="grid">
         {videos.map((v) => (
           <button key={v.id} className="video-card" onClick={() => openVideo(v)} title={v.path}>

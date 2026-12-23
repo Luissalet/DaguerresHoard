@@ -16,7 +16,7 @@ test("stored exposure uses partial native patches, retains later drafts and cann
     api.getEdits=async id=>structuredClone(stored[id]);
     api.setEdits=(id,patch)=>{calls.push({id,patch});if(fail){fail=false;return Promise.reject(new Error("Retry exposure"));}return new Promise(resolve=>pending.push(()=>{const value=patch.recipe.exposure;if(value===null)delete stored[id].recipe.exposure;else stored[id].recipe.exposure=value;resolve(structuredClone(stored[id]));}));};
     const props=id=>({photoId:id,t:dict.en});const input=()=>rendered.root.findAllByType("input").find(i=>i.props.type==="number");
-    const labels=()=>rendered.root.findAllByType("input").filter(i=>i.props.type!=="number");
+    const labels=()=>rendered.root.findAllByType("input").filter(i=>!["number","range"].includes(i.props.type));
     const button=text=>rendered.root.findAllByType("button").find(b=>b.props.children===text);
     const form=()=>rendered.root.findAllByType("form").find(f=>f.findAllByType("input").some(i=>i.props.type==="number"));
     const submit=async()=>act(async()=>form().props.onSubmit({preventDefault(){}}));
