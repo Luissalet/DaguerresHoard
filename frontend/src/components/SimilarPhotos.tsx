@@ -43,7 +43,7 @@ export default function SimilarPhotos({ photo, t, onOpen }: { photo: Photo; t: D
     <h3 className="side-label">{t.similar_photos}</h3>
     <p className="muted small similar-photos__source">{t.similar_source}: {fileName(photo.path)}</p>
     {result && <p className="small" role="status">{t.similar_progress(items.length, result.indexed_total)}</p>}
-    {result?.note && <p className="muted small">{result.note}</p>}
+    {result?.note && <p className="muted small">{result.note.startsWith("The semantic image model") ? t.model_fallback : result.note}</p>}
     {result?.embedder && <p className="muted small similar-photos__model">{t.similar_index}: {result.embedder}</p>}
     {items.length > 0 && <ol className="similar-photos__list">
       {items.map((item, index) => <li key={item.id}>
