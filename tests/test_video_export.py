@@ -80,3 +80,14 @@ def test_silent_interval_and_invalid_bounds_do_not_edit_source(library, tmp_path
     with pytest.raises(ValidationError, match="FFmpeg is unavailable"):
         library.export_video_clip(video["id"], 0, 1)
     assert (source.read_bytes(), source.stat().st_mtime_ns) == before
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="optional FFmpeg missing")
+def test_a_video_of_odd_width_and_height_is_exported(library, tmp_path):
+    source = tmp_path / "originals" / "odd.webm"
+    source.parent.mkdir(parents=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=161x121:rate=10:duration=2",
+                    "-c:v", "libvpx", str(source)], capture_output=True, check=True)
+    _index_sync(library, source.parent)
+    receipt = library.export_video_clip(library.list_videos()["results"][0]["id"], 0, 1)
+    assert (receipt["measured"]["width"], receipt["measured"]["height"]) == (162, 122)

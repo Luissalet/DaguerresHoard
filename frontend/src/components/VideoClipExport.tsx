@@ -28,7 +28,7 @@ export default function VideoClipExport({ video, t, positionReady, getPosition }
   const serial = useRef(0);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const valid = start !== "" && end !== "" && Number.isFinite(Number(start)) && Number.isFinite(Number(end))
-    && Number(start) >= 0 && Number(end) > Number(start);
+    && Number(start) >= 0 && Number(end) > Number(start) && (video.duration == null || Number(end) <= video.duration);
   const receipt = result?.video_id === video.id ? result : null;
   useCopilotForm(() => ({ kind: "video-clip-export", object_id: video.id,
     dirty: start !== "0" || end !== (video.duration == null ? "" : String(video.duration)),
@@ -38,7 +38,7 @@ export default function VideoClipExport({ video, t, positionReady, getPosition }
   function position(field: "start" | "end") {
     const time = getPosition();
     if (time === null || !Number.isFinite(time)) return;
-    if (field === "start") setStart(String(time)); else setEnd(String(time));
+    if (field === "start") setStart(String(time)); else setEnd(String(Math.min(time, video.duration ?? time)));
   }
 
   async function submit() {
@@ -77,7 +77,7 @@ export default function VideoClipExport({ video, t, positionReady, getPosition }
       <button className="btn btn-primary" disabled={!valid || busy}>{busy ? t.clip_busy : t.clip_export}</button>
     </form>
     {busy && <p role="status" className="small">{t.clip_pending}</p>}
-    {error && <div role="alert"><p className="error-text">{error}</p><button className="btn" disabled={!valid || busy} onClick={() => void submit()}>{t.clip_retry}</button></div>}
+    {error && <div role="alert"><p className="error-text" title={error}>{t.clip_failed}</p><button className="btn" disabled={!valid || busy} onClick={() => void submit()}>{t.clip_retry}</button></div>}
     {receipt && <div className="video-clip-receipt" role="status">
       <h4>{receipt.source_name}</h4>
       <p className="small">{t.clip_requested}: {receipt.requested.start_s}–{receipt.requested.end_s} s

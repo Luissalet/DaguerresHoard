@@ -52,6 +52,7 @@ export interface Dict {
   clip_use_position: string;
   clip_target: string;
   clip_interval_help: string;
+  clip_failed: string;
   clip_busy: string;
   clip_export: string;
   clip_pending: string;
@@ -358,6 +359,7 @@ export const dict: Record<Lang, Dict> = {
     clip_end: "End (seconds)",
     clip_use_position: "Use player position",
     clip_target: "Requested duration",
+    clip_failed: "The interval could not be exported. Check that the video is still in its folder and that FFmpeg is installed.",
     clip_interval_help: "Choose a start at or after zero and an end after it, within the video.",
     clip_busy: "Exporting…",
     clip_export: "Export interval",
@@ -685,6 +687,7 @@ export const dict: Record<Lang, Dict> = {
     clip_end: "Final (segundos)",
     clip_use_position: "Usar posición del reproductor",
     clip_target: "Duración solicitada",
+    clip_failed: "No se ha podido exportar el intervalo. Comprueba que el vídeo sigue en su carpeta y que FFmpeg está instalado.",
     clip_interval_help: "Elige un inicio desde cero y un final posterior, dentro del vídeo.",
     clip_busy: "Exportando…",
     clip_export: "Exportar intervalo",

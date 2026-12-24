@@ -39,9 +39,10 @@ def create(library, video_id: str, start_s: float, end_s: float) -> dict:
             extractor.ffmpeg, "-hide_banner", "-nostdin", "-v", "error",
             "-ss", str(start_s), "-i", str(source), "-t", str(end_s - start_s),
             "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
+            "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",  # H.264 takes no odd width or height
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-map_metadata", "-1", "-movflags", "+faststart", str(partial),
-        ], FRAME_TIMEOUT_S)
+        ], FRAME_TIMEOUT_S + 30 * (end_s - start_s))  # a long interval takes its time
         if proc.returncode or not partial.is_file() or not partial.stat().st_size:
             detail = proc.stderr.decode("utf-8", "replace").strip()[-1000:]
             raise ValidationError(f"FFmpeg could not export the interval: {detail or 'no video output'}")
