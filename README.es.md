@@ -26,7 +26,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - Fecha EXIF con desfase horario cuando está disponible, cámara, objetivo, exposición, ISO, distancia focal, orientación y GPS. Si se usa la fecha del archivo, se indica.
 - Cuadrícula de miniaturas con desplazamiento infinito y filtro por carpeta indexada, visor con zoom y desplazamiento sobre una vista previa grande, panel EXIF, tira de fotos similares, temas claro y oscuro, inglés y español.
 - **Importar fotos**, en la Biblioteca, copia fotos y vídeos desde este dispositivo. `/photos/?video={id}` abre ese vídeo.
-- Los archivos soltados en cualquier parte de Fotos entran en la biblioteca, y también en el álbum o tablero abierto. Con una foto abierta: 1–5 la valoran, `\` mantenida enseña el original, `y` pone el antes y después, Intro cierra el encuadre. Escape sale de una selección y las filas al ordenar se pueden arrastrar.
+- Los archivos soltados en cualquier parte de Fotos entran en la biblioteca, y también en el álbum o tablero abierto. Con una foto abierta: 1–5 la valoran, `\` mantenida enseña el original, `y` pone el antes y después, Intro guarda el recorte. Escape sale de una selección y las filas al ordenar se pueden arrastrar.
 
 **Revelado**
 - Abre una foto y usa **Ajustes sugeridos**, **Luz y color** (contraste, altas luces, sombras, blancos, negros, intensidad, saturación, claridad, neblina) y los formularios de exposición y balance de blancos; la foto cambia mientras se mueve un control y cada grupo se guarda con su botón. **Revelada** / **Original** cambia la vista y **Antes y después** pone una línea que se arrastra sobre la foto.

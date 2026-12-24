@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCopilotForm } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
-import { tryOut } from "./liveDevelop";
+import { tryOut, useUnsaved } from "./liveDevelop";
 
 const keys = ["temperature", "tint"] as const;
 type Field = typeof keys[number];
@@ -46,6 +46,8 @@ export default function RecipeWhiteBalance({ photoId, recipe, busy, t, onSave }:
   }, [draft, recipe.temperature, recipe.tint]);
   useCopilotForm(() => ({ kind: "photo-white-balance", object_id: photoId, dirty: changed.length > 0,
     fields: { ...draft, saved_recipe: { temperature: recipe.temperature ?? null, tint: recipe.tint ?? null } } }));
+
+  useUnsaved("balance", changed.length > 0);
 
   async function save(patch: Patch) {
     const sent = { ...current.current };

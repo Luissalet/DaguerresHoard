@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { PhotoDetail } from "../types";
+import { useUnsaved } from "./liveDevelop";
 
 interface Props {
   id: string;
@@ -16,6 +17,7 @@ export default function CaptionEditor({ id, caption, t, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
+  useUnsaved("caption", draft !== null && draft !== caption);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();

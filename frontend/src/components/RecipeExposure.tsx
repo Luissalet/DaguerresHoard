@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCopilotForm } from "../copilot-hooks";
 import type { Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
-import { tryOut } from "./liveDevelop";
+import { tryOut, useUnsaved } from "./liveDevelop";
 
 interface Props {
   photoId: string;
@@ -33,6 +33,8 @@ export default function RecipeExposure({ photoId, value, busy, t, onSave }: Prop
     const typed = Number(draft);
     tryOut({ exposure: draft !== text(value) && draft !== "" && Math.abs(typed) <= 5 ? typed : undefined });
   }, [draft, value]);
+
+  useUnsaved("exposure", draft !== text(value));
 
   async function save(value: number | null) {
     const sent = current.current;

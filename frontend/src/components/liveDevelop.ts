@@ -1,5 +1,5 @@
 // What is being tried on the open photo and not yet saved: the panel writes it, the picture reads it.
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 export interface Live {
   /** Settings that differ from the saved recipe; null clears one. */
@@ -12,8 +12,19 @@ export interface Live {
   compare: boolean;
 }
 
-/** How many develop settings are tried and not saved, so leaving the photo can ask first. */
-export const pending = { count: 0 };
+const unsaved = new Set<string>();
+
+/** Whether the open photo has something written or tried and not saved, so leaving it can ask first. */
+export const hasUnsaved = () => unsaved.size > 0;
+
+/** A form of the open photo tells here whether it has something not saved. */
+export function useUnsaved(form: string, dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    unsaved.add(form);
+    return () => { unsaved.delete(form); };
+  }, [form, dirty]);
+}
 
 const REST: Live = { draft: {}, cropping: false, ratio: null, compare: false };
 let state = REST;

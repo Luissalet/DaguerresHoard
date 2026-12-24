@@ -20,7 +20,7 @@ import PhotoProductionUses from "./PhotoProductionUses";
 import PhotoExposure from "./PhotoExposure";
 import PhotoPalette from "./PhotoPalette";
 import LiveStage from "./LiveStage";
-import { pending, resetLive, setLive, tryOut, useLive } from "./liveDevelop";
+import { hasUnsaved, resetLive, setLive, tryOut, useLive } from "./liveDevelop";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
 
@@ -114,9 +114,15 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   }, [photo?.id, playing]);
 
   useEffect(() => resetLive, []);
+  // the browser's own way out: reload, back or closing the window
+  useEffect(() => {
+    const ask = (event: BeforeUnloadEvent) => { if (hasUnsaved()) { event.preventDefault(); event.returnValue = ""; } };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, []);
 
   function mayLeave() {
-    return !pending.count || window.confirm(t === dict.es ? "Hay cambios de revelado sin guardar. ¿Descartarlos?" : "There are develop settings not saved. Discard them?");
+    return !hasUnsaved() || window.confirm(t === dict.es ? "Hay cambios sin guardar en esta foto. ¿Descartarlos?" : "This photo has changes that are not saved. Discard them?");
   }
 
   function close() {
@@ -141,7 +147,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         if (e.key === "\\" && recipeMark) { setOriginal(true); return; }
         if (e.key.toLowerCase() === "y" && recipeMark && !live.cropping) { setOriginal(false); setLive({ compare: !live.compare }); return; }
       }
-      if (e.key === "Enter" && live.cropping && !(e.target instanceof HTMLButtonElement)) { setLive({ cropping: false }); return; }
+      if (e.key === "Enter" && live.cropping && !(e.target instanceof HTMLButtonElement)) { document.querySelector<HTMLButtonElement>("[data-save-crop]")?.click(); return; }
       if (e.key === "Escape" && live.cropping) { setLive({ cropping: false }); tryOut({ crop: undefined }); }
       else if (e.key === "Escape") close();
       else if (e.key === "ArrowLeft") go(-1);
@@ -408,6 +414,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
                   frames={video.frames}
                   activeId={photo.id}
                   onPick={(f) => {
+                    if (!mayLeave()) return;
                     const i = photos.findIndex((p) => p.id === f.id);
                     if (i >= 0) {
                       setDetached(null);

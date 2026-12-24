@@ -3,7 +3,7 @@ import { Copy, Crop as CropIcon, Download, RotateCw, Wand2 } from "lucide-react"
 import { api, errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
-import { pending, setLive, tryOut, useLive } from "./liveDevelop";
+import { setLive, tryOut, useLive, useUnsaved } from "./liveDevelop";
 import { ALL_KEYS, RATIOS, SETTINGS, WHOLE_FRAME, asLook, centred, copiedDevelop, copyDevelop, cropOrNull, turned, type Crop, type Recipe } from "./recipe";
 
 interface Props {
@@ -63,7 +63,8 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
     if (await onSave(patch)) setBefore(null);
   }
   const changed = SETTINGS.map((s) => s.key).filter((key) => draft[key] !== undefined && draft[key] !== (recipe[key] ?? 0));
-  useEffect(() => { pending.count = changed.length; return () => { pending.count = 0; }; }, [changed.length]);
+  useUnsaved("develop", changed.length > 0);
+  useUnsaved("crop", draft.crop !== undefined && JSON.stringify(cropOrNull(tried)) !== JSON.stringify(cropOrNull(crop)));
 
   return (
     <div className="side-section edits-form" data-develop="">
@@ -122,7 +123,7 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
           onKeyUp={(e) => { if (!live.cropping) void onSave({ crop: cropOrNull({ ...crop, angle: Number(e.currentTarget.value) }) }); }} />
       </label>
       {live.cropping ? <>
-        <button type="button" className="btn btn-primary" disabled={busy}
+        <button type="button" className="btn btn-primary" disabled={busy} data-save-crop=""
           onClick={async () => { if (await onSave({ crop: cropOrNull(tried) })) { setLive({ cropping: false }); tryOut({ crop: undefined }); } }}>
           {es ? "Guardar recorte" : "Save crop"}
         </button>

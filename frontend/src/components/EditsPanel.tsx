@@ -9,6 +9,7 @@ import RecipeDevelop from "./RecipeDevelop";
 import RecipeExposure from "./RecipeExposure";
 import RecipeWhiteBalance from "./RecipeWhiteBalance";
 import { announceDeveloped } from "./recipe";
+import { useUnsaved } from "./liveDevelop";
 
 interface Props {
   photoId: string;
@@ -106,6 +107,7 @@ export default function EditsPanel({ photoId, t, onExposure, onRecipe }: Props) 
   }, []);
 
   const changed = () => changedFields(baseRef.current, formRef.current);
+  useUnsaved("labels", !!edits && Object.keys(changed()).length > 0);
   useCopilotForm(() => (edits ? { kind: "photo-edits", object_id: photoId, dirty: Object.keys(changed()).length > 0, fields: changed() } : null));
 
   async function run(fn: () => Promise<PhotoEdits>, keepTyped = true) {
