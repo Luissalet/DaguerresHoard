@@ -70,6 +70,10 @@ def _lines(draw: ImageDraw.ImageDraw, text: str, font: Any, width: int, most: in
             else:
                 out.append(line)
                 line = word
+            while len(line) > 1 and draw.textlength(line, font=font) > width:  # a word wider than the page goes on below
+                fits = next((n for n in range(len(line) - 1, 1, -1) if draw.textlength(line[:n], font=font) <= width), 1)
+                out.append(line[:fits])
+                line = line[fits:]
         if line:
             out.append(line)
     if len(out) > most:
