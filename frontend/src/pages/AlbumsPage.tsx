@@ -9,6 +9,7 @@ import AlbumShare from "../components/AlbumShare";
 import AlbumOrder from "../components/AlbumOrder";
 import FamilyRelated from "../components/FamilyRelated";
 import { FAMILY, familyAddress, familyReferenceAddress, loadScript } from "../components/family-links";
+import Proposals from "../components/Proposals";
 import DocumentImport from "../components/DocumentImport";
 import SelectionExport from "../components/SelectionExport";
 import ProductionSelection from "../components/ProductionSelection";
@@ -329,6 +330,7 @@ export default function AlbumsPage({ t, platformIsWindows, initialAlbumId }: Pro
         {openAlbum.id === initialAlbumId && <span className="sr-only" role="status">
           {es ? "Abierto desde la familia: " : "Opened from the family: "}{openAlbum.name}
         </span>}
+        <Proposals key={"proposals-" + openAlbum.id} uri={familyAddress("album", openAlbum.id)} lang={es ? "es" : "en"} onApplied={() => reread.current()} />
         {importReceipt?.id === openAlbum.id && (
           <p className="muted small" role="status">{es
             ? `Se han importado ${importReceipt.indexed} de ${importReceipt.pages} páginas.`

@@ -33,6 +33,7 @@ En la cuadrícula de fotos y en los resultados de búsqueda, **Valorar selecció
 - **Encuadre** gira, endereza, recorta arrastrando un marco sobre la foto (libre o en proporción fija) o centrado en una proporción.
 - Lo revelado es lo que reciben la cuadrícula, los álbumes, los tableros, los PDF, las descargas y otras aplicaciones. El archivo original no se toca y **Volver al original** quita los ajustes. Se descarga en JPEG o PNG.
 - **Copiar revelado** y **Pegar revelado** llevan la luz y el color de una foto a otras, y **Revelar selección** lo hace con varias a la vez. Cada una conserva su encuadre.
+- Lo que un agente propone para una foto, un álbum o un tablero se decide en su página, cambio a cambio o todo a la vez. En una foto, **Propuesta** la enseña con el revelado propuesto junto a **Revelada** y **Original**.
 - **Colores** muestra la paleta de una foto; al pulsar se copia el código.
 
 **Búsqueda**

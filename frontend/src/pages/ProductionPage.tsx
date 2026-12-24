@@ -5,6 +5,7 @@ import CopyFamilyAddress from "../components/CopyFamilyAddress";
 import FamilyRelated from "../components/FamilyRelated";
 import { MemoryPublication } from "../components/PhotoPublication";
 import OrderList from "../components/OrderList";
+import Proposals from "../components/Proposals";
 import ProductionPreview from "../components/ProductionPreview";
 import ProductionFraming from "../components/ProductionFraming";
 import ProductionBoardSelection from "../components/ProductionBoardSelection";
@@ -309,6 +310,8 @@ export default function ProductionPage({ t, initialId, initialRevision, initialS
       </button>
     </div>}
     {restoreError && <p className="error-text" role="alert">{restoreError}</p>}
+    {!initialRevision && <Proposals key={"proposals-" + board.id} uri={`hoard://daguerre/board/${board.id}`} lang={es ? "es" : "en"}
+      onApplied={() => { api.getProduction(board.id).then(setBoard).catch(failure => setError(errorText(failure))); }} />}
     {initialRevision && <ProductionRevisionComparison board={board} t={t} returnQuery={query} />}
     {selectedShot && !arrivedShot && <p role="status">{es ? "Esta revisión no contiene la toma enlazada." : "This revision does not contain the linked shot."}</p>}
     <details className="selection-album" onToggle={event => setHistoryOpen(event.currentTarget.open)}>

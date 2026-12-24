@@ -1659,7 +1659,8 @@ body { font-family: var(--hoard-font-sans); }
 .photo-production-uses li > a { display: inline-block; padding-block: 4px; }
 
 /* developing a photo */
-.develop-view { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; z-index: 2; }
+.develop-view { position: absolute; top: 12px; left: 12px; right: 60px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; pointer-events: none; }
+.develop-view .btn { pointer-events: auto; }
 .develop-view .btn[aria-pressed="true"] { border-color: var(--hoard-accent); color: var(--hoard-accent); }
 .palette-row { justify-content: flex-start; margin-bottom: 4px; }
 .palette-swatch { width: 18px; height: 18px; flex: none; border-radius: 4px; border: 1px solid var(--border); }
@@ -1694,3 +1695,6 @@ body { font-family: var(--hoard-font-sans); }
   .lightbox-img { max-width: calc(100% - 16px); max-height: calc(100% - 112px); }
   .develop-view .btn { padding: 6px 8px; }
 }
+
+/* What an agent proposes for a photo, an album or a board. */
+hoard-proposal.proposals { display: block; --hoard-sans: var(--hoard-font-sans); }

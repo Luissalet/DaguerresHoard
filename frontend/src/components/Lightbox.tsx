@@ -20,6 +20,7 @@ import PhotoProductionUses from "./PhotoProductionUses";
 import PhotoExposure from "./PhotoExposure";
 import PhotoPalette from "./PhotoPalette";
 import LiveStage from "./LiveStage";
+import Proposals, { useProposedRecipe } from "./Proposals";
 import { hasUnsaved, resetLive, setLive, tryOut, useLive } from "./liveDevelop";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
@@ -50,6 +51,8 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   // the saved develop recipe of the open photo, and whether the original is being looked at instead
   const [look, setLook] = useState<{ id: string; mark: string } | null>(null);
   const [original, setOriginal] = useState(false);
+  // the photo as it would be with what an agent proposes for it
+  const [suggested, setSuggested] = useState(false);
   const live = useLive();
   const [liveReady, setLiveReady] = useState(false);
   const [captioning, setCaptioning] = useState(false);
@@ -84,6 +87,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     setFullLoaded(false);
     setFullFailed(false);
     setOriginal(false);
+    setSuggested(false);
     resetLive();
     setCaptionError(null);
     setAlbumMsg(null);
@@ -214,6 +218,11 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
     photo ? { kind: "photo-album-add", object_id: photo.id, dirty: albumName.trim() !== "", fields: albumName.trim() ? { album: albumName.trim() } : {} } : null,
   );
 
+  const recipeMark = photo && look?.id === photo.id ? look.mark : "";
+  const proposed = useProposedRecipe(photo && !photo.video_id ? familyAddress("photo", photo.id) : null, recipeMark);
+  // what is being tried by hand comes before what is proposed
+  const seeing = suggested && !!proposed && !live.cropping && !Object.keys(live.draft).length;
+
   if (!photo) return null;
 
   function onPointerDown(e: React.PointerEvent) {
@@ -276,14 +285,13 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
   }
 
   const d = detail?.id === photo.id ? detail : null;
-  const recipeMark = look?.id === photo.id ? look.mark : "";
   let version = 0;
   for (const c of recipeMark) version = (version * 31 + c.charCodeAt(0)) | 0;
   const shown = api.previewUrl(photo.id) + (recipeMark ? (original ? "&original=true" : `&v=${version >>> 0}`) : "");
   // Something is being tried or compared: the picture is developed here instead of asked of the server.
-  const trying = !photo.video_id && (Object.keys(live.draft).length > 0 || live.cropping || live.compare);
+  const trying = !photo.video_id && (Object.keys(live.draft).length > 0 || live.cropping || live.compare || seeing);
   const tried: Record<string, unknown> = {};
-  if (trying) for (const [key, value] of Object.entries({ ...(recipeMark ? JSON.parse(recipeMark) : {}), ...live.draft })) if (value !== null) tried[key] = value;
+  if (trying) for (const [key, value] of Object.entries(seeing ? proposed : { ...(recipeMark ? JSON.parse(recipeMark) : {}), ...live.draft })) if (value !== null) tried[key] = value;
   const covered = trying && liveReady;
   const photoUri = photo.video_id ? null : familyAddress("photo", photo.id);
   const exposure = [
@@ -343,9 +351,10 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           )}
         </div>
         {trying && <LiveStage key={`live:${photo.id}`} id={photo.id} recipe={tried} live={live} original={original} onReady={setLiveReady} t={t} />}
-        {(recipeMark || trying) && !live.cropping && (
+        {(recipeMark || trying || proposed) && !live.cropping && (
           <div className="develop-view" role="group" aria-label={t === dict.es ? "Vista" : "View"} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <button type="button" className="btn btn-sm" aria-pressed={!original} onClick={() => setOriginal(false)}>{t === dict.es ? "Revelada" : "Developed"}</button>
+            <button type="button" className="btn btn-sm" aria-pressed={!original && !seeing} onClick={() => { setOriginal(false); setSuggested(false); }}>{t === dict.es ? "Revelada" : "Developed"}</button>
+            {proposed && <button type="button" className="btn btn-sm" aria-pressed={seeing && !original} onClick={() => { setOriginal(false); setSuggested(true); }}>{t === dict.es ? "Propuesta" : "Proposed"}</button>}
             <button type="button" className="btn btn-sm" aria-pressed={original} onClick={() => setOriginal(true)}>Original</button>
             <button type="button" className="btn btn-sm" aria-pressed={live.compare} onClick={() => { setOriginal(false); setLive({ compare: !live.compare }); }}>{t === dict.es ? "Antes y después" : "Before and after"}</button>
           </div>
@@ -371,6 +380,10 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
             relatedRef.current?.scrollIntoView({ block: "nearest" });
           }}>{t === dict.es ? "Relacionado" : "Related"}</button>
         </div>}
+        {photoUri && <Proposals key={"proposals-" + photo.id} uri={photoUri} lang={t === dict.es ? "es" : "en"} onApplied={() => {
+          window.dispatchEvent(new Event("daguerre:edits"));
+          api.getPhoto(photo.id).then(fresh => { if (openId.current === fresh.id) setDetail(fresh); }).catch(() => {});
+        }} />}
         {photoUri && <PhotoExposure key={"ev-" + photo.id} id={photo.id} t={t} />}
         {photoUri && <PhotoProductionUses key={"production-" + photo.id} id={photo.id} t={t} />}
         {photoUri && <PhotoPublication key={photo.id} id={photo.id} t={t} />}

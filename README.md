@@ -33,6 +33,7 @@ In the photo grid and search results, **Rate selection** applies a star rating, 
 - **Framing** rotates, straightens, crops by dragging a frame over the photo (free or at a fixed proportion) or centred at a proportion.
 - The developed photo is what the grid, albums, boards, PDFs, downloads and other apps receive. The original file is never touched and **Back to the original** removes the settings. Download it as JPEG or PNG.
 - **Copy develop settings** and **Paste develop settings** take the light and colour of one photo to others, and **Develop selection** does it for several at once. Each keeps its own crop.
+- What an agent proposes for a photo, an album or a board is decided on its page, one change at a time or all at once. On a photo, **Proposed** shows it with the suggested develop settings beside **Developed** and **Original**.
 - **Colours** lists the palette of a photo; a click copies the code.
 
 **Search**
