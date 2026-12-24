@@ -1,4 +1,4 @@
-const es=localStorage.getItem('daguerre-lang')==='es';
+const es=(localStorage.getItem('daguerre-lang')||((navigator.language||'').toLowerCase().startsWith('es')?'es':'en'))==='es';
 document.documentElement.dataset.theme=localStorage.getItem('daguerre-theme')||'dark';
 document.getElementById('message').textContent=es?'Este módulo está apagado. Actívalo para continuar.':'This module is OFF. Activate it to continue.';
 const button=document.getElementById('activate');button.textContent=es?'Activar':'Activate';

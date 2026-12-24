@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let language=localStorage.getItem('daguerre-lang')||'en';
+let language=localStorage.getItem('daguerre-lang')||((navigator.language||'').toLowerCase().startsWith('es')?'es':'en');
 let photoOffset=0,projectId=null,projectRead=0,moduleState={};
 const text=(en,es)=>language==='es'?es:en;
 function element(tag,label,parent){const n=document.createElement(tag);if(label)n.textContent=label;if(parent)parent.append(n);return n;}
