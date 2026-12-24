@@ -60,7 +60,13 @@ def illustration_create(payload: Create):
     canvas, native_canvas = store.canvas_settings(payload.width, payload.height, payload.units)
     item = store.create(payload.title, canvas=canvas)
     root = store.project_root(item["id"])
-    results = sessions.execute(item["id"], root / "project.durer", [], new_document=native_canvas)
+    try:
+        results = sessions.execute(item["id"], root / "project.durer", [], new_document=native_canvas)
+    except TimeoutError:
+        raise
+    except Exception:
+        store.discard(item["id"])
+        raise
     return {"illustration": store.read(item["id"]), "results": results}
 
 

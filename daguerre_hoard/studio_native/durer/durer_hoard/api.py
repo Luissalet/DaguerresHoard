@@ -98,6 +98,7 @@ def illustrations():
 
 @router.post("/api/illustrations")
 def new_illustration(payload: CreateRequest):
+    item = None
     try:
         canvas, native_canvas = store.canvas_settings(payload.width, payload.height, payload.units)
         item = store.create(payload.title, canvas=canvas)
@@ -105,6 +106,8 @@ def new_illustration(payload: CreateRequest):
         results = sessions.execute(item["id"], root / "project.durer", [], new_document=native_canvas)
         return {**project, "results": results}
     except Exception as exc:
+        if item and not isinstance(exc, TimeoutError):
+            store.discard(item["id"])
         raise HTTPException(503, str(exc)) from exc
 
 
@@ -121,6 +124,7 @@ async def import_illustration(title: str, file: UploadFile = File(...)):
     if not contents or len(contents) > 50 * 1024 * 1024:
         raise HTTPException(413, "File must be between 1 byte and 50 MB")
     staged.write_bytes(contents)
+    item = None
     try:
         item = store.create(title, source=staged, source_name=filename)
         project, root = _project(item["id"])
@@ -128,9 +132,17 @@ async def import_illustration(title: str, file: UploadFile = File(...)):
         results = await asyncio.to_thread(
             sessions.execute, item["id"], root / "project.durer",
             [{"name": "open_file", "arguments": {"path": source_path}}])
+        if failed_results(results[:1]):
+            await asyncio.to_thread(sessions.reset, item["id"])
+            store.discard(item["id"])
+            raise HTTPException(422, "The file could not be read: it is damaged or is not what its extension says")
         return {**project, "results": results}
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(503, f"Import was copied but native open failed: {exc}") from exc
+        if item and not isinstance(exc, TimeoutError):
+            store.discard(item["id"])
+        raise HTTPException(503, f"The file could not be opened: {exc}") from exc
     finally:
         staged.unlink(missing_ok=True)
 
@@ -173,15 +185,20 @@ def export(project_id: str, payload: ExportRequest):
         raise HTTPException(502, f"Native export failed: {exc}") from exc
 
 
+def _download_name(item: dict, suffix: str) -> str:
+    return (re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "-", item["title"]).strip(" .-") or item["id"]) + suffix
+
+
 @router.get("/api/illustrations/{project_id}/files/{area}/{filename}")
 def file(project_id: str, area: str, filename: str):
-    _, root = _project(project_id)
+    item, root = _project(project_id)
     if area not in {"exports", "sources"} or Path(filename).name != filename:
         raise HTTPException(404, "File not found")
     target = (root / area / filename).resolve()
     if not target.is_relative_to((root / area).resolve()) or not target.is_file():
         raise HTTPException(404, "File not found")
-    return FileResponse(target, filename=target.name)
+    # an export is downloaded under the illustration's own name
+    return FileResponse(target, filename=_download_name(item, target.suffix) if area == "exports" else target.name)
 
 
 @router.get("/api/illustrations/{project_id}/preview")
@@ -215,13 +232,13 @@ def thumbnail(project_id: str, refresh: bool = False):
 
 @router.get("/api/illustrations/{project_id}/native")
 def native_file(project_id: str):
-    _, root = _project(project_id)
+    item, root = _project(project_id)
     path = root / "project.durer"
     if not path.is_file() and path.with_name("project.vectorcraft").is_file():
         sessions.execute(project_id, path, [])
     if not path.is_file():
         raise HTTPException(404, "Native project is not saved")
-    return FileResponse(path, filename=f"{project_id}.durer")
+    return FileResponse(path, filename=_download_name(item, ".durer"))
 
 
 @router.post("/api/illustrations/{project_id}/open-gui")

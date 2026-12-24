@@ -128,6 +128,11 @@ def create(title: str, *, source: Path | None = None, source_name: str | None = 
     return read(project_id)
 
 
+def discard(project_id: str) -> None:
+    """Take out a project that never got a drawing: what it was made from stays where the person has it."""
+    shutil.rmtree(project_root(project_id), ignore_errors=True)
+
+
 def touch(project_id: str) -> None:
     path = manifest_path(project_id)
     data = json.loads(path.read_text(encoding="utf-8"))
