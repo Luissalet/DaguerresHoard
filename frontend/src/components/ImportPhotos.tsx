@@ -26,7 +26,8 @@ export default function ImportPhotos({ t, onImported }: { t: Dict; onImported: (
         await api.importPhoto(file);
         done++;
       } catch (e) {
-        failed.push(`${file.name} (${errorText(e)})`);
+        const why = errorText(e);
+        failed.push(`${file.name} (${es && why.startsWith("The file could not be read") ? "no se puede leer como foto ni vídeo" : why})`);
       }
     }
     setProgress(null);

@@ -48,7 +48,10 @@ export default function DropPhotos({ es }: { es: boolean }) {
       const failed: string[] = [];
       for (const file of wanted) {
         setSaid({ text: es ? `Añadiendo ${done + failed.length + 1} de ${wanted.length}…` : `Adding ${done + failed.length + 1} of ${wanted.length}…` });
-        try { await api.importPhoto(file, to); done++; } catch (failure) { failed.push(`${file.name} (${errorText(failure)})`); }
+        try { await api.importPhoto(file, to); done++; } catch (failure) {
+          const why = errorText(failure);
+          failed.push(`${file.name} (${es && why.startsWith("The file could not be read") ? "no se puede leer como foto ni vídeo" : why})`);
+        }
       }
       busy.current = false;
       if (done) window.dispatchEvent(new Event(ADDED));
