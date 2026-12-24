@@ -3,7 +3,7 @@ import { Copy, Crop as CropIcon, Download, RotateCw, Wand2 } from "lucide-react"
 import { api, errorText } from "../api";
 import { dict, type Dict } from "../i18n";
 import type { PhotoEdits } from "../types";
-import { setLive, tryOut, useLive } from "./liveDevelop";
+import { pending, setLive, tryOut, useLive } from "./liveDevelop";
 import { ALL_KEYS, RATIOS, SETTINGS, WHOLE_FRAME, asLook, centred, copiedDevelop, copyDevelop, cropOrNull, turned, type Crop, type Recipe } from "./recipe";
 
 interface Props {
@@ -63,6 +63,7 @@ export default function RecipeDevelop({ photoId, recipe, busy, t, onSave }: Prop
     if (await onSave(patch)) setBefore(null);
   }
   const changed = SETTINGS.map((s) => s.key).filter((key) => draft[key] !== undefined && draft[key] !== (recipe[key] ?? 0));
+  useEffect(() => { pending.count = changed.length; return () => { pending.count = 0; }; }, [changed.length]);
 
   return (
     <div className="side-section edits-form" data-develop="">

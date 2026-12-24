@@ -12,6 +12,9 @@ export interface Live {
   compare: boolean;
 }
 
+/** How many develop settings are tried and not saved, so leaving the photo can ask first. */
+export const pending = { count: 0 };
+
 const REST: Live = { draft: {}, cropping: false, ratio: null, compare: false };
 let state = REST;
 const listeners = new Set<() => void>();

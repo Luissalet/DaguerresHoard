@@ -20,7 +20,7 @@ import PhotoProductionUses from "./PhotoProductionUses";
 import PhotoExposure from "./PhotoExposure";
 import PhotoPalette from "./PhotoPalette";
 import LiveStage from "./LiveStage";
-import { resetLive, setLive, tryOut, useLive } from "./liveDevelop";
+import { pending, resetLive, setLive, tryOut, useLive } from "./liveDevelop";
 import FamilyRelated from "./FamilyRelated";
 import { familyAddress } from "./family-links";
 
@@ -115,9 +115,17 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
 
   useEffect(() => resetLive, []);
 
+  function mayLeave() {
+    return !pending.count || window.confirm(t === dict.es ? "Hay cambios de revelado sin guardar. ¿Descartarlos?" : "There are develop settings not saved. Discard them?");
+  }
+
+  function close() {
+    if (mayLeave()) onClose();
+  }
+
   function go(delta: number) {
     const next = index + delta;
-    if (next < 0 || next >= photos.length) return;
+    if (next < 0 || next >= photos.length || !mayLeave()) return;
     setDetached(null);
     onIndexChange(next);
   }
@@ -135,7 +143,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
       }
       if (e.key === "Enter" && live.cropping && !(e.target instanceof HTMLButtonElement)) { setLive({ cropping: false }); return; }
       if (e.key === "Escape" && live.cropping) { setLive({ cropping: false }); tryOut({ crop: undefined }); }
-      else if (e.key === "Escape") onClose();
+      else if (e.key === "Escape") close();
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "ArrowRight") go(1);
       else if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(MAX_ZOOM, z * 1.25));
@@ -297,7 +305,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
           setPan({ x: 0, y: 0 });
         }}
       >
-        <button className="lightbox-close" onClick={onClose} aria-label={t.close}>
+        <button className="lightbox-close" onClick={close} aria-label={t.close}>
           <X size={18} />
         </button>
         {hasPrev && (
@@ -554,6 +562,7 @@ export default function Lightbox({ photos, index, onClose, onIndexChange, t, pla
         </section>
 
         <SimilarPhotos key={photo.id} photo={photo} t={t} onOpen={(s) => {
+          if (!mayLeave()) return;
           const i = photos.findIndex((p) => p.id === s.id);
           if (i >= 0) { setDetached(null); onIndexChange(i); }
           else setDetached(s);
