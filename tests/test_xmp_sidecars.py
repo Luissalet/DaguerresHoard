@@ -617,11 +617,12 @@ def test_an_unindexed_raw_next_to_a_jpeg_keeps_its_sidecar_untouched(library, tm
 def test_a_file_alone_in_its_name_keeps_the_plain_sidecar_name(tmp_path):
     alone = tmp_path / "a.jpg"
     alone.write_bytes(b"x")
-    assert [c.name.lower() for c in xmp.sidecar_candidates(alone)] == ["a.xmp", "a.jpg.xmp"]
+    # both spellings of the extension are listed where the file system tells them apart
+    assert list(dict.fromkeys(c.name.lower() for c in xmp.sidecar_candidates(alone))) == ["a.xmp", "a.jpg.xmp"]
     assert xmp.target_sidecar(alone).name == "a.xmp"
     (tmp_path / "A.CR3").write_bytes(b"x")  # same stem, other case and extension, not indexed
     assert xmp.shares_stem(alone)
-    assert [c.name.lower() for c in xmp.sidecar_candidates(alone)] == ["a.jpg.xmp"]
+    assert {c.name.lower() for c in xmp.sidecar_candidates(alone)} == {"a.jpg.xmp"}
     assert xmp.target_sidecar(alone).name == "a.jpg.xmp"
     (tmp_path / "a.xmp").write_text("x")  # an .xmp is a sidecar, never a second photo
     (tmp_path / "b.jpg").write_bytes(b"x")
